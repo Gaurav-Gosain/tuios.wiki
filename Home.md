@@ -1,0 +1,52 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/assets/brand/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/assets/brand/banner-light.png">
+    <img alt="tuios: a terminal window manager that knows what your agents are doing" src="https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/assets/brand/banner-light.png" width="100%">
+  </picture>
+</p>
+
+<p align="center"><strong>A terminal window manager that knows what your agents are doing.</strong></p>
+
+<p align="center">
+  <a href="https://tuios.dev">Docs site</a> ·
+  <a href="https://tuios.dev/learn">Learn tuios, hands on</a> ·
+  <a href="https://github.com/Gaurav-Gosain/tuios/releases">Releases</a> ·
+  <a href="https://github.com/Gaurav-Gosain/tuios">Source</a>
+</p>
+
+TUIOS runs many shells inside one terminal. Each shell gets its own window. You arrange windows with tiling or by hand, group them into nine workspaces, and detach and come back later without losing anything. Panes that run coding agents report whether the agent is working, idle or waiting for you.
+
+## Install
+
+```bash
+brew install tuios                    # Homebrew
+yay -S tuios-bin                      # Arch (AUR)
+go install github.com/Gaurav-Gosain/tuios/cmd/tuios@latest
+curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh | bash
+```
+
+Then run `tuios`. Nix, Docker, release binaries and building from source are in [Getting Started](Getting-Started#install). Prebuilt binaries are on the [releases page](https://github.com/Gaurav-Gosain/tuios/releases).
+
+## Features
+
+- **Modal, vim-style:** window management mode arranges windows, terminal mode types into one.
+- **Tiling:** BSP by default, plus master-stack, scrolling columns, zoom and nine workspaces.
+- **Persistent sessions:** a daemon owns the shells, so detaching costs nothing and layouts survive a restart.
+- **Agent aware:** panes report agent state, raise alerts, and let agents message each other.
+- **Remote hosts:** open sessions and single panes on other machines over ssh.
+- **Scriptable:** a JSON control protocol, CLI verbs, tape scripts and shell hooks.
+- **A capable terminal:** kitty graphics, sixel, the kitty keyboard protocol, copy mode and 342 themes.
+
+## Contents
+
+| Section | Pages |
+|---------|-------|
+| **Start here** | [Introduction](Introduction) · [Getting Started](Getting-Started) · [Learn tuios, hands on](https://tuios.dev/learn) · [Keybindings](Keybindings) · [TUIOS vs Others](TUIOS-vs-Others) |
+| **Windows and Layout** | [Layout Modes](Layout-Modes) · [BSP Tiling](BSP-Tiling) · [Session Rail](Session-Rail) · [Themes and Appearance](Themes-and-Appearance) · [Configuration](Configuration) |
+| **Sessions and Machines** | [Sessions & Daemon Mode](Sessions-and-Daemon-Mode) · [Remote Hosts](Remote-Hosts) · [Web Terminal](Web-Terminal) |
+| **Agents** | [Agents](Agents) · [Agent Messaging](Agent-Messaging) · [Worktrees](Worktrees) |
+| **Scripting** | [Control Protocol](Control-Protocol) · [Hooks](Hooks) · [Tape Scripting](Tape-Scripting) · [Project Tapes](Project-Tapes) |
+| **Recording** | [Tape Recording](Tape-Recording) · [Screenshots](Screenshots) · [Showkeys Overlay](Showkeys-Overlay) |
+| **Reference** | [CLI Reference](CLI-Reference) · [Architecture](Architecture) · [Library Usage](Library-Usage) · [Contributing](Contributing) · [Brand and logo](https://tuios.dev/brand) |
+
