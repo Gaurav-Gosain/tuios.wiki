@@ -43,7 +43,7 @@ The flake builds for `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`. On an
 
 ### Go
 
-Needs Go 1.26 or newer.
+Needs Go 1.26.6 or newer, the version `go.mod` names.
 
 ```bash
 go install github.com/Gaurav-Gosain/tuios/cmd/tuios@latest
@@ -63,7 +63,7 @@ Check the install:
 tuios --version
 ```
 
-The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.7.0 [pure-Go backend]`.
+The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.8.0 [pure-Go backend]`.
 
 > [!NOTE]
 > **Keeping it up to date**
@@ -101,6 +101,8 @@ The first run creates a session called `session-0` and shows a welcome screen wi
 
 You are in **window management mode**. Keys here arrange windows. Nothing is sent to a shell yet.
 
+The dock runs along the top edge, and the session rail down the right edge lists your sessions, panes and files, and later your agents. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>b</kbd> hides the rail.
+
 ### 2. Open a window
 
 Press <kbd>n</kbd>. A window opens with your shell in it.
@@ -123,7 +125,7 @@ A bare <kbd>Esc</kbd> stays in terminal mode and goes to the program, so vim and
 
 Press <kbd>n</kbd> twice. Tiling is on by default, so each new window takes half of the focused one and all three stay visible.
 
-Move between them with <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd>, the number keys <kbd>1</kbd> to <kbd>9</kbd>, or <kbd>Alt</kbd>+arrow keys to move to the neighbour in that direction. You can also click a window.
+Move between them with <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd>, the number keys <kbd>1</kbd> to <kbd>9</kbd>, or <kbd>Alt</kbd>+arrow keys to move to the neighbour in that direction. You can also click a window to focus it, and double-click it to start typing in it.
 
 ### 6. Try another workspace
 
@@ -162,7 +164,7 @@ On macOS, read <kbd>Alt</kbd> as <kbd>Opt</kbd>. If an <kbd>Opt</kbd> chord type
 | <kbd>Alt</kbd>+<kbd>N</kbd> / <kbd>Alt</kbd>+<kbd>P</kbd> | Next / previous window (both modes) |
 | <kbd>Alt</kbd>+arrow | Focus the window in that direction (both modes) |
 | <kbd>1</kbd> to <kbd>9</kbd> | Focus window by number (window mode) |
-| <kbd>z</kbd> | Zoom the focused window to fill the screen, and back (window mode) |
+| <kbd>z</kbd> | Zoom the focused window over the layout, and back (window mode) |
 | <kbd>m</kbd> | Minimize to the dock (window mode). <kbd>M</kbd> restores all. |
 
 The prefix versions work in both modes: <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>c</kbd> (new), <kbd>x</kbd> (close), <kbd>r</kbd> (rename), <kbd>n</kbd>/<kbd>p</kbd> (next/previous), an arrow key (focus that way), <kbd>0</kbd> to <kbd>9</kbd> (focus by number), <kbd>z</kbd> (zoom).

@@ -11,6 +11,11 @@ Tiling is a switch: on or off. When it is on, the panes follow one of three layo
 | Scrolling | Niri-style columns on a strip wider than the screen. The screen scrolls instead of every pane shrinking. |
 | Floating | Tiling off. Panes can overlap, and you move, snap and resize them. |
 
+Open, close and focus panes below to see how each layout places them:
+
+> [!TIP]
+> This part is interactive on the docs site. [Open it on tuios.dev](https://tuios.dev/docs/layout-modes).
+
 ## Switching modes
 
 Turn tiling on or off:
@@ -69,7 +74,7 @@ The arrangement depends on how many panes the workspace has:
 
 ## Scrolling
 
-The scrolling layout is modeled on the [niri](https://github.com/YaLTeR/niri) window manager. Each pane is a **column** on a horizontal strip, and the screen is a window onto that strip. A new pane gets a new column right after the focused one, and the strip scrolls to show it. The other columns keep their width.
+The scrolling layout is modeled on the [niri](https://github.com/niri-wm/niri) window manager. Each pane is a **column** on a horizontal strip, and the screen is a window onto that strip. A new pane gets a new column right after the focused one, and the strip scrolls to show it. The other columns keep their width.
 
 A column holds one pane by default. It can hold several stacked vertically, which split its height evenly. Closing the last pane in a column removes the column and moves focus to the column on its left.
 
@@ -83,7 +88,7 @@ A column holds one pane by default. It can hold several stacked vertically, whic
 | <kbd>&lt;</kbd> / <kbd>&gt;</kbd> (window mode) | Shrink or grow the focused column by four cells |
 | <kbd>Alt</kbd> or <kbd>Shift</kbd> + mouse wheel | Scroll the strip sideways |
 
-Keyboard focus centers the focused column, so its neighbours peek in at the edges. Clicking a column that is partly off screen brings all of it on screen (`appearance.niri_click_reveals`). With `focus_follows_mouse` on, hovering does the same (`appearance.niri_hover_reveals`).
+Moving focus with the keyboard scrolls the strip by the least amount that shows the whole focused column, with four cells of its neighbour peeking in beside it. It does not center the column: when all of it and that margin are already on screen, the strip stays put. Clicking a column that is partly off screen brings all of it on screen (`appearance.niri_click_reveals`). With `focus_follows_mouse` on, hovering does the same (`appearance.niri_hover_reveals`).
 
 The plain mouse wheel belongs to the pane under the pointer. The strip only scrolls while <kbd>Alt</kbd> or <kbd>Shift</kbd> is held. This stops a trackpad's sideways drift from sliding the strip while you scroll a pane's history.
 
@@ -141,7 +146,7 @@ tuios popup --width 90% --height 80% -- htop
 
 ## Zoom
 
-Zoom shows the focused pane over the whole layout. The layout underneath is not changed.
+Zoom shows the focused pane over the layout. By default it takes 95% of the screen, so the edges of the layout stay visible around it. The layout underneath is not changed.
 
 | Key | Where |
 |-----|-------|
@@ -152,8 +157,8 @@ On a tiled pane, the third title bar control toggles zoom too (`appearance.windo
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `appearance.zoom_size` | `100` | Share of the screen a zoomed pane takes, as a percent (50 to 100). Below 100 the layout stays visible around it |
-| `appearance.zoom_max_width` | `0` | Width cap in cells. `0` fills the screen. Useful on an ultrawide display |
+| `appearance.zoom_size` | `95` | Share of the screen a zoomed pane takes, as a percent (50 to 100). `100` is fullscreen |
+| `appearance.zoom_max_width` | `0` | Width cap in cells. `0` means no cap. Useful on an ultrawide display |
 | `appearance.zoom_follows_focus` | `true` | Moving focus while zoomed zooms the pane you moved to |
 | `appearance.zoom_animation` | `true` | Slide between the tile and the zoomed box instead of switching in one frame |
 

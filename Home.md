@@ -33,7 +33,7 @@ Then run `tuios`. Nix, Docker, release binaries and building from source are in 
 - **Modal, vim-style:** window management mode arranges windows, terminal mode types into one.
 - **Tiling:** BSP by default, plus master-stack, scrolling columns, zoom and nine workspaces.
 - **Persistent sessions:** a daemon owns the shells, so detaching costs nothing and layouts survive a restart.
-- **Agent aware:** panes report agent state, raise alerts, and let agents message each other.
+- **Agent aware:** panes report agent state and raise alerts, one Inbox collects what agents wait on, and you can review what an agent changed.
 - **Remote hosts:** open sessions and single panes on other machines over ssh.
 - **Scriptable:** a JSON control protocol, CLI verbs, tape scripts and shell hooks.
 - **A capable terminal:** kitty graphics, sixel, the kitty keyboard protocol, copy mode and 342 themes.
@@ -45,7 +45,7 @@ Then run `tuios`. Nix, Docker, release binaries and building from source are in 
 | **Start here** | [Introduction](Introduction) · [Getting Started](Getting-Started) · [Learn tuios, hands on](https://tuios.dev/learn) · [Keybindings](Keybindings) · [TUIOS vs Others](TUIOS-vs-Others) |
 | **Windows and Layout** | [Layout Modes](Layout-Modes) · [BSP Tiling](BSP-Tiling) · [Session Rail](Session-Rail) · [Themes and Appearance](Themes-and-Appearance) · [Configuration](Configuration) |
 | **Sessions and Machines** | [Sessions & Daemon Mode](Sessions-and-Daemon-Mode) · [Remote Hosts](Remote-Hosts) · [Web Terminal](Web-Terminal) |
-| **Agents** | [Agents](Agents) · [Agent Messaging](Agent-Messaging) · [Worktrees](Worktrees) |
+| **Agents** | [Agents](Agents) · [Inbox and Review](Inbox-and-Review) · [Agent Messaging](Agent-Messaging) · [Worktrees](Worktrees) |
 | **Scripting** | [Control Protocol](Control-Protocol) · [Hooks](Hooks) · [Tape Scripting](Tape-Scripting) · [Project Tapes](Project-Tapes) |
 | **Recording** | [Tape Recording](Tape-Recording) · [Screenshots](Screenshots) · [Showkeys Overlay](Showkeys-Overlay) |
 | **Reference** | [CLI Reference](CLI-Reference) · [Architecture](Architecture) · [Library Usage](Library-Usage) · [Contributing](Contributing) · [Brand and logo](https://tuios.dev/brand) |

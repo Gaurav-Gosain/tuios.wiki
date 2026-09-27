@@ -2,7 +2,7 @@ TUIOS is a terminal multiplexer and window manager with workspaces, tiling, pers
 
 TUIOS (Terminal UI Operating System) runs many shells inside one terminal. Each shell gets its own window. You arrange windows with tiling or by hand, group them into nine workspaces, and detach and come back later without losing anything.
 
-![TUIOS running several tiled windows](https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/assets/demo.gif)
+![tuios with four tiled panes, and the sidebar listing the session, its files and the agents in it](https://tuios.dev/shots/overview.webp)
 
 ## Install
 
@@ -50,6 +50,7 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 - Two modes, modelled on vim: window management mode for arranging windows, terminal mode for typing into one.
 - BSP tiling by default, with explicit splits, preselection, swapping and resizing. Master-stack and a niri-style scrolling layout are one palette command away.
 - Nine workspaces, zoom, minimize, layout templates and optional shared borders.
+- A session rail on the right lists your sessions, panes, files and agents.
 - A command palette (<kbd>Ctrl</kbd>+<kbd>P</kbd>) and an app launcher (<kbd>Alt</kbd>+<kbd>Space</kbd>).
 
 **Sessions**
@@ -63,7 +64,12 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 - A JSON [control protocol](Control-Protocol) on the daemon socket, with blocking waits and an event stream.
 - CLI commands for the same things: `send-text`, `capture-pane`, `wait-for`, `new-window` and more.
 - [Tape scripts](Tape-Scripting) to record and replay workflows, and [hooks](Hooks) that run shell commands on window, session and agent events.
-- Panes that run coding agents report whether the agent is working, idle or waiting for you.
+
+**Agents**
+
+- Panes that run coding agents report whether the agent is working, idle or waiting for you. See [Agents](Agents).
+- One [Inbox](Inbox-and-Review) lists every approval, question and finished turn waiting for you, in every session, and answers them from where you are.
+- Review what an agent changed, leave notes on its lines, and send them back. Fan one prompt out to several agents in git worktrees and keep the best result.
 
 **Terminal**
 

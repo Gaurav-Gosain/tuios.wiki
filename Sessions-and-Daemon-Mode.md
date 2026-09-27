@@ -57,7 +57,7 @@ A session name cannot contain `/` or `\`, start or end with whitespace, contain 
 
 ### Headless sessions
 
-`--detach` (short `-d`) creates a session without attaching to it. The session gets one window and is ready for `send-text`, `capture-pane`, `wait-for` and the [control protocol](Control-Protocol) straight away. This is the starting point for scripts.
+`--detach` (short `-d`) creates a session without attaching to it. The session gets one window and is ready for `send-text`, `capture-pane`, `wait-for` and the [control protocol](Control-Protocol) straight away. This is the starting point for scripts. A session made by a command with no terminal on stdout (a script, a service, CI) gives its panes `TERM=xterm-256color` and `COLORTERM=truecolor`, so programs in them draw as they would under an attached client.
 
 ```bash
 tuios new build --detach
@@ -160,7 +160,7 @@ When the daemon starts, it restores every saved session before it accepts connec
 > [!WARNING]
 > Resurrection is crash recovery, not a snapshot. Your layout comes back and each window starts in the right directory, but whatever was running in it is gone.
 
-- **Processes.** Every window gets a fresh shell. A `vim`, a build or an SSH connection that was running is not restarted.
+- **Processes.** Every window gets a fresh shell. A `vim`, a build or an SSH connection that was running is not restarted. A coding agent's conversation can come back, though: for a pane whose agent was running and whose hook reported the conversation id, the Inbox offers to resume it (`daemon.resume_agents`). See [Resuming after a restart](Inbox-and-Review#resuming-after-a-restart).
 - **Screen contents and scrollback.** They live only in the daemon's memory and are never written to disk.
 - **The last few seconds before a crash.** A window created just before a `SIGKILL` may be missing, and a `cd` made less than 30 seconds before it may not be recorded.
 - **Your terminal's environment.** Restored shells inherit the daemon's environment and `$SHELL`, not those of the terminal you later attach from.
@@ -232,6 +232,8 @@ See the [CLI Reference](CLI-Reference) for `tuios hosts`, including `tuios hosts
 | Saved sessions | `$XDG_STATE_HOME/tuios/sessions/<name>.json`, usually `~/.local/state/tuios/sessions/`, readable only by you |
 | Archived bad state | `$XDG_STATE_HOME/tuios/sessions/archive/`, pruned after 14 days |
 
+Whoever controls the socket's directory could put their own socket in its place and read what every client sends. Without `XDG_RUNTIME_DIR`, the directory is `/tmp/tuios-<uid>`, a name any local user could create first. So TUIOS creates the directory with mode `0700`, and before using one that exists it checks that it is a real directory (not a symlink) owned by you. It refuses one that is not, and tells you to set `XDG_RUNTIME_DIR` to a directory you own. A directory you own that others can open is closed to them.
+
 To run the daemon in the foreground with logging, for debugging:
 
 ```bash
@@ -242,28 +244,10 @@ tuios daemon --log-level=messages
 
 ## How it works
 
-```mermaid
-graph LR
-    subgraph Client["tuios client"]
-        UI[Renderer and input]
-    end
+Pick a scenario to see which process does the work:
 
-    subgraph Daemon["tuios daemon"]
-        SM[Session state]
-        EMU[Terminal emulator per window]
-        PTY[PTY per window]
-    end
-
-    SH[Shells and programs]
-    SCRIPT[Scripts: CLI and JSON verbs]
-
-    UI <-->|Unix socket| SM
-    SCRIPT -->|Unix socket| SM
-    SM --> PTY
-    PTY <--> SH
-    PTY --> EMU
-    EMU --> SM
-```
+> [!TIP]
+> This part is interactive on the docs site. [Open it on tuios.dev](https://tuios.dev/docs/sessions).
 
 The daemon owns the PTYs and keeps an emulator fed for each one, so output is parsed whether or not a client is watching. When a client attaches, it asks the daemon for each window's screen and scrollback and paints them.
 

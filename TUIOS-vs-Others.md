@@ -2,7 +2,7 @@ How TUIOS compares with tmux, zellij, herdr, GNU screen and the splits in WezTer
 
 TUIOS is a terminal multiplexer that works like a window manager. Shells run in windows that float or tile. A daemon keeps them running when you detach. TUIOS also tracks the coding agents running in its panes. It runs inside any terminal, over SSH, or in a browser.
 
-TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the last tagged release is v0.7.0 (March 2026). This page describes the main branch.
+TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the latest release is v0.8.0 (September 2026). This page describes that release.
 
 > [!NOTE]
 > **How this page was checked**
@@ -21,12 +21,12 @@ This table covers the tools that run inside a terminal. Terminals with their own
 | Grouping | 9 workspaces per session | Windows in a session | Tabs in a session | Workspaces, then tabs | Windows in a session |
 | Mouse | Always on. Drag, resize, focus | Off by default in 3.7, on in 3.8 | On by default | On by default. Click, drag, menus | Focus a region (`mousetrack`) |
 | Detach and reattach | Yes, a daemon | Yes, a server | Yes, a server | Yes, a server | Yes |
-| After a restart | Layout and working directories | Nothing built in. The tmux-resurrect plugin | Layout and commands. Optional scrollback | Layout, working directories and supported agent conversations. Optional screen history | Nothing |
+| After a restart | Layout, working directories and agent conversations | Nothing built in. The tmux-resurrect plugin | Layout and commands. Optional scrollback | Layout, working directories and supported agent conversations. Optional screen history | Nothing |
 | Several clients | Yes, all can type. Sized to the smallest client | Yes. Read-only clients and per-user access | Yes. A cursor per user, read-only attach | Yes. Each client can view its own tab | Yes. Per-user access lists, read-only possible |
 | Remote machines | Built-in SSH server. Sessions and panes on other hosts in your own client | ssh in and attach | ssh in, or attach to a zellij web server over HTTPS | ssh in, `--remote`, or several saved machines in one window | ssh in. Also serial and telnet windows |
 | Browser client | `tuios-web`, a separate binary. No login, read-only flag | None | Built in. Login tokens, read-only tokens | None | None |
 | Scripting | CLI verbs, JSON protocol, blocking waits, event stream, tapes, hooks | tmux commands, control mode, hooks, formats | `zellij action`, `subscribe`, JSON pane lists, plugin pipes | CLI and JSON socket API, output and agent waits, event subscriptions | `screen -X` and `-Q` |
-| Coding agents | States, alerts, waits, messages between agents, worktrees, fan-out | None | None | States, alerts, prompt and wait, worktrees, conversation restore | None |
+| Coding agents | States, alerts, waits, an Inbox that answers approvals, review with notes, queued prompts, messages between agents, worktrees, fan-out | None | None | States, alerts, prompt and wait, worktrees, conversation restore | None |
 | Images | Kitty graphics and sixel, passed through. Experimental | Sixel when built with it. Others by passthrough | Sixel and Kitty graphics | Kitty graphics | None |
 | Config | TOML, live `set-config`, settings page | `tmux.conf`, written as tmux commands | KDL | TOML | `.screenrc` |
 | Extending | Hooks, dock components, control protocol. No plugins | No plugin system. TPM, a third-party manager | WebAssembly plugins | Plugins: any executable with a manifest | None |
@@ -83,8 +83,8 @@ herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents,
 
 **Where herdr is stronger**
 
-- After a server restart it can resume supported agents' conversations, and can replay recent screen history if you turn that on. TUIOS restores the layout and a fresh shell.
-- Several agents, such as Pi, OpenCode and Kimi, report their state through lifecycle hooks or plugins. New agents are added often: 0.9.1 added Letta Code and 0.9.0 added Muse.
+- After a server restart it can replay recent screen history if you turn that on. TUIOS restores the layout, a fresh shell, and supported agents' conversations, but not the screen.
+- It adds new agents often: 0.9.1 added Letta Code and 0.9.0 added Muse.
 - Plugins: a directory with a `herdr-plugin.toml` manifest and commands in any language, plus a marketplace.
 - One window holds local work and several saved SSH machines, with one combined agent list.
 - Each attached client can look at a different tab at its own size. TUIOS draws a session at the size of the smallest client.
@@ -97,8 +97,9 @@ herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents,
 - Tape scripts to drive the UI, and tape recording.
 - Sixel images as well as Kitty graphics.
 - Mailboxes and questions between agents, and a stash for files agents share.
+- An Inbox that answers held approvals, with risk rules that make a dangerous allow take two presses, and a review of what an agent changed, with notes sent back to it.
 
-**Pick herdr** if agents are most of what you run, splits are enough, and you want conversations to survive restarts.
+**Pick herdr** if agents are most of what you run, splits are enough, and you want plugins or screen history after a restart.
 
 ### tmux-based agent managers
 
@@ -177,7 +178,7 @@ The difference to learn is the two modes. Keys typed in window management mode m
 
 **tmux**
 
-- [tmux 3.7c release](https://github.com/tmux/tmux/releases/tag/3.7c) and [3.8-rc](https://github.com/tmux/tmux/releases/tag/3.8-rc)
+- [tmux 3.7c release](https://github.com/tmux/tmux/releases/tag/3.7c) and [3.8-rc2](https://github.com/tmux/tmux/releases/tag/3.8-rc2)
 - [CHANGES](https://github.com/tmux/tmux/blob/master/CHANGES): floating panes in 3.7 and 3.8, mouse on by default in 3.8, `wait-for -E`, sixel fixes
 - [Manual page source](https://github.com/tmux/tmux/blob/master/tmux.1): `attach -r`, `server-access`, `mouse`, `allow-passthrough`, control mode
 - [README](https://github.com/tmux/tmux/blob/master/README): supported platforms

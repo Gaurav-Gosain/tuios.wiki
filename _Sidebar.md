@@ -23,6 +23,7 @@
 **Agents**
 
 - [Agents](Agents)
+- [Inbox and Review](Inbox-and-Review)
 - [Agent Messaging](Agent-Messaging)
 - [Worktrees](Worktrees)
 
