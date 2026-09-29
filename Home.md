@@ -42,7 +42,7 @@ Then run `tuios`. Nix, Docker, release binaries and building from source are in 
 
 | Section | Pages |
 |---------|-------|
-| **Start here** | [Introduction](Introduction) · [Getting Started](Getting-Started) · [Learn tuios, hands on](https://tuios.dev/learn) · [Keybindings](Keybindings) · [TUIOS vs Others](TUIOS-vs-Others) |
+| **Start here** | [Introduction](Introduction) · [Getting Started](Getting-Started) · [Learn tuios, hands on](https://tuios.dev/learn) · [Keybindings](Keybindings) · [Hints](Hints) · [TUIOS vs Others](TUIOS-vs-Others) |
 | **Windows and Layout** | [Layout Modes](Layout-Modes) · [BSP Tiling](BSP-Tiling) · [Session Rail](Session-Rail) · [Themes and Appearance](Themes-and-Appearance) · [Configuration](Configuration) |
 | **Sessions and Machines** | [Sessions & Daemon Mode](Sessions-and-Daemon-Mode) · [Remote Hosts](Remote-Hosts) · [Web Terminal](Web-Terminal) |
 | **Agents** | [Agents](Agents) · [Inbox and Review](Inbox-and-Review) · [Agent Messaging](Agent-Messaging) · [Worktrees](Worktrees) |

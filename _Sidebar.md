@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started)
 - [Learn tuios, hands on](https://tuios.dev/learn)
 - [Keybindings](Keybindings)
+- [Hints](Hints)
 - [TUIOS vs Others](TUIOS-vs-Others)
 
 **Windows and Layout**
