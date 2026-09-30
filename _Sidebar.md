@@ -31,6 +31,7 @@
 **Scripting**
 
 - [Control Protocol](Control-Protocol)
+- [herdr Compatibility](herdr-Compatibility)
 - [Hooks](Hooks)
 - [Tape Scripting](Tape-Scripting)
 - [Project Tapes](Project-Tapes)

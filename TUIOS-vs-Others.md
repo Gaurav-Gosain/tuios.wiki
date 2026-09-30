@@ -97,6 +97,7 @@ herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents,
 - Tape scripts to drive the UI, and tape recording.
 - Sixel images as well as Kitty graphics.
 - Mailboxes and questions between agents, and a stash for files agents share.
+- Tools built for herdr's socket API, such as Collie's herdr adapter, work with TUIOS too. See [herdr Compatibility](herdr-Compatibility).
 - An Inbox that answers held approvals, with risk rules that make a dangerous allow take two presses, and a review of what an agent changed, with notes sent back to it.
 
 **Pick herdr** if agents are most of what you run, splits are enough, and you want plugins or screen history after a restart.
