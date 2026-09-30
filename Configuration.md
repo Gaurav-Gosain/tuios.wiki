@@ -808,6 +808,10 @@ See [What hints mode finds](Hints#what-hints-mode-finds) for the pattern names.
 
 The old `session` key is no longer used. TUIOS ignores it, and the config warnings tell you to remove it.
 
+## Command keys
+
+`[[keybindings.command]]` binds a key to a command that you write: a scratch popup, a popup, a pane or a command with no window. A mistake in an entry is a warning, and TUIOS ignores that entry. See [Command keys](Keybindings#command-keys).
+
 ## The spotlight table
 
 `[spotlight]` lights one part of the screen and dims the rest, for screen sharing. <kbd>b</kbd> in window mode toggles it.
