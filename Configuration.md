@@ -826,7 +826,7 @@ The old `session` key is no longer used. TUIOS ignores it, and the config warnin
 
 ## Command keys
 
-`[[keybindings.command]]` binds a key to a command that you write: a scratch popup, a popup, a pane or a command with no window. A mistake in an entry is a warning, and TUIOS ignores that entry. See [Command keys](Keybindings#command-keys).
+`[[keybindings.command]]` binds a key to a command that you write: a scratch terminal, a popup, a pane or a command with no window. A mistake in an entry is a warning, and TUIOS ignores that entry. See [Command keys](Keybindings#command-keys).
 
 ## The spotlight table
 
