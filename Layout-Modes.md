@@ -212,6 +212,17 @@ toggle_multifocus_active = ["y"]
 toggle_multifocus_all = ["Y"]
 ```
 
+To open many panes with multifocus on in one step, use [`tuios xpanes`](https://tuios.dev/docs/cli-reference#xpanes). It opens one pane per item on a new workspace, tiled, and puts all of them in the set. This is like tmux-xpanes:
+
+```bash
+tuios xpanes --ssh web1 web2 web3
+printf 'a\nb\nc\n' | tuios xpanes -c 'echo {}; exec $SHELL'
+```
+
+With `-c`, TUIOS replaces `{}` with the item, in shell quotes. `-l` picks `tiled`, `even-horizontal` or `even-vertical`. `--no-sync` leaves multifocus off. The layout and multifocus need a client attached to the session.
+
+From a script, `tuios run-command SetMultifocus <window>...` sets the set to exactly these windows. With no window, it empties the set.
+
 Panes in the set get a distinct border colour. A notification shows the size of the set when you change it. With `appearance.dim_unfocused` on, the panes in the set are not dimmed. Set `appearance.dim_multifocus = true` to dim them like the other panes.
 
 While the set is not empty and you are in terminal mode, every key that goes to the focused pane also goes to each pane in the set. A paste goes to each pane in the set too. A pane gets a bracketed paste only when its program turned bracketed paste on. A paste into a scrolled pane first returns it to live output, as a typed key does. In copy mode, TUIOS drops the paste. Keys that TUIOS handles itself, such as the leader key, are not copied.
