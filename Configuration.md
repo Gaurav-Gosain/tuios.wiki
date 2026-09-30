@@ -39,7 +39,7 @@ Two things live outside the file: custom themes in `~/.config/tuios/themes/` and
 | [`[screenshot]`](#the-screenshot-table) | Capture format, frame and fonts |
 | [`[screensaver]`](#the-screensaver-table) | The idle animation |
 | [`[hints]`](#the-hints-table) | What hints mode labels, the label letters and how much the pane dims |
-| [`[scratch]`](#the-scratch-table) | The session and size of the popup that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows |
+| [`[scratch]`](#the-scratch-table) | The size of the scratch terminal that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows |
 | [`[spotlight]`](#the-spotlight-table) | The beam that dims all but one part of the screen |
 | [`[dock]`](#the-dock-table) | Which components the bar draws, and your own |
 | [`[hosts]`](#the-hosts-table) | Other machines this daemon links to, and what each may do here |
@@ -799,13 +799,14 @@ See [What hints mode finds](Hints#what-hints-mode-finds) for the pattern names.
 
 ## The scratch table
 
-`[scratch]` sets the session that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows in a popup, and the popup size. See [Scratch session](Sessions-and-Daemon-Mode#scratch-session).
+`[scratch]` sets the size of the scratch terminal that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows in a popup. See [Scratch terminal](Sessions-and-Daemon-Mode#scratch-terminal).
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `session` | `"scratch"` | a session name | The session the popup shows. TUIOS creates it the first time. The name cannot start with `-` or contain `/` |
-| `width` | `"80%"` | cells (`100`) or percent (`80%`) | Width of the scratch popup |
-| `height` | `"80%"` | cells (`30`) or percent (`80%`) | Height of the scratch popup |
+| `width` | `"80%"` | cells (`100`) or percent (`80%`) | Width of the scratch terminal |
+| `height` | `"80%"` | cells (`30`) or percent (`80%`) | Height of the scratch terminal |
+
+The old `session` key is no longer used. TUIOS ignores it, and the config warnings tell you to remove it.
 
 ## The spotlight table
 
