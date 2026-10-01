@@ -45,6 +45,7 @@
 **Reference**
 
 - [CLI Reference](CLI-Reference)
+- [Upgrading to v0.8.4](Upgrading-to-v0.8.4)
 - [Upgrading to v0.8.3](Upgrading-to-v0.8.3)
 - [Upgrading to v0.8.2](Upgrading-to-v0.8.2)
 - [Upgrading to v0.8.1](Upgrading-to-v0.8.1)
