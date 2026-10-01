@@ -216,10 +216,11 @@ To open many panes with multifocus on in one step, use [`tuios xpanes`](https://
 
 ```bash
 tuios xpanes --ssh web1 web2 web3
-printf 'a\nb\nc\n' | tuios xpanes -c 'echo {}; exec $SHELL'
+printf 'a\nb\nc\n' | tuios xpanes -c 'echo {}'
+tuios xpanes -ss --interval 1 -c 'curl -s https://{}/health' web1 web2 web3
 ```
 
-With `-c`, TUIOS replaces `{}` with the item, in shell quotes. `-l` picks `tiled`, `even-horizontal` or `even-vertical`. `--no-sync` leaves multifocus off. The layout and multifocus need a client attached to the session.
+With `-c`, TUIOS replaces `{}` with the item, in shell quotes, and types the command into the shell of each pane. The shell stays when the command stops. `-s` runs the command with no shell and holds the pane until you press <kbd>Enter</kbd>. `-ss` closes the pane when the command stops. `--interval` waits that many seconds between the panes. `--session` names the session, because `-s` is speedy mode, as in tmux-xpanes. `-l` picks `tiled`, `even-horizontal` or `even-vertical`. `--no-sync` leaves multifocus off. The layout and multifocus need a client attached to the session. To close all the panes again, use the `close_workspace` action or `tuios close-workspace`. See [Close every pane on a workspace](Keybindings#close-every-pane-on-a-workspace).
 
 From a script, `tuios run-command SetMultifocus <window>...` sets the set to exactly these windows. With no window, it empties the set.
 
