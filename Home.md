@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh
 
 Then run `tuios`. Nix, Docker, release binaries and building from source are in [Getting Started](Getting-Started#install). Prebuilt binaries are on the [releases page](https://github.com/Gaurav-Gosain/tuios/releases).
 
-Coming from v0.8.1? Read [Upgrading to v0.8.2](Upgrading-to-v0.8.2) first. A session rename now changes the name of the session.
+Coming from v0.8.2? Read [Upgrading to v0.8.3](Upgrading-to-v0.8.3) first. Every pane now gets herdr's variables, and the scratch terminal keys changed.
 
 ## Features
 
