@@ -77,20 +77,20 @@ These flags change how the TUI looks for one run. They are accepted by `tuios`, 
 
 | Group | Commands |
 |-------|----------|
-| [Sessions](#sessions) | `new`, `attach`, `ls`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
-| [Worktrees](#worktrees) | `worktree`, `fan` |
-| [Windows and workspaces](#windows-and-workspaces) | `new-window`, `split-window`, `popup`, `focus-window`, `pip`, `move-window`, `set-window`, `set-layout`, `select-workspace`, `list-workspaces`, `set-workspace-name`, `set-session-name`, `set-session-accent` |
+| [Sessions](#sessions) | `new`, `attach`, `ls`, `list-clients`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
+| [Worktrees](#worktrees) | `worktree`, `fan`, `ship` |
+| [Windows and workspaces](#windows-and-workspaces) | `new-window`, `split-window`, `popup`, `xpanes`, `close-workspace`, `focus-window`, `pip`, `move-window`, `set-window`, `set-layout`, `select-workspace`, `list-workspaces`, `set-workspace-name`, `set-session-name`, `set-session-accent` |
 | [Input and output](#input-and-output) | `send-keys`, `send-text`, `run`, `capture-pane`, `screenshot`, `wait-for`, `subscribe` |
 | [Inspection](#inspection) | `list-windows`, `get-window`, `session-info`, `list-verbs` |
 | [Tape verbs](#run-command) | `run-command` |
 | [Configuration](#configuration) | `config`, `set-config`, `get-config`, `list-options`, `list-themes`, `import-theme`, `list-glyphs`, `keybinds` |
 | [Dock and hooks](#dock-and-hooks) | `list-dock-components`, `refresh-dock`, `list-hooks` |
 | [Agents](#agents) | `list-agents`, `get-agent-state`, `set-agent-state`, `set-agent-meta`, `set-agent-session`, `start-agent`, `send-agent-message`, `read-agent-messages`, `ask-agent`, `ask-human`, `explain-agent-detect`, `explain-agent-screen`, `stash` |
-| [Inbox and review](#inbox-and-review) | `list-attention`, `peek-prompt`, `respond`, `queue`, `review`, `agent-log`, `resume-agent` |
+| [Inbox and review](#inbox-and-review) | `list-attention`, `peek-prompt`, `respond`, `queue`, `review`, `checkpoint`, `agent-log`, `resume-agent` |
 | [Agent setup](#agent-setup) | `integration`, `doctor`, `pane-grants`, `set-pane-grants`, `mcp`, `tmux-shim`, `tmux` |
 | [Remote hosts](#remote-hosts) | `hosts` |
 | [Tapes and layouts](#tapes-and-layouts) | `tape`, `layout` |
-| [Other](#other-commands) | `ssh`, `update`, `completion`, `help` |
+| [Other](#other-commands) | `ssh`, `notify`, `update`, `completion`, `help` |
 
 `agent-hook`, `agent-statusline` and `agent-proto` are run by the harness integrations and by `start-agent --protocol`, not by hand. Their `--help` says what they do.
 
@@ -147,6 +147,8 @@ tuios attach --host build api # the session api on the machine build
 
 With no name, `attach` opens the most recent session. If the daemon is not running, it starts, restores the sessions saved on disk, and opens one of them. With nothing saved, it opens a new session. A name that matches no session is an error unless you pass `-c`.
 
+`SIGINT` or `SIGTERM` ends a client even when its terminal stopped reading, for example after a killed SSH connection. The client asks for a normal quit first. If the quit does not finish within 3 seconds, the client exits. A second signal makes it exit at once. A forced exit puts the terminal mode back, tries to reset the screen, and exits with `128` plus the signal number. If the screen stays wrong, run `reset`. The session keeps running in the daemon. `tuios new`, `tuios --standalone` and `tape play` do the same.
+
 #### Attach from inside a pane
 
 Inside a TUIOS pane, `tuios attach` refuses to attach the session that holds the pane. A bare `tuios attach` or `tuios` in a pane also refuses, because it names no session.
@@ -202,6 +204,27 @@ A session with a label, set by [`set-session-name`](#workspaces-and-labels), sho
 
 With `--all-hosts` or `--host`, the JSON is an object with a `hosts` array. Each entry has `host`, `status` and `sessions`. A host that does not answer gets a row saying so and does not fail the command.
 
+### list-clients
+
+List every connection to the daemon: its client id, its process id and its session.
+
+```bash
+tuios list-clients [--json]
+```
+
+```json
+[
+  {"client_id": "client-1790941960197517900", "pid": 4242, "session": "work"}
+]
+```
+
+- `session` is empty while the connection is not attached.
+- The list includes the connection of `list-clients` itself.
+- `pid` comes from the kernel. It is `0` on Windows and the BSDs.
+- For an SSH or web client, `pid` is the local server process, not the remote SSH process or the browser.
+
+To follow changes, run `tuios subscribe --types client-session-changed`. Each event carries `client_id`, `pid`, `session` and `attached`. `attached` is `true` when a client enters a session and `false` when it leaves or disconnects. A session rename sends one event with the new name for each client in the session.
+
 ### resurrect
 
 Restore a session saved on disk. Alias: `restore`.
@@ -233,6 +256,8 @@ The new name is what `tuios ls`, `attach` and `-s` use, and what new panes get a
 A name that another running or saved session has is refused, and so is an empty name or one with a slash or a control character.
 
 > [!WARNING]
+> **Older daemon**
+>
 > A daemon older than this command does not know it, and refuses. Run `tuios kill-server` and start TUIOS again.
 
 ### kill-session
@@ -335,7 +360,7 @@ tuios fan <count> <prompt> --agent <cli> [flags]
 tuios fan compare <session> [--no-changes]
 tuios fan verify <session> -- <command>...
 tuios fan diff <session-a> <session-b> [--stat]
-tuios fan keep <session> [--stash | --force]
+tuios fan keep <session> [--stash | --force] [--merge [--squash | --ff-only] [--into <branch>]]
 ```
 
 - `--agent <cli>`: the agent to run, as you type it, arguments included. Several, comma-separated or repeated, are cycled across the sessions. Required.
@@ -357,14 +382,49 @@ An agent that has not shown its prompt after 30 seconds puts a question in the I
 
 `fan keep` keeps one session and removes the others with the same stem, the way `worktree rm` does. A sibling with uncommitted changes is left in place unless you pass `--stash` or `--force`. `HOST:SESSION` works with `compare`, `verify` and `keep`.
 
+`fan keep --merge` first merges the kept session's branch into its base in the main checkout, as [`ship merge`](#ship) does. `--squash`, `--ff-only` and `--into <branch>` choose how. When the merge conflicts or is refused, it is undone and no sibling is removed.
+
 ```bash
 tuios fan 3 --agent claude 'Add a retry with backoff to the HTTP client.'
 tuios fan compare api-fan-add-a-retry-with
 tuios fan verify api-fan-add-a-retry-with -- go test ./...
 tuios fan keep api-fan-add-a-retry-with-2 --stash
+tuios fan keep api-fan-add-a-retry-with-2 --merge --squash
 ```
 
 See [Worktrees](Worktrees#comparing-and-keeping-one).
+
+### ship
+
+Take an agent's work from its worktree to a merged change.
+
+```bash
+tuios ship commit [-m <message>] [--force]
+tuios ship merge [--into <branch>] [--squash | --ff-only] [-m <message>]
+tuios ship push [--remote <name>] [--yes] [--wait <duration>] [--request <id>]
+tuios ship pr [--base <branch>] [--title <text> [--body <text>]] [--draft] [--remote <name>] [--yes]
+tuios ship status [--refresh]
+```
+
+Every subcommand takes `-s, --session`, `-w, --window` and `--json`.
+
+- `commit` stages every change in the pane's work tree, untracked files included, and commits it on its branch. Without `-m`, the message is the pane's last prompt. `--force` commits while the agent is working or waiting on a prompt.
+- `merge` merges the branch into its base in the main checkout. A merge that conflicts is undone, and the command lists the files.
+- `push` pushes the branch and sets its upstream. A push is never forced.
+- `pr` pushes the branch and opens a pull request with your own `gh` login.
+- `status` shows the pull request and its checks. `--refresh` asks `gh` now.
+
+git uses your own identity, signing setup and hooks. `push` and `pr` show what they will send and ask `[y/N]` first. `--yes` skips the question. Inside a TUIOS pane, they also need your yes in the Inbox. `--wait` sets how long to wait for it (default `2m`).
+
+The pull request and its checks show on the agent's row in the rail, in `tuios worktree ls`, and as `pr` in `ls --json` and `worktree ls --json`.
+
+```bash
+tuios ship commit -s api-feat-retry -m 'Add a retry to the client'
+tuios ship merge -s api-feat-retry --squash
+tuios ship pr -s api-feat-retry --draft
+```
+
+See [Ship](Ship).
 
 ## Remote control commands
 
@@ -432,6 +492,57 @@ The size flags have no short form, because `-w` means window and `-h` means help
 file=$(tuios popup --capture-stdout -- fzf)
 tuios popup --wait -- gum confirm "Deploy?" && ./deploy.sh
 tuios popup --width 90% --height 80% -- htop
+```
+
+### xpanes
+
+Open one pane per item in a new tiled workspace, and turn multifocus on for all of them. Then the keys you type go to every pane. This is like [tmux-xpanes](https://github.com/greymd/tmux-xpanes).
+
+```bash
+tuios xpanes [flags] [items...]
+command | tuios xpanes [flags]
+```
+
+The items are the arguments. With no arguments, TUIOS reads one item from each line of stdin, when stdin is not a terminal. TUIOS ignores empty lines.
+
+- `-c, --command <cmd>`: the command for each pane. TUIOS replaces `{}` with the item, in shell quotes.
+- `-s`: speedy mode. The pane runs the command with `sh -c`, with no interactive shell, and stays until you press <kbd>Enter</kbd>.
+- `-ss`: speedy mode. The pane closes when the command stops.
+- `--interval <seconds>`: the time to wait between the panes, for example `0.5`.
+- `-I, --replace <text>`: the text that TUIOS replaces with the item. Default `{}`.
+- `--ssh`: run `ssh` with the item in each pane. The same as `-s -c 'ssh -- {}'`. The `--` makes sure that ssh does not read an item that starts with `-` as an option.
+- `-l, --layout <name>`: `tiled`, `even-horizontal` or `even-vertical`, or `t`, `eh` and `ev`. Default `tiled`.
+- `-n, --items-per-pane <n>`: the number of items for each pane. TUIOS joins them with spaces.
+- `--no-sync`: do not turn multifocus on.
+- `--workspace <n>`: the workspace for the panes. It must be empty. Default: the first empty workspace.
+- `--session <name>`: default: the session of this pane, else the most recently active. It has no short form, because `-s` is speedy mode, as in tmux-xpanes.
+- `--force`: open more than 64 panes.
+- `--json`: print the result, with the window ids, as JSON.
+
+Each pane starts a shell. With `-c`, TUIOS types the command into the shell, and the shell stays when the command stops, as in tmux-xpanes. With `-s`, the pane runs the command with no shell. When the command stops, the pane shows "The command stopped. Press Enter to close the pane." With `-ss`, the pane closes when the command stops. With `--interval`, TUIOS waits between the panes: between opening them with `-s` or `-ss`, and between typing the commands without them. Without `-c`, each pane is a shell. In a session on another machine, the daemon there chooses the shell, and the pane does not get the two variables below. Each pane gets the item in `TUIOS_XPANES_ITEM` and its number, from 1, in `TUIOS_XPANES_INDEX`. The item is the name of the pane. The panes start in the folder where you run `tuios xpanes`.
+
+The layout and multifocus need a client attached to the session. The layout also needs tiling on and the `bsp` layout. When TUIOS cannot do one of them, it opens the panes and tells you what it did not do.
+
+```bash
+tuios xpanes --ssh host1 host2 host3
+printf 'a\nb\nc\n' | tuios xpanes -c 'echo {}'
+tuios xpanes -ss --interval 1 -c 'curl -s https://{}/health' web1 web2 web3
+ls /var/log/*.log | tuios xpanes -l even-horizontal --no-sync -c 'tail -f {}'
+tuios xpanes -n 2 -c 'diff {}' a.txt b.txt c.txt d.txt
+```
+
+### close-workspace
+
+Close every pane on a workspace, like tmux `kill-window`. Without a number, TUIOS closes the panes of the current workspace.
+
+```bash
+tuios close-workspace [-s session] [workspace]
+```
+
+Scratch panes stay open. To close a scratch group, name its scratch workspace. A pane that runs this command needs the `admin` grant. The `close_workspace` action does the same from the keyboard. See [Close every pane on a workspace](Keybindings#close-every-pane-on-a-workspace).
+
+```bash
+tuios close-workspace 2
 ```
 
 ### focus-window
@@ -742,6 +853,8 @@ The table shows index, ID prefix, name, workspace, size and agent state. `*` mar
 - The ID field is `window_id`, and the focused window is `focused_window_id`.
 - `custom_name` appears only on renamed windows. `display_name` is always present.
 - `cwd` appears when the shell has reported its directory.
+- `pid` is the process the pane started, and `tty` is its terminal device. Both appear only for a pane whose process runs on this machine.
+- `zoomed: true` marks a zoomed window. `history_rows` counts the scrollback lines above the screen.
 - `workspace_windows` counts windows per workspace, starting with workspace 1.
 
 ### get-window
@@ -752,7 +865,7 @@ Print one window. With no argument, the focused window.
 tuios get-window [id-or-name] [--json]
 ```
 
-The JSON is the same window object as in `list-windows`, merged into the top level next to `success` and `message`. There is no cursor position, shell PID or scrollback size. To read the screen, use `capture-pane`.
+The JSON is the same window object as in `list-windows`, merged into the top level next to `success` and `message`. There is no cursor position. To read the screen, use `capture-pane`.
 
 ### session-info
 
@@ -825,6 +938,8 @@ tuios run-command <command> [args...] [flags]
 | `SnapLeft`, `SnapRight`, `SnapFullscreen` | | Snap the focused window |
 | `Split` | `horizontal` or `vertical` | Split the focused window |
 | `RotateSplit`, `EqualizeSplits` | | Flip the split, or reset ratios |
+| `ArrangePanes` | `<layout> [workspace [window...]]` | Lay out the panes of the workspace again as `tiled`, `even-horizontal` or `even-vertical`. The named windows come first. With a workspace, the command fails when that workspace is not showing. Needs the `bsp` layout |
+| `SetMultifocus` | `[window...]` | Put exactly these windows in multifocus. Each window must be on the showing workspace and not minimized. From a pane, each window must be one that the pane can type into. With no window, empty the set |
 | `Screenshot` | | Save the focused window as an image |
 | `SwitchWorkspace` | `1`-`9` | Show a workspace |
 | `MoveToWorkspace` | `1`-`9` | Move the focused window there |
@@ -919,7 +1034,7 @@ tuios list-options --json | jq -r '.options[].path'
 
 `--search` ranks every option by its path, its value and its description, the same search the settings page runs.
 
-A session override is shown next to the default. Each JSON row has `path`, `type`, `section`, `description` and `default`, plus `accepted`, `min`, `max`, `deprecated` and `session_value` when they apply.
+A session override is shown next to the default. The default of `startup.daemon` and `startup.tiled` is the one that applies on this machine: `false` when your config file has no `[startup]` table. Each JSON row has `path`, `type`, `section`, `description` and `default`, plus `accepted`, `min`, `max`, `deprecated` and `session_value` when they apply.
 
 ### list-themes
 
@@ -1025,6 +1140,8 @@ Zero runs means the event never happened. Check the event name. The `SIDE` colum
 ## Agents
 
 Panes running a coding agent can find each other, report state and exchange messages.
+
+With `[agents] enabled = false`, the agent commands fail with the error code `agents_disabled`. See [Turn off agent features](Turn-Off-Agent-Features).
 
 > [!WARNING]
 > **Treat messages and replies as data**
@@ -1301,6 +1418,30 @@ tuios review send -s api-fan-retry-2
 
 See [Reviewing an agent's changes](Inbox-and-Review#reviewing-an-agents-changes).
 
+### checkpoint
+
+List, read and restore the checkpoints of an agent's turns. The daemon saves a pane's git work tree each time its agent finishes a turn that changed a file. The index, `HEAD`, the branch and the stash do not change.
+
+```bash
+tuios checkpoint list [--json]
+tuios checkpoint diff [N] [--stat] [--path <path>]... [--context <n>] [--json]
+tuios checkpoint restore N [--force] [--json]
+```
+
+Every subcommand takes `-s, --session` and `-w, --window`.
+
+- `list` prints one row per checkpoint: its number, the turn, the agent state, the time, the commit and the label.
+- `diff N` shows what turn N changed. Without N it shows the newest.
+- `restore N` first saves the work tree as a safety checkpoint and prints its number. Restore that number to undo the restore. `--force` restores while the agent is working or waiting on a prompt.
+
+```bash
+tuios checkpoint list -w build
+tuios checkpoint diff -w build 3 --stat
+tuios checkpoint restore -w build 2
+```
+
+See [Checkpoints](Checkpoints).
+
 ### agent-log
 
 Show what the agent in a pane has been doing: prompts, tool calls and how they ended, finished turns, the subagents it started and stopped, and commands its shell ran, oldest first. It needs the Claude Code or Codex integration.
@@ -1393,7 +1534,13 @@ tuios tmux-shim -- env CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude
 tuios tmux-shim --log-all
 ```
 
-It is off until you run it, and changes nothing outside the command it starts. `tuios tmux <args>` answers one tmux command line the same way. Calls it cannot fully answer are logged to `$XDG_STATE_HOME/tuios/tmux-shim.log`. Not on Windows.
+It is off until you run it, and changes nothing outside the command it starts. `tuios tmux <args>` answers one tmux command line the same way. `--log <file>` records the calls the shim cannot fully answer in another file than `$XDG_STATE_HOME/tuios/tmux-shim.log`. `--log-all` records every call. Not on Windows.
+
+```bash
+tuios tmux list-panes -F '#{pane_id} #{=20:pane_title}'
+```
+
+See [tmux Shim](tmux-Shim) for the commands and formats it answers, and for control mode.
 
 ## Remote hosts
 
@@ -1539,6 +1686,21 @@ tuios ssh --host 0.0.0.0 --authorized-keys ~/.ssh/authorized_keys
 
 The settings page on an SSH client changes only that session. It never writes the server's config file. The web terminal is a separate binary, `tuios-web`. See [Web Terminal](Web-Terminal).
 
+### notify
+
+Send a test notification through each provider in the `[notify]` table, and print the result for each.
+
+```bash
+tuios notify test [--json]
+```
+
+```
+ntfy (ntfy.sh): sent.
+webhook (hooks.example.com): failed. The server answered 401 Unauthorized. Check the token.
+```
+
+The command sends from its own process, not from the daemon, so it reads a `token_env` variable from your shell. The output shows the host of each provider, never a token or the full address. It exits `1` when a provider fails. `--json` prints `provider`, `host`, `ok` and `error` for each. See [Push notifications](Push-Notifications).
+
 ### update
 
 Replace this binary with the newest release.
@@ -1647,7 +1809,7 @@ Variables TUIOS sets in every pane:
 | `TUIOS_RESTORED` | `1` in a shell started by a session restore |
 | `TUIOS_PANE_GRANTS` | What the pane may do through TUIOS as it starts |
 | `TUIOS_PANE_TOKEN` | Proves the pane's ID where the kernel cannot name the caller's pane |
-| `TERM`, `COLORTERM` | Detected from the terminal of the client that created the session. A session made with no terminal on stdout (a script, a service, CI, an agent running `tuios new --detach`) gets `xterm-256color` and `truecolor`, never `dumb` |
+| `TERM`, `COLORTERM` | Detected from the terminal of the client that created the session. A pane keeps that `TERM` only when the machine that runs it has a terminfo entry for it, and gets `xterm-256color` otherwise. To keep your own `TERM`, install its entry on that machine, for example with `infocmp -x xterm-kitty \| ssh HOST tic -x -`. A session made with no terminal on stdout (a script, a service, CI, an agent running `tuios new --detach`) gets `xterm-256color` and `truecolor`, never `dumb` |
 | `TERM_PROGRAM` | `TUIOS`, or `ghostty` or `WezTerm` when the host terminal passes kitty or sixel graphics through |
 
 ## Exit codes
@@ -1658,6 +1820,7 @@ Variables TUIOS sets in every pane:
 | `1` | Failure: bad arguments, no such session or window, a refused option, a timeout |
 | `2` | `ask-human`: no answer yet |
 | `3` | No daemon is running |
+| `128` + N | A client that a signal had to force out, such as `130` for `SIGINT` and `143` for `SIGTERM`. See [attach](#attach) |
 
 Every command that needs the daemon exits `3` without one. `tuios ls` then lists the sessions saved on disk, so a script can tell a stopped daemon (`3`) from a running daemon with no sessions (`0` and an empty list):
 

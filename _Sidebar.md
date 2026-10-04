@@ -5,6 +5,7 @@
 - [Learn tuios, hands on](https://tuios.dev/learn)
 - [Keybindings](Keybindings)
 - [Hints](Hints)
+- [Links](Links)
 - [TUIOS vs Others](TUIOS-vs-Others)
 
 **Windows and Layout**
@@ -27,11 +28,16 @@
 - [Inbox and Review](Inbox-and-Review)
 - [Agent Messaging](Agent-Messaging)
 - [Worktrees](Worktrees)
+- [Checkpoints](Checkpoints)
+- [Ship](Ship)
+- [Push Notifications](Push-Notifications)
+- [Turn Off Agent Features](Turn-Off-Agent-Features)
 
 **Scripting**
 
 - [Control Protocol](Control-Protocol)
 - [herdr Compatibility](herdr-Compatibility)
+- [tmux Shim](tmux-Shim)
 - [Hooks](Hooks)
 - [Tape Scripting](Tape-Scripting)
 - [Project Tapes](Project-Tapes)

@@ -145,6 +145,10 @@ Send a desktop notification when an agent needs you:
 after-agent-state = "[ \"$TUIOS_AGENT_STATE\" = needs_input ] && notify-send \"$TUIOS_WINDOW_NAME needs input\""
 ```
 
+To reach your phone without a script, use the `[notify]` table. It sends Inbox items through ntfy, Pushover or a webhook, with a link to the item on `tuios-web`. See [Push notifications](Push-Notifications).
+
+With `[agents] enabled = false`, agent hooks such as `after-agent-state` do not run. See [Turn off agent features](Turn-Off-Agent-Features).
+
 ## Related
 
 - **[Configuration](Configuration)**: The rest of config.toml

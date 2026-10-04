@@ -36,7 +36,7 @@ tuios worktree ls
 tuios worktree ls --repo api
 ```
 
-Each row shows the session, repository, branch, the agent state inside it, and how many uncommitted changes it holds. A row marked `gone` is a session whose worktree directory was removed. The session is kept, so what the agent printed can still be read.
+Each row shows the session, repository, branch, the agent state inside it, how many uncommitted changes it holds, and its pull request and checks once [`tuios ship pr`](Ship) opened one. A row marked `gone` is a session whose worktree directory was removed. The session is kept, so what the agent printed can still be read.
 
 ```bash
 tuios worktree diff api-feat-retry
@@ -58,6 +58,8 @@ This runs `git worktree remove` and kills the session. A worktree with uncommitt
 | `--stash` | Move the changes into the repository's stash as `tuios: <branch>`, then remove |
 | `--force` | Discard the changes. The only option that throws work away |
 | `--keep-session` | Remove the worktree and leave the session running |
+
+Removing a worktree also deletes the [checkpoints](Checkpoints) taken in it.
 
 > [!NOTE]
 > **Branches are never deleted**
@@ -142,6 +144,14 @@ tuios fan keep api-fan-add-retry-backoff-http-2 --stash
 
 The session you name is untouched. Each sibling is removed the way `worktree rm` removes it. A sibling with uncommitted changes is left in place unless you pass `--stash` or `--force`.
 
+To land the kept attempt too, add `--merge`:
+
+```bash
+tuios fan keep api-fan-add-retry-backoff-http-2 --merge --squash
+```
+
+`--merge` first merges the kept attempt's branch into its base in the main checkout, as [`tuios ship merge`](Ship#merge) does. `--squash`, `--ff-only` and `--into` choose how. When the merge conflicts or is refused, it is undone and no sibling is removed. Uncommitted changes in the kept worktree are not merged, so commit them first with `tuios ship commit`.
+
 ## Work from another machine
 
 `worktree new --host` and `fan --host` run on a machine from the [`[hosts]` table](Remote-Hosts), and so does `start-agent -s HOST:SESSION`. The repository is the one the current directory is in, found on the host by its origin URL under the host's `repos_root`, and `--clone` clones it there when the host has none. The agent must be installed on that machine.
@@ -167,6 +177,8 @@ See [Control Protocol](Control-Protocol) and `tuios list-verbs fan`.
 
 ## Related
 
+- **[Ship](Ship)**: Commit, merge, push and open a pull request from a worktree
+- **[Checkpoints](Checkpoints)**: Read and undo what one turn changed
 - **[Agents](Agents)**: The agent state each worktree session reports
 - **[Agent Messaging](Agent-Messaging)**: Let the agents talk to each other
 - **[Session Rail](Session-Rail)**: Worktree sessions grouped under their repository

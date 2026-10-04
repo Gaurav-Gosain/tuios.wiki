@@ -19,6 +19,12 @@ macOS and Linux:
 brew install tuios
 ```
 
+On Linux, the `tuios-ghostty` cask installs `tuios` built with the [libghostty-vt](Architecture#terminal-emulation-internalvt) emulator. The cask is available from the next release. Both casks install a `tuios` binary. Uninstall one before you install the other. There is no macOS ghostty cask.
+
+```bash
+brew install gaurav-gosain/tap/tuios-ghostty
+```
+
 ### Arch (AUR)
 
 ```bash
@@ -36,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh
 ### Nix
 
 ```bash
-nix run github:Gaurav-Gosain/tuios/v0.8.1#tuios   # a release
+nix run github:Gaurav-Gosain/tuios/v0.8.5#tuios   # a release
 nix run github:Gaurav-Gosain/tuios#tuios          # the newest commit on main
 ```
 
@@ -202,6 +208,7 @@ The prefix versions work in both modes: <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>c
 | Mouse wheel | Scroll the window's history. Typing, or scrolling back to the bottom, returns to live output. |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>[</kbd> | Enter copy mode: move with vim keys, <kbd>/</kbd> to search, <kbd>v</kbd> to select, <kbd>y</kbd> to copy, <kbd>Esc</kbd> to leave |
 | Drag with the mouse | Select text. It is copied when you release. |
+| <kbd>Ctrl</kbd>+click a link | Open it. See [Links](Links). |
 
 **Everything else**
 
@@ -273,6 +280,10 @@ TUIOS fills every cell that the terminal gives it. A blank border around TUIOS c
 | Alacritty | `padding = { x = 0, y = 0 }` under `[window]` |
 
 Some terminals also leave a thin gap when the window size is not a whole number of cells. Ghostty `window-padding-balance = true` spreads that gap evenly.
+
+### The screen is dim except around the pointer
+
+The spotlight is on. Press <kbd>Esc</kbd> in window mode, or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>B</kbd> in any mode. You can also click the Spotlight chip in the dock. See [Spotlight](Themes-and-Appearance#spotlight).
 
 ### No sound from agent alerts
 
