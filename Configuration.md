@@ -61,7 +61,6 @@ Most of the file applies live. These parts do not:
 
 | Change | When it applies |
 |--------|-----------------|
-| Keybindings other than `leader_key` | The next client: detach and attach again, or restart |
 | `[hooks]` | The daemon reads it at start. Run `tuios kill-server` after editing a hook the daemon runs |
 | `[daemon]` | The daemon reads it at start. Run `tuios kill-server` after editing it. `tuios set-config daemon.log_level` also changes the log level of a running daemon |
 | `[startup]` | The next new session |
@@ -312,7 +311,7 @@ The layout a new session starts in is `startup.layout`. See [The startup table](
 | `dock_workspace_tabs` | `true` | bool | Show the clickable workspace strip |
 | `dock_workspace_tab_format` | `""` | template | Tab label with `{index}` and `{name}`. Empty means `{name}` |
 | `dock_workspace_tooltip` | `true` | bool | Show a truncated workspace name in full on hover |
-| `dock_pill_caps` | `false` | bool | Rounded caps on every dock pill: the mode chip, the workspace pills and the minimized windows. Off draws flat pills |
+| `dock_pill_caps` | `true` | bool | Rounded caps on every dock pill: the mode chip, the workspace pills and the minimized windows. `false` draws flat pills |
 | `show_clock` | `false` | bool | Show the clock |
 | `clock_format` | `"15:04:05"` | Go time layout | Clock format, for example `15:04` or `Mon 3:04PM` |
 | `show_cpu` | `false` | bool | Show a CPU graph |
@@ -1271,7 +1270,7 @@ Config error in [window_management]: cmd+t - invalid modifier: cmd
 
 **A setting changed nothing.**
 
-1. Check the [table of what applies live](#applying-changes). Keybindings need a new client.
+1. Check the [table of what applies live](#applying-changes). A saved keybinding works at the next key press.
 2. Check that the file parsed. Look for an error notification, or run `tuios keybinds list`.
 3. Check whether a command-line flag is overriding it.
 4. For a hook, check the event name spelling with `tuios list-hooks`.
