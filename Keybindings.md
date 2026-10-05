@@ -1,4 +1,17 @@
 Every default key in TUIOS for window mode, terminal mode, prefix commands, copy mode and the mouse, grouped by the config section that owns it.
+**Open a project.** This popup runs `fzf` over the folders in `~/dev` and
+switches to the session of the folder you pick. When the session does not
+exist, [`tuios switch-session`](CLI-Reference#switch-session) makes it in
+that folder. See [Sessionizer](Sessions-and-Daemon-Mode#sessionizer).
+
+```toml
+[[keybindings.command]]
+key = "prefix+alt+s"
+type = "popup"
+command = 'dir=$(find ~/dev -mindepth 1 -maxdepth 1 -type d | fzf) && tuios switch-session --create --cwd "$dir" "$(basename "$dir")"'
+description = "Open a project"
+```
+
 
 TUIOS has two modes. **Window mode** is for managing panes. **Terminal mode** sends your keys to the focused pane. A new session starts in window mode.
 
