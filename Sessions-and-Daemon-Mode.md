@@ -84,7 +84,7 @@ tuios ls
 │ work │ 3       │ detached │ 2 hours ago │ 5 mins ago  │
 │ dev  │ 2       │ attached │ 1 day ago   │ just now    │
 ╰──────┴─────────┴──────────┴─────────────┴─────────────╯
-2 session(s)
+2 sessions
 ```
 
 `tuios ls --json` prints the same list for scripts. When no daemon is running, `tuios ls` lists the sessions saved on disk instead, marked `saved`, and exits with status 3.
