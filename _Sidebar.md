@@ -5,6 +5,7 @@
 - [Learn tuios, hands on](https://tuios.dev/learn)
 - [Keybindings](Keybindings)
 - [Hints](Hints)
+- [Finding a Pane](Finding-a-Pane)
 - [Links](Links)
 - [TUIOS vs Others](TUIOS-vs-Others)
 

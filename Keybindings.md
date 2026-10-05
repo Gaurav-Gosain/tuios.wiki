@@ -285,6 +285,8 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_
 | <kbd>[</kbd> | `prefix_selection` | Enter [copy mode](#copy-mode) |
 | <kbd>F</kbd> | `hints` | Label the text on the pane to copy it. See [Hints](Hints) |
 | none | `hints_all_panes` | Label the text on every pane of the workspace. See [All panes](Hints#all-panes) |
+| <kbd>Q</kbd> | `display_panes` | Put a label on each pane and focus one by its label. See [Pane labels](Finding-a-Pane#pane-labels) |
+| <kbd>/</kbd> | `choose_tree` | Find a pane in every session and go to it. See [The pane navigator](Finding-a-Pane#the-pane-navigator) |
 | <kbd>s</kbd> | `prefix_scrollback` | Open the scrollback browser |
 | <kbd>C</kbd> | `prefix_screenshot` | Take a screenshot |
 | <kbd>P</kbd> | `prefix_command_palette` | Open the command palette |
