@@ -226,7 +226,7 @@ The full list is on the [Keybindings](Keybindings) page, and `tuios keybinds lis
 
 ## Sessions
 
-`tuios` on its own attaches to your most recent session, and creates one if there is none. To manage several:
+`tuios` on its own attaches to the session you used last, and creates one if there is none. To manage several:
 
 ```bash
 tuios new work          # create a session called "work" and attach to it

@@ -5,7 +5,7 @@ A session is a set of windows and workspaces. By default a background daemon hol
 ## Quick start
 
 ```bash
-tuios                   # attach to your most recent session, or create one
+tuios                   # attach to the session you used last, or create one
 tuios new work          # create a session called "work" and attach to it
 # ... work, then press Ctrl+B d to detach ...
 tuios ls                # list sessions
@@ -43,7 +43,7 @@ The rest of this page is about daemon sessions.
 ## Creating sessions
 
 ```bash
-tuios                   # attach to the most recent session, creating one if none exist
+tuios                   # attach to the session you used last, creating one if none exist
 tuios new               # create a session with a generated name (session-0, session-1, ...)
 tuios new work          # create a session called "work" and attach to it
 tuios attach work -c    # attach to "work", creating it if it does not exist
@@ -101,7 +101,7 @@ A session with a label (`tuios set-session-name`) shows in the table as `name (l
 
 | Action | How | What happens |
 |--------|-----|--------------|
-| Attach | `tuios attach [name]` | Draws the session in this terminal. With no name, attaches to the most recent session. |
+| Attach | `tuios attach [name]` | Draws the session in this terminal. With no name, attaches to the session you last typed or clicked in. |
 | Detach | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>d</kbd> | Saves this client's view to the daemon and exits. The session and its shells keep running. |
 | Quit | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>q</kbd>, or <kbd>q</kbd> in window mode | Opens the quit menu: detach (the default, so <kbd>q</kbd> <kbd>q</kbd> detaches), switch session, or kill this session. |
 
