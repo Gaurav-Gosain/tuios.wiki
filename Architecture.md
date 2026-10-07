@@ -189,6 +189,12 @@ These environment variables override detection. Set each to `1` or `0`:
 | `TUIOS_KITTY_PLACEHOLDERS` | Unicode placeholder support (also `appearance.kitty_placeholders`) |
 | `TUIOS_KITTY_ANIMATION` | Whether the host carries animation frame edits |
 
+### Images on a terminal without graphics
+
+Some terminals have no sixel and no kitty graphics, for example kmscon, the Linux console, Alacritty and Terminal.app. On these terminals, TUIOS draws a sixel image as Unicode block characters: octants, sextants, quadrants or half blocks. `appearance.image_symbols` sets the characters, and `off` shows a box instead. chafa, timg and yazi now send sixel on these terminals.
+
+See [Images Without Graphics](https://tuios.dev/docs/images-without-graphics) for the setting, colour depth, the drawing budget and the kmscon research.
+
 ## Performance
 
 Rendering is event-driven. PTY output wakes the model through a `PTYDataMsg`; there is no fixed-rate loop for terminal content. A separate maintenance tick drives animations, the which-key panel, dock stats and tape playback, and it stops doing work when nothing needs it. An idle session costs close to no CPU.
