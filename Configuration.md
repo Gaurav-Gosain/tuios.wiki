@@ -1,6 +1,6 @@
 Every table and option in the TUIOS config.toml, with defaults and how changes apply.
 
-TUIOS reads one TOML file, `~/.config/tuios/config.toml`. If `XDG_CONFIG_HOME` is set, the file is `$XDG_CONFIG_HOME/tuios/config.toml`. TUIOS writes a commented default file on first run.
+TUIOS reads `~/.config/tuios/config.toml`. If `XDG_CONFIG_HOME` is set, the file is `$XDG_CONFIG_HOME/tuios/config.toml`. On the first run, TUIOS writes a `config.toml` with comments and no settings, except `[startup]`.
 
 ```bash
 tuios config path     # print the path
@@ -17,6 +17,30 @@ theme = "nord"
 [keybindings.window_management]
 new_window = ["ctrl+t"]
 ```
+
+## Split the config into several files
+
+`config.toml` can include other files. TUIOS also reads the `*.toml` files in a `config.d` directory next to `config.toml`.
+
+```toml
+include = ["shared.toml", "?work.toml"]   # put this before the first table
+```
+
+- A relative path is relative to the file that has the `include` line. A name that starts with `?` is optional.
+- The included files come first, then the `config.d` files in name order, then `config.toml`. A later file wins.
+- `config.toml` holds only the keys that you changed. TUIOS writes a change to the file that sets the key, and keeps its comments.
+- TUIOS never writes a read-only file, such as a file from Nix or home-manager.
+- Add `disabled = true` to an array entry to remove an earlier entry with the same `name` or `key`.
+
+```bash
+tuios config files               # every file, in merge order
+tuios config origin [key]        # the file that sets each key
+tuios config prune --dry-run     # the keys of config.toml that have their default value
+```
+
+An old `config.toml` sets every key and hides the other files. Run `tuios config prune` to remove its default values.
+
+For the merge rules, read-only setups and a dotfiles example, see [Split the Config](https://tuios.dev/docs/config-files).
 
 Two things live outside the file: custom themes in `~/.config/tuios/themes/` and custom glyph sets in `~/.config/tuios/glyphs/`.
 
@@ -83,7 +107,7 @@ tuios config browse                      # search the options and set one, in an
 
 `tuios config browse` shows each option with its type, default, current value and source. Press <kbd>/</kbd> to search. Press <kbd>Enter</kbd> on an option to set it the same way as `set-config`. <kbd>q</kbd> or <kbd>Esc</kbd> leaves it. It needs a running daemon. See [Explorers](CLI-Reference#explorers).
 
-`set-config` changes a running session and does not write the file. A path the registry does not know is refused. An `[appearance]` option also answers to its bare name, so `border_style` and `appearance.border_style` are the same path. `set-config` cannot reach `[keybindings]`, `[hooks]`, `[hosts]`, `[tailscale]`, `[agents]` or the `[dock]` lists, because those are maps and lists rather than single values. For `[agents]` this is also a safeguard: a program in a pane cannot loosen it through TUIOS. `dock.clock.format` is the one `[dock]` key it can set.
+`set-config` changes a running session. With a client attached, the client applies the value and writes it to the config. With no client attached, the daemon keeps the value for this session and does not write the file. A path the registry does not know is refused. An `[appearance]` option also answers to its bare name, so `border_style` and `appearance.border_style` are the same path. `set-config` cannot reach `[keybindings]`, `[hooks]`, `[hosts]`, `[tailscale]`, `[agents]` or the `[dock]` lists, because those are maps and lists rather than single values. For `[agents]` this is also a safeguard: a program in a pane cannot loosen it through TUIOS. `dock.clock.format` is the one `[dock]` key it can set.
 
 ### The in-app settings page
 
@@ -99,10 +123,10 @@ The page reopens on the tab, row and search you left it on. <kbd>1</kbd> to <kbd
 
 <kbd>/</kbd>, or any letter the page does not use, searches every tab. It ranks each row by its name, its config key, its value and its description, and each result names its tab. In the results, <kbd>←</kbd>, <kbd>→</kbd> and <kbd>Enter</kbd> change the row where it is, <kbd>Tab</kbd> goes to the row on its own tab, and <kbd>Esc</kbd> clears the search. The command palette reaches the same rows by name (`settings: pane background`), and `tuios list-options --search` runs the same search from a shell.
 
-> [!WARNING]
-> **The settings page rewrites the whole file**
+> [!NOTE]
+> **A save changes only the key**
 >
-> Each change is saved by writing the full config to `config.toml`. Your comments, key order and formatting are replaced by the generated header and every option with its value. `tuios keybinds unbind` and `tuios keybinds free` write the file the same way. Keep a copy in version control if you edit the file by hand.
+> The settings page writes only the key that you changed. Your comments, blank lines and key order stay. When the config has more than one file, the change goes to the file that sets the key. See [Split the config into several files](#split-the-config-into-several-files).
 
 ### Command-line flags
 
