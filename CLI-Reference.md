@@ -77,7 +77,7 @@ These flags change how the TUI looks for one run. They are accepted by `tuios`, 
 
 | Group | Commands |
 |-------|----------|
-| [Sessions](#sessions) | `new`, `attach`, `ls`, `list-clients`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
+| [Sessions](#sessions) | `new`, `attach`, `ls`, `list-clients`, `detach-client`, `ssh-agent-path`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
 | [Worktrees](#worktrees) | `worktree`, `fan`, `ship` |
 | [Windows and workspaces](#windows-and-workspaces) | `new-window`, `split-window`, `popup`, `xpanes`, `close-workspace`, `focus-window`, `pip`, `move-window`, `set-window`, `set-layout`, `select-workspace`, `list-workspaces`, `set-workspace-name`, `set-session-name`, `set-session-accent` |
 | [Input and output](#input-and-output) | `send-keys`, `send-text`, `run`, `capture-pane`, `screenshot`, `wait-for`, `subscribe` |
@@ -255,6 +255,26 @@ tuios list-clients [--json]
 - For an SSH or web client, `pid` is the local server process, not the remote SSH process or the browser.
 
 To follow changes, run `tuios subscribe --types client-session-changed`. Each event carries `client_id`, `pid`, `session` and `attached`. `attached` is `true` when a client enters a session and `false` when it leaves or disconnects. A session rename sends one event with the new name for each client in the session.
+
+### detach-client
+
+Detach clients from their sessions, as `tmux detach-client` does. The sessions continue to run.
+
+```bash
+tuios detach-client [--client ID | --session NAME] [--all-other] [--json]
+```
+
+See [detach-client](https://tuios.dev/docs/cli-reference#detach-client) on tuios.dev. `tuios attach -d` detaches the other clients as you attach.
+
+### ssh-agent-path
+
+Print the ssh agent link of a session, when `ssh_agent = "follow"` is in `[daemon]`.
+
+```bash
+tuios ssh-agent-path [-s NAME] [--json]
+```
+
+See [ssh-agent-path](https://tuios.dev/docs/cli-reference#ssh-agent-path) and [SSH Agent](https://tuios.dev/docs/ssh-agent) on tuios.dev.
 
 ### resurrect
 

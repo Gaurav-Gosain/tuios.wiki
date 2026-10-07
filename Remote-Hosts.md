@@ -243,6 +243,10 @@ tuios hosts sync build --start    # install TUIOS on build if needed, then start
 
 `hosts test --start` does not install TUIOS. On a host with no TUIOS, use `hosts sync --start`.
 
+## Your ssh agent on a host
+
+With `ssh_agent = "follow"` on both machines and agent forwarding on the link, a session that you attach on a host uses the ssh agent of your client here. Use `ForwardAgent yes` in `~/.ssh/config`, or `ssh_options = ["-A"]` under `[hosts.NAME]`. TUIOS does not forward the agent by default. Forward it only to a host you trust, because root on the host can use the agent. See [SSH Agent](https://tuios.dev/docs/ssh-agent#remote-hosts) on tuios.dev.
+
 ## What another machine may do here
 
 The `[hosts]` table on the machine a link arrives at also says what the machine of that name may do there. With no entry, a linked machine may list, send mail, open sessions and panes, and type into panes. Answering prompts for you (`respond`) is off unless you allow it:

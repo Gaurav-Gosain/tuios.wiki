@@ -92,9 +92,13 @@ A target names a pane by `%N`, by the TUIOS window id after a `%` (or a prefix o
 | `-V` | Prints `tmux 3.4` |
 
 - `set-option` of any other option, `set-hook`, `refresh-client`, `select-layout`, `resize-pane` and `start-server` succeed and do nothing. TUIOS owns the layout, the styling and the options.
-- `swap-pane`, `kill-session`, `kill-server`, `attach-session` (outside control mode), `switch-client` and `detach-client` are refused. The shim never attaches a terminal or ends a session.
+- `swap-pane`, `kill-session`, `kill-server`, `attach-session` (outside control mode) and `switch-client` are refused. The shim never attaches a terminal or ends a session.
 - Every other command fails with `unknown command`. A flag that is not listed fails with `unknown flag`. The shim does not accept a flag and then ignore it.
 - `show-options history-limit` prints the session's `appearance.scrollback_lines`, or `10000` when nothing set it.
+
+### detach-client
+
+`detach-client` detaches TUIOS clients, as in tmux 3.7c. `-s`, `-t tuios-SESSION` and `-a` work. In the shim, `-a` acts on one session only. From a pane, it needs the `admin` grant. See [detach-client](https://tuios.dev/docs/tmux-shim#detach-client) on tuios.dev.
 
 ### Command names and command lines
 

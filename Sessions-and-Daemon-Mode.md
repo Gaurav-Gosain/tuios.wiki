@@ -311,6 +311,21 @@ The width of the rail stays per client. A client too narrow to show the rail doe
 
 A client from an older version of TUIOS keeps its rail to itself. A new client attached to an older daemon also keeps its rail to itself.
 
+### Detaching other clients
+
+`tuios attach -d NAME` attaches and detaches every other client of the session, as `tmux attach -d` does. `tuios detach-client` detaches clients without an attach. `single_client = true` in `[daemon]` makes every attach detach the other clients. The session continues to run, and each detached client exits with a message.
+
+```bash
+tuios attach -d work
+tuios detach-client -s work --all-other   # keep the client used last in work
+```
+
+See [Detaching other clients](https://tuios.dev/docs/sessions#detaching-other-clients) on tuios.dev.
+
+### The ssh agent in panes
+
+With `ssh_agent = "follow"` in `[daemon]`, the panes of a session use the ssh agent of the client that you attached from last. See [SSH Agent](https://tuios.dev/docs/ssh-agent) on tuios.dev.
+
 ## Session resurrection
 
 Detaching loses nothing, because the daemon keeps running. Resurrection is what happens when the daemon itself stops: `tuios kill-server`, a crash, or a reboot. It brings back the **shape** of each session and the history each pane showed, not what was running in it.
