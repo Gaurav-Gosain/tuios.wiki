@@ -140,6 +140,10 @@ TUIOS never uses herdr's own socket. A herdr that you start inside a TUIOS pane 
 herdr_protocol = "agents"   # always (default), agents, off
 ```
 
+### Program status
+
+Any program can report its own state with one escape sequence, OSC 7501, or with `tuios status`. See [Program Status](Program-Status).
+
 ### Progress sequences
 
 An agent that prints OSC 9;4 progress sequences needs no wiring. Setting a progress bar maps to `working`, clearing it to `idle`, the error state to `errored`, and the warning state to `needs_input`.

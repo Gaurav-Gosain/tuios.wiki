@@ -28,6 +28,7 @@
 - [Agents](Agents)
 - [Inbox and Review](Inbox-and-Review)
 - [Agent Messaging](Agent-Messaging)
+- [Program Status](Program-Status)
 - [Worktrees](Worktrees)
 - [Checkpoints](Checkpoints)
 - [Ship](Ship)

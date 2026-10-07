@@ -47,7 +47,7 @@ Coming from v0.8.4? Read [Upgrading to v0.8.5](Upgrading-to-v0.8.5). Coming from
 | **Start here** | [Introduction](Introduction) · [Getting Started](Getting-Started) · [Learn tuios, hands on](https://tuios.dev/learn) · [Keybindings](Keybindings) · [Hints](Hints) · [Finding a Pane](Finding-a-Pane) · [TUIOS vs Others](TUIOS-vs-Others) |
 | **Windows and Layout** | [Layout Modes](Layout-Modes) · [BSP Tiling](BSP-Tiling) · [Session Rail](Session-Rail) · [Themes and Appearance](Themes-and-Appearance) · [Configuration](Configuration) |
 | **Sessions and Machines** | [Sessions & Daemon Mode](Sessions-and-Daemon-Mode) · [Remote Hosts](Remote-Hosts) · [Web Terminal](Web-Terminal) |
-| **Agents** | [Agents](Agents) · [Inbox and Review](Inbox-and-Review) · [Agent Messaging](Agent-Messaging) · [Worktrees](Worktrees) |
+| **Agents** | [Agents](Agents) · [Inbox and Review](Inbox-and-Review) · [Agent Messaging](Agent-Messaging) · [Program Status](Program-Status) · [Worktrees](Worktrees) |
 | **Scripting** | [Control Protocol](Control-Protocol) · [Hooks](Hooks) · [Tape Scripting](Tape-Scripting) · [Project Tapes](Project-Tapes) |
 | **Recording** | [Tape Recording](Tape-Recording) · [Screenshots](Screenshots) · [Showkeys Overlay](Showkeys-Overlay) |
 | **Reference** | [CLI Reference](CLI-Reference) · [Architecture](Architecture) · [Library Usage](Library-Usage) · [Contributing](Contributing) · [Brand and logo](https://tuios.dev/brand) |
