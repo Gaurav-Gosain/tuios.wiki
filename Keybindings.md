@@ -295,6 +295,8 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_
 | <kbd>k</kbd> | `prefix_keybinds` | Open the keybind manager |
 | <kbd>b</kbd> | `prefix_toggle_sidebar` | Show or hide the session rail |
 | <kbd>B</kbd> | `prefix_toggle_spotlight` | Turn the [spotlight](#spotlight) on or off |
+| <kbd>]</kbd> | `paste_buffer` | Paste the newest [paste buffer](#paste-buffers) into the focused pane |
+| <kbd>#</kbd> | `choose_buffer` | Show the paste buffers to choose one |
 | <kbd>V</kbd> | `paste_image` | Paste the clipboard image as a file path. See [Paste an image](#paste-an-image) |
 | <kbd>g</kbd> | `toggle_scratch` | Show or hide the [scratch terminal](Sessions-and-Daemon-Mode#scratch-terminal) |
 | <kbd>e</kbd> | `prefix_explore` | Move the keyboard to the rail, or back |
@@ -686,6 +688,10 @@ When the focused pane is in the [multifocus](Layout-Modes#typing-into-several-pa
 | <kbd>q</kbd>, <kbd>Esc</kbd> | Leave copy mode |
 
 The scrollback browser (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>s</kbd>) is a different tool. It lists past commands by their prompt marks, for shells that emit OSC 133.
+
+### Paste buffers
+
+A yank in copy mode adds a paste buffer, as in tmux. A mouse selection that you copy also adds one. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>]</kbd> pastes the newest of your own buffers. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>#</kbd> shows all buffers. In the list, <kbd>Enter</kbd> pastes, <kbd>d</kbd> deletes and <kbd>Esc</kbd> closes. Each line feed becomes a carriage return. The daemon keeps the buffers in memory, so every client and session shares them. See [Paste buffers](https://tuios.dev/docs/paste-buffers) on tuios.dev.
 
 ### Line start and line end
 

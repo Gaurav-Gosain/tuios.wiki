@@ -81,6 +81,7 @@ These flags change how the TUI looks for one run. They are accepted by `tuios`, 
 | [Worktrees](#worktrees) | `worktree`, `fan`, `ship` |
 | [Windows and workspaces](#windows-and-workspaces) | `new-window`, `split-window`, `popup`, `xpanes`, `close-workspace`, `focus-window`, `pip`, `move-window`, `set-window`, `set-layout`, `select-workspace`, `list-workspaces`, `set-workspace-name`, `set-session-name`, `set-session-accent` |
 | [Input and output](#input-and-output) | `send-keys`, `send-text`, `run`, `capture-pane`, `screenshot`, `wait-for`, `subscribe` |
+| [Paste buffers](#paste-buffers) | `list-buffers`, `show-buffer`, `set-buffer`, `delete-buffer`, `paste-buffer` |
 | [Inspection](#inspection) | `list-windows`, `get-window`, `session-info`, `list-verbs` |
 | [Tape verbs](#run-command) | `run-command` |
 | [Configuration](#configuration) | `config`, `set-config`, `get-config`, `list-options`, `list-themes`, `import-theme`, `list-glyphs`, `keybinds` |
@@ -857,6 +858,20 @@ tuios subscribe --hosts --types agent-state,host-changed
 - `--after-seq <n>` and `--boot-id <id>`: resume after a disconnect. The first line is an ack carrying `seq` and `boot_id`. When the daemon cannot replay everything you missed, a `gap` line says why, and you should read current state again.
 
 See [Control Protocol](Control-Protocol) for the event types.
+
+## Paste buffers
+
+Read and change the paste buffers, as the tmux commands of the same names do. A yank in copy mode adds a buffer.
+
+```bash
+tuios list-buffers [--json]
+tuios show-buffer [-b <name>] [--json]
+tuios set-buffer [-b <name>] [-a] [<text> | -] [--json]
+tuios delete-buffer [-b <name>] [--json]
+tuios paste-buffer [-b <name>] [-s <session>] [-w <window>] [-d] [-r] [--json]
+```
+
+From inside a pane, reading the buffers needs the `read` grant. Changing them needs `write`, and `paste-buffer` needs both. See [Paste buffers](https://tuios.dev/docs/cli-reference#paste-buffers) in the CLI reference on tuios.dev.
 
 ## Inspection
 

@@ -1084,6 +1084,16 @@ The old `session` key is no longer used. TUIOS ignores it, and the config warnin
 | `height` | `12` | 3 to 100 | Height of the view in cells, border included |
 | `corner` | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | The corner the view goes to first. The view moves to a different corner when the line you type reaches it |
 
+## The paste_buffers table
+
+```toml
+[paste_buffers]
+limit = 20     # how many unnamed buffers to keep. 0 keeps none.
+max_kb = 16384 # most KiB all buffers hold together, at most 262144. 0 uses 16384.
+```
+
+`limit` counts only the buffers that TUIOS names (`buffer0`, `buffer1`). Past `max_kb`, the oldest unnamed buffer goes first, then the oldest named one. See [Paste buffers](https://tuios.dev/docs/paste-buffers) on tuios.dev.
+
 ## Command keys
 
 `[[keybindings.command]]` binds a key to a command that you write: a scratch terminal, a popup, a pane or a command with no window. A mistake in an entry is a warning, and TUIOS ignores that entry. See [Command keys](Keybindings#command-keys).
