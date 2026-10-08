@@ -808,7 +808,7 @@ leader_key = "ctrl+a"
 
 `alt+space` is already the app launcher.
 
-`opt+` and `option+` mean `alt+` (macOS only), `cmd+` and `command+` mean `super+`, and `control+` means `ctrl+`. See [Modifier spellings](Keybindings#modifier-spellings). Press the leader two times in terminal mode to send it to the pane.
+`opt+` and `option+` mean `alt+` on every platform, `cmd+` and `command+` mean `super+`, and `control+` means `ctrl+`. See [Modifier spellings](Keybindings#modifier-spellings). Press the leader two times in terminal mode to send it to the pane.
 
 ### Sections
 
@@ -842,12 +842,12 @@ Each section is a table under `[keybindings]`. Each action takes a list of keys.
 
 ### Key syntax
 
-- **Modifiers:** `ctrl+`, `alt+`, `shift+`, `super+`. On macOS, also `opt+` and `option+`, which mean the same as `alt+`.
+- **Modifiers:** `ctrl+`, `alt+`, `shift+`, `super+`. Also `opt+` and `option+` for `alt+`, `cmd+` and `command+` for `super+`, and `control+` for `ctrl+`, on every platform.
 - **Special keys:** `enter`, `return`, `esc`, `escape`, `tab`, `space`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pageup`, `pgdown`, `pagedown`, `f1` to `f12`.
 - **Any single character:** letters, digits, symbols, and accented letters.
 - **Held modifiers:** `leftalt`, `rightalt`, `leftctrl`, `leftsuper` and the like, for `hold_window_mode` only. They need the Kitty keyboard protocol.
 
-`super+` only reaches TUIOS in terminals that speak the Kitty keyboard protocol. `cmd+` is not valid. On Linux, `opt+` is an error.
+`super+` only reaches TUIOS in terminals that speak the Kitty keyboard protocol. On Linux, `opt+1` is `alt+1`.
 
 ```toml
 new_window = ["n", "ctrl+t"]   # several keys for one action
@@ -1402,24 +1402,23 @@ token_file = "~/.config/tuios/ntfy-token"   # optional
 
 The file is checked when it loads. Problems are errors or warnings.
 
-**Errors** are bindings TUIOS cannot parse, such as `"cmd+t"` or `"ctrl+"`. At startup they print to stderr:
+**Errors** are keys TUIOS cannot read, such as `"ctrl+nope"`. TUIOS ignores each of these keys and loads the rest of the file. See [When a key is wrong](#when-a-key-is-wrong).
 
-```
-Config error in [window_management]: cmd+t - invalid modifier: cmd
-```
+**Warnings** keep the key. They cover unknown values (which fall back to the default), unknown title placeholders, actions with no key, two actions on one key in the same section, and the macOS `alt+` advice.
 
-> [!WARNING]
-> **One error at startup discards the whole file**
->
-> If the file has an error when TUIOS starts, TUIOS uses the built-in defaults for everything, not just the broken key. The message prints before the screen is taken over, so it is easy to miss. Run `tuios keybinds list` to see it: that command prints `Using default keybindings...` when the file was rejected.
->
-> A file saved with an error while TUIOS runs is not applied, and the error is shown on screen.
+TUIOS shows the number of problems when it starts, for example `2 config problems, see the log viewer`. The log viewer (leader `D` `l`) shows each problem. If the file is not valid TOML, TUIOS uses the built-in defaults.
 
-**Warnings** keep the file. They cover unknown values (which fall back to the default), unknown title placeholders, actions with no key, two actions on one key in the same section, and the macOS `alt+` advice. TUIOS shows them on screen.
+## When a key is wrong
+
+TUIOS ignores a key that it cannot read and loads the rest of the file. The action gets its default key when it has no other key. If another action already has that default key, the action has no key. A leader that TUIOS cannot read changes to `ctrl+b`. `tuios keybinds doctor` and `tuios config apply` list the ignored keys. See [When a key is wrong](https://tuios.dev/docs/configuration#when-a-key-is-wrong) on tuios.dev.
+
+## One config on macOS and Linux
+
+TUIOS reads `opt+` and `option+` as `alt+` on every platform. On Linux, `opt+1` is `alt+1`, so one `config.toml` works on both. See [One config on macOS and Linux](https://tuios.dev/docs/configuration#one-config-on-macos-and-linux) on tuios.dev.
 
 ## Troubleshooting
 
-**The file is not loading.** Run `tuios config path` to confirm which file TUIOS reads, then `tuios keybinds list` to see parse errors.
+**My config seems ignored.** TUIOS ignores only the keys that it cannot read. Open the log viewer (leader `D` `l`), or run `tuios keybinds doctor`, to see them. Run `tuios config path` to confirm which file TUIOS reads. See [My config seems ignored](https://tuios.dev/docs/getting-started#my-config-seems-ignored) on tuios.dev.
 
 **A setting changed nothing.**
 

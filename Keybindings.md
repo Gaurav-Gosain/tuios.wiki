@@ -977,7 +977,7 @@ A key in `config.toml` can spell a modifier in more than one way. TUIOS reads ea
 
 | Write | TUIOS reads it as | Where |
 |-------|-------------------|-------|
-| `opt+`, `option+` | `alt+` | macOS only |
+| `opt+`, `option+` | `alt+` | All platforms |
 | `cmd+`, `command+` | `super+` | All platforms |
 | `control+` | `ctrl+` | All platforms |
 
@@ -1011,6 +1011,10 @@ The **keybind manager** (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>k</kbd>) shows the sa
 > **keybinds list-custom does not report leader_key**
 >
 > `tuios keybinds list-custom` compares every keybinding section. It does not report `leader_key`. Use `tuios keybinds doctor` or read the file for that.
+
+### Keys TUIOS cannot read
+
+TUIOS ignores a key that it cannot read and loads the rest of the file. `tuios keybinds doctor` reads the config the same way as the running app. It lists the ignored keys by file and says what TUIOS does instead of each one, for example `The leader is ctrl+b until you correct it.` See [Keys TUIOS cannot read](https://tuios.dev/docs/keybindings#keys-tuios-cannot-read) on tuios.dev.
 
 ## Other keyboard layouts
 

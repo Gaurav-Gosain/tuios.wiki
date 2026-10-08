@@ -24,6 +24,10 @@ You can send several requests on one connection. They are answered in order, one
 
 The socket is only accessible to your user: its directory is created with mode `0700`, and TUIOS refuses a directory that another user owns or that is a symlink. There is no token or password on top of that. What a program inside a pane may do over the socket is limited by the pane's [grants](Agents#what-a-pane-may-do).
 
+### Limits
+
+The daemon serves at most 1024 connections on its main socket and 256 on its link sockets. Past the limit, it sends `too_many_connections` and closes the connection. A request over 64 KiB waits up to 2 seconds for memory, then the daemon refuses it with `busy`. One large write can wait on each pane. See [Limits](https://tuios.dev/docs/control-protocol#limits) on tuios.dev.
+
 ## Discovering the protocol
 
 The daemon describes itself, so you do not need this page to use it:
@@ -387,6 +391,8 @@ Codes are stable, so it is safe to branch on them.
 | `no_remote` | `ship-push` or `ship-pr` found no remote to push to. |
 | `gh_unavailable` | The `gh` CLI is not installed or not logged in. |
 | `agents_disabled` | The verb is an agent feature, and `[agents] enabled = false` turned those off. |
+| `busy` | The daemon has no room for the request now. Nothing was done. Try again after a short wait. |
+| `too_many_connections` | The daemon already serves as many connections as it allows, and closed this one. Close some clients or commands, then try again. |
 | `internal` | An unexpected failure inside the daemon. |
 
 ## Examples

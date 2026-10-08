@@ -289,6 +289,14 @@ The spotlight is on. Press <kbd>Esc</kbd> in window mode, or <kbd>Ctrl</kbd>+<kb
 
 Alerts are silent until you set `notifications.agent.sound = true`. With `sound_mode = "bell"`, your terminal's bell setting decides if you hear it. See [Hear an alert](Agents#hear-an-alert).
 
+### My config seems ignored
+
+TUIOS ignores only the keys that it cannot read and loads the rest of the file. Open the log viewer with `Ctrl+B` `D` `l`, or run `tuios keybinds doctor`, to see each ignored key. See [My config seems ignored](https://tuios.dev/docs/getting-started#my-config-seems-ignored) on tuios.dev.
+
+### The paste did not arrive
+
+TUIOS tells you why the daemon refused a paste: `The daemon was busy. Try again.`, `The paste is too large.` or `This pane does not allow pastes.` See [The paste did not arrive](https://tuios.dev/docs/getting-started#the-paste-did-not-arrive) on tuios.dev.
+
 ## Next steps
 
 - **[Keybindings](Keybindings)**: Every default key and how to rebind it
