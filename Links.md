@@ -36,6 +36,7 @@ So the markdown badge `[![x](https://a.example/b.svg)](https://a.example/c)` giv
 [appearance]
 links = "all"          # off, marked (OSC 8 only), all
 link_click = "both"    # both, ctrl, shift, off
+link_hover = "safe"    # safe, always
 link_opener = ""       # for example "firefox --new-tab" or "open -a Safari %s"
 ```
 
@@ -43,9 +44,10 @@ link_opener = ""       # for example "firefox --new-tab" or "open -a Safari %s"
 |-----|---------|--------------|
 | `links` | `"all"` | The links TUIOS finds. `marked` finds only OSC 8 links. `off` finds none |
 | `link_click` | `"both"` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click. `off` turns the click off |
+| `link_hover` | `"safe"` | The hover underline and label. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
 | `link_opener` | `""` | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end |
 
-All three work with `tuios set-config` and are on the settings page.
+All four work with `tuios set-config` and are on the settings page.
 
 If `link_opener` is empty, TUIOS uses `$BROWSER`, then the system opener:
 

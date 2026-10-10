@@ -292,6 +292,7 @@ Any other `{...}` produces a validation warning and is drawn as written.
 | `word_characters` | `"@-./_~?&=%+#"` | string | Punctuation that counts as part of a word on double-click |
 | `links` | `"all"` | `all`, `marked`, `off` | The links TUIOS finds. `marked` finds only OSC 8 links. See [Links](Links) |
 | `link_click` | `"both"` | `both`, `ctrl`, `shift`, `off` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click |
+| `link_hover` | `"safe"` | `safe`, `always` | The hover underline and label on a link. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
 | `link_opener` | `""` | a command | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end. Empty uses `$BROWSER`, then the system opener |
 | `nvim_navigation` | `false` | bool | Let the terminal-mode focus keys move through Neovim splits first. See [Neovim pane navigation](Keybindings#neovim-pane-navigation) |
 | `kitty_placeholders` | `"auto"` | `auto`, `on`, `off` | Draw images placed with kitty Unicode placeholders |
@@ -446,6 +447,7 @@ Pastes, notifications, OSC 66 text and link addresses lose their control charact
 | `width` | `24` | columns | Preferred width on a wide screen |
 | `background` | `""` | `off`, `theme`, `#RRGGBB` | The rail's background. Empty follows `appearance.background`. See [Backgrounds](#backgrounds) |
 | `agent_rest_fold` | `"1h"` | a duration, or `off` | How long an agent row rests (idle, unknown, or done and seen) before it folds into one `+N at rest` line |
+| `header_case` | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
 | `sections` | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
 | `show_glyphs` | `true` | bool | Agent-state glyph on each row |
 | `show_counts` | `true` | bool | Window count on each session row |
