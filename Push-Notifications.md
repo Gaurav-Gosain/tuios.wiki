@@ -27,7 +27,21 @@ pushover (api.pushover.net): sent.
 webhook (hooks.example.com): failed. The server answered 401 Unauthorized. Check the token.
 ```
 
-`tuios notify test` sends a test notification through each provider and prints one line per provider. It exits `1` when a provider fails. `--json` prints `provider`, `host`, `ok` and `error` for each one. The command sends from its own process, not from the daemon, so it reads a `token_env` variable from your shell. The daemon reads it from its own environment.
+`tuios notify test` sends a test notification through each provider and prints one line per provider. It exits `1` when a provider fails. It does not send to the phones of Web Push. `--json` prints `provider`, `host`, `ok` and `error` for each one. The command sends from its own process, not from the daemon, so it reads a `token_env` variable from your shell. The daemon reads it from its own environment.
+
+## Web Push to a phone
+
+*(Unreleased, not in v0.9.2)*
+
+A phone can also get Inbox items by Web Push, with no provider in `[notify]`. The phone registers with the daemon, and the daemon sends it an encrypted push for each item of a kind the phone asked for. When the item closes, the daemon sends a close, so the phone can remove the notification.
+
+```bash
+tuios notify push register --device pixel --subscription pixel.json
+tuios notify push ls
+tuios notify push rm pixel
+```
+
+Only you can register a phone. A program in a pane cannot. See [Phones](Phones#web-push-to-a-phone) for the setup, and [Web Push](Configuration#web-push) for `[notify.webpush]`.
 
 ## When a notification is sent
 
