@@ -294,6 +294,7 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_
 | <kbd>,</kbd> | `prefix_settings` | Open the settings page |
 | <kbd>k</kbd> | `prefix_keybinds` | Open the keybind manager |
 | <kbd>b</kbd> | `prefix_toggle_sidebar` | Show or hide the session rail |
+| <kbd>H</kbd> | `prefix_toggle_other_rail` *(Unreleased, not in v0.9.2)* | Show or hide the second rail, on the other edge. See [Both edges](Session-Rail#both-edges) |
 | <kbd>B</kbd> | `prefix_toggle_spotlight` | Turn the [spotlight](#spotlight) on or off |
 | <kbd>]</kbd> | `paste_buffer` | Paste the newest [paste buffer](#paste-buffers) into the focused pane |
 | <kbd>#</kbd> | `choose_buffer` | Show the paste buffers to choose one |
@@ -441,6 +442,7 @@ Section: `[keybindings.sidebar]`. Active while the rail has the keyboard: press 
 | <kbd>&lt;</kbd> | `narrow` | Narrow the rail |
 | <kbd>&gt;</kbd> | `widen` | Widen the rail |
 | <kbd>?</kbd> | `help` | Show the rail's help |
+| <kbd>e</kbd> | `switch_edge` *(Unreleased, not in v0.9.2)* | Move the keyboard to the rail on the other edge, when both are visible |
 | <kbd>Esc</kbd>, <kbd>s</kbd> | `exit` | Give the keyboard back |
 
 When the cursor is on a row in the files section, section `[keybindings.sidebar_files]` answers first:
@@ -628,6 +630,8 @@ close_workspace = ["alt+x"]
 The action asks first. The dialog shows how many panes close and how many agents are in them. `Cancel` is the default row. Scratch panes stay open. `tuios close-workspace [-s session] [N]` does the same from a shell. A pane that runs it needs the `admin` grant.
 
 ## Cycle through workspaces
+
+*(Unreleased, not in v0.9.2)*
 
 The `next_workspace` and `prev_workspace` actions go to the next or the previous workspace that has panes, and wrap at the end. They skip a workspace with no panes, so with `workspaces.new_window_when_empty` on they do not open a pane on each empty workspace. When no other workspace has panes, they do nothing. The actions have no default key. The command palette has the entries "Next workspace" and "Previous workspace". To bind them:
 
@@ -1072,6 +1076,7 @@ To fix both, turn on your terminal's Option-as-Alt setting:
 | WezTerm | `send_composed_key_when_left_alt_is_pressed = false` |
 | Alacritty | `option_as_alt = "Both"` under `[window]` |
 | VS Code | `terminal.integrated.macOptionIsMeta` |
+| Tern | `option_as_alt` in Tern's `settings.json` *(Unreleased, not in v0.9.2)* |
 
 Ghostty also needs `keybind = alt+left=unbind` and `keybind = alt+right=unbind`, because its own keybinds rewrite those arrows first.
 
