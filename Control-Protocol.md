@@ -311,6 +311,8 @@ The daemon answers with one JSON line. After that line, the connection carries b
 - A lease holds the pane at most at that size. It lasts 30 seconds, so send the same `L` frame again every 10 seconds. When it ends, the pane goes back to the size its clients asked for. A lease never changes the session size or another pane.
 - `list` on a linked machine allows the stream. `I` frames need `write`.
 
+`tuios pane-view` is a client of `stream-pane`. It shows one pane in a terminal, with no tuios around it. See [`pane-view`](CLI-Reference#pane-view).
+
 ### attach-presence
 
 *(Unreleased, not in v0.9.2)*

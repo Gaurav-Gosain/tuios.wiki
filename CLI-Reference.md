@@ -621,6 +621,44 @@ tuios pip --off        # unpin whatever is pinned
 
 The view belongs to the client, not to the session, so the command needs an attached client. `--json` prints `pinned` and `window_id`.
 
+### pane-view
+
+*(Unreleased, not in v0.9.2)*
+
+Show one pane in this terminal, with no tuios around it.
+
+```bash
+tuios pane-view -w <window> [flags]
+```
+
+The pane's output goes to this terminal as it is. What you type goes to the pane, Ctrl-C included. A terminal that draws its own panes, such as Tern, runs one `pane-view` for each tuios pane. Each pane then gets the terminal's own scrollback, selection and search.
+
+`pane-view` does not attach. It reads the pane through [`stream-pane`](Control-Protocol#stream-pane), so the clients of the session do not change. The daemon answers the requests that a program sends to its terminal. `pane-view` keeps these requests from the outer terminal, which would answer them a second time.
+
+- `-s, --session <name>`: the session. Default: the most recently active.
+- `-w, --window <window>`: the pane to show, by ID or name.
+- `--size follow|pane`: whether the pane takes the size of this terminal. Default: `follow`.
+
+With `--size follow`, the pane takes the size of this terminal while no tuios client shows the session. With several viewers, the largest decides. When the last viewer leaves, the pane goes back to its own size. While a client shows the session, the pane only gets smaller to fit this terminal. With `--size pane`, the pane keeps its size and only gets smaller. The daemon makes these decisions, so a client that attaches or detaches, or a rename, changes the size at once.
+
+At start, `pane-view` asks this terminal for its colours and graphics, and tells the daemon. While no tuios client shows the session, a program in the pane can ask for these (OSC 10, 11 and 4, DA1, the kitty graphics query). It gets the answers of this terminal.
+
+Close the terminal to stop viewing. The pane and its session keep running. After a daemon restart, `pane-view` resumes on the new daemon.
+
+Exit status:
+
+| Status | Meaning |
+|--------|---------|
+| The status of the pane's program | The program exited. |
+| 128 plus a signal number | A signal ended the pane's program, or ended `pane-view`. |
+| `3` | The window of the pane closed while its program ran. |
+| `1` | An error, such as a pane or session that does not exist. |
+
+```bash
+tuios pane-view -s work -w build              # show the pane named build of the session work
+tuios pane-view -s work -w build --size pane  # keep the size that the session gives the pane
+```
+
 ### move-window
 
 Move a window to another workspace.
@@ -984,6 +1022,105 @@ tuios list-verbs --json
 ```
 
 These are kebab-case protocol verbs. They are a different set from the PascalCase `run-command` verbs. See [Control Protocol](Control-Protocol).
+
+### call
+
+*(Unreleased, not in v0.9.2)*
+
+Send one verb to the daemon and print its reply as JSON.
+
+```bash
+tuios call <verb> [params]
+```
+
+`params` is a JSON object, or `-` to read it from standard input. Omit it for a verb that takes none. The reply is the daemon's result object as it is.
+
+Use it from a program that can start a process but cannot write to the socket, such as a Tern plugin. The daemon checks the call as it checks any other call. A pane keeps its grants, and the verbs only the person may call stay refused from a pane. `tuios list-verbs` lists every verb.
+
+`call` refuses the verbs that hold the connection open after their reply: `subscribe` (use [`tuios subscribe`](#subscribe)), `stream-pane`, `open-file-stream`, `open-pane`, `pane-calls`, `link-peer` and `open-host-connection`.
+
+The call waits 30 seconds. If the verb has a `timeout` param, the call waits for that time in milliseconds and 10 seconds more. `--timeout` sets the wait.
+
+- `--pretty`: indent the JSON.
+- `--json`: print bad input and transport errors as JSON too, with the code `invalid_input` or `transport`.
+- `--timeout <duration>`: how long to wait for the reply.
+
+Exit status:
+
+| Status | Meaning |
+|--------|---------|
+| `1` | The daemon answered with an error. `call` prints `{"error": {"code", "message", "hint"}}`. |
+| `2` | The arguments or params are wrong. |
+| `3` | The daemon could not be reached, or did not answer in time. |
+
+```bash
+tuios call list-sessions                          # every session, as the daemon reports it
+tuios call list-windows '{"session":"work"}'      # a verb with params
+echo '{"session":"work"}' | tuios call list-windows -
+```
+
+## run-command
+
+Run one tape command in a session, or any keybinding action by its name. Tape commands use PascalCase names. Actions use the snake_case names that `tuios keybinds list` prints.
+
+```bash
+tuios run-command <command> [args...] [flags]
+```
+
+- `--list`: print every command.
+- `--json`: print the result as JSON.
+
+| Command | Arguments | What it does |
+|---------|-----------|--------------|
+| `NewWindow` | `[name]` | New window |
+| `CloseWindow` | `[name]` | Close the focused window, or every window with that name |
+| `NextWindow`, `PrevWindow` | | Focus the next or previous window |
+| `FocusWindow` | `<name>` | Focus a window |
+| `RenameWindow` | `<name>` or `<old> <new>` | Rename the focused window, or a named one |
+| `MinimizeWindow`, `RestoreWindow` | `[name]` | Minimize or restore the focused or named window |
+| `TerminalMode`, `WindowManagementMode` | | Switch mode |
+| `ToggleTiling`, `EnableTiling`, `DisableTiling` | | Change tiling |
+| `SnapLeft`, `SnapRight`, `SnapFullscreen` | | Snap the focused window |
+| `Split` | `horizontal` or `vertical` | Split the focused window |
+| `RotateSplit`, `EqualizeSplits` | | Flip the split, or reset ratios |
+| `ArrangePanes` | `<layout> [workspace [window...]]` | Lay out the panes of the workspace again as `tiled`, `even-horizontal` or `even-vertical`. The named windows come first. With a workspace, the command fails when that workspace is not showing. Needs the `bsp` layout |
+| `SetMultifocus` | `[window...]` | Put exactly these windows in multifocus. Each window must be on the showing workspace and not minimized. From a pane, each window must be one that the pane can type into. With no window, empty the set |
+| `Screenshot` | | Save the focused window as an image |
+| `SwitchWorkspace` | `1`-`9` | Show a workspace |
+| `MoveToWorkspace` | `1`-`9` | Move the focused window there |
+| `EnableAnimations`, `DisableAnimations`, `ToggleAnimations` | | Change animations |
+| `SetDockbarPosition` | `top`, `bottom`, `hidden` | Move the dock |
+| `SetBorderStyle` | `<style>` | Change the border style |
+| `SetTheme` | `<theme>` | Change the theme |
+| `ShowNotification` | `<message> [info\|success\|warning\|error]` | Show a notification |
+| `ListWindows`, `GetWindow`, `GetSessionInfo` | | Same data as `list-windows`, `get-window` and `session-info` |
+| `<action>` | | Run a keybinding action, such as `toggle_spotlight` or `command:build`. `Action <action>` is the same |
+| `Press` | `<keys>` | Press keys through TUIOS, as you would: the leader, prefixes, copy mode and dialogs get them |
+| `Run` | `<command line>` | Type the line into the focused window and press Enter |
+
+Some commands need an attached client, such as `SetDockbarPosition`, every action and `Press`. On a detached session they fail with a message saying so.
+
+<Callout type="warn" title="CloseWindow with a name closes every match">
+Two windows titled `zsh` are both closed. Pass no name to close only the focused window.
+</Callout>
+
+`--json` merges the command's result into the top level:
+
+```json
+{ "success": true, "message": "command executed", "window_id": "459a7fc9-a1fd-4770-86ac-0bc60b9598b9", "name": "dev2" }
+```
+
+On failure the object is `{"success": false, "message": "..."}` and the exit code is `1`. Check `.success`, not the message text.
+
+```bash
+tuios run-command --json NewWindow dev | jq -r .window_id
+tuios run-command EnableTiling
+tuios run-command -s work SwitchWorkspace 2
+```
+
+In scripts, prefer `EnableTiling` over `ToggleTiling`, so running the script twice gives the same result.
+
+## Configuration
 
 ## run-command
 
