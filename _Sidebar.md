@@ -22,6 +22,7 @@
 - [Sessions & Daemon Mode](Sessions-and-Daemon-Mode)
 - [Remote Hosts](Remote-Hosts)
 - [Web Terminal](Web-Terminal)
+- [Phones](Phones)
 
 **Agents**
 
