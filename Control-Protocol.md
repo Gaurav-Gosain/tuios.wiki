@@ -11,6 +11,8 @@ The protocol shares the socket the TUIOS client uses. There is no separate port 
 ```bash
 if [ -n "$XDG_RUNTIME_DIR" ]; then
   SOCK="$XDG_RUNTIME_DIR/tuios/tuios.sock"
+elif [ -S "/run/user/$(id -u)/tuios/tuios.sock" ]; then
+  SOCK="/run/user/$(id -u)/tuios/tuios.sock"
 else
   SOCK="/tmp/tuios-$(id -u)/tuios.sock"
 fi

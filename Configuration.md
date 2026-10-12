@@ -447,7 +447,11 @@ Pastes, notifications, OSC 66 text and link addresses lose their control charact
 | `width` | `24` | columns | Preferred width on a wide screen |
 | `background` | `""` | `off`, `theme`, `#RRGGBB` | The rail's background. Empty follows `appearance.background`. See [Backgrounds](#backgrounds) |
 | `agent_rest_fold` | `"1h"` | a duration, or `off` | How long an agent row rests (idle, unknown, or done and seen) before it folds into one `+N at rest` line |
-| `subagent_rows` *(Unreleased, not in v0.9.2)* | `"rows"` | `rows`, `count` | How an agent row shows its subagents. `rows` draws a row for each subagent under its agent's row. `count` draws the count alone. See [Subagent rows](Session-Rail#subagent-rows) |
+| `subagent_rows` *(Unreleased, not in v0.9.2)* | `"rows"` | `rows`, `tree`, `count` | How an agent row shows its subagents. `rows` draws a row for each subagent under its agent's row. `tree` draws the same rows on tree lines. `count` draws the count alone. See [Subagent rows](Session-Rail#subagent-rows) |
+| `subagent_collapse` *(Unreleased, not in v0.9.2)* | `"off"` | `off`, `expanded`, `collapsed` | Draw a heading line, such as `▾ 4 subagents`, over the subagent rows of each agent. The value is the state at the start |
+| `subagent_fields` *(Unreleased, not in v0.9.2)* | `"mark,name,time,note"` | a comma list of `mark`, `name`, `type`, `time`, `note` | The parts each subagent row shows. `type` is the agent type, such as `Explore`. `note` is the second line |
+| `subagent_max_rows` *(Unreleased, not in v0.9.2)* | `0` | 0 to 16 | The most lines the subagents of one agent use, the `+N more` line included. `0` means no limit |
+| `subagent_hide_finished` *(Unreleased, not in v0.9.2)* | `"off"` | a duration, or `off` | Remove the row of a finished subagent this long after it ends |
 | `header_case` *(Unreleased, not in v0.9.2)* | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
 | `sections` | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
 | `show_glyphs` | `true` | bool | Agent-state glyph on each row |
@@ -916,9 +920,30 @@ On macOS, the workspace and preselect defaults use `opt+`, and `terminal_mode` a
 | `persist_scrollback_lines` | `0` | Most history lines one pane saves. `0` means 1000 |
 | `persist_scrollback_kb` | `0` | Most KiB one pane's saved history takes on disk, compressed. `0` means 2048 |
 | `window_size` | `"smallest"` | The size of a session that has more than one client: `smallest`, `largest` or `latest` (the client that last had input). The names are those of the tmux `window-size` option. See [Session size](Sessions-and-Daemon-Mode#session-size-with-more-than-one-client) |
+| `display` *(Unreleased, not in v0.9.2)* | `"follow"` | `"follow"` gives the new panes of a daemon with no display the display of the local client. `"off"` gives them none. See [The display of the client](#the-display-of-the-client) |
 | `respond_from_shell` | `false` | Let `tuios respond`, run from a shell outside every pane, answer an agent's prompt. A caller inside a pane is refused either way. Not settable with `set-config` |
 
 To change `window_size` for one session while it runs, use `tuios set-config daemon.window_size latest -s NAME`. That value is not saved to the file. A change in the file applies when the daemon starts again.
+
+### The display of the client
+
+*(Unreleased, not in v0.9.2)*
+
+A daemon that a host link starts over ssh has no `WAYLAND_DISPLAY` or `DISPLAY`. Its panes have none either, so `wl-copy`, `wl-paste`, `xclip` and image paste fail. With `display = "follow"`, the default, the new panes of such a daemon get the display of the local client that attached to the session or used it last.
+
+```toml
+[daemon]
+display = "follow"
+```
+
+- A daemon that has a `WAYLAND_DISPLAY` or a `DISPLAY` of its own keeps it. The option does nothing then.
+- Each session has a link to the Wayland socket of the client: `wayland-<session id>.sock`, in the folder of the daemon socket. A new pane gets `WAYLAND_DISPLAY` set to the full path of the link. The link moves to the socket of the newest client.
+- A new pane also gets `DISPLAY` and `XAUTHORITY` of the client.
+- A shell that started before a desktop client attached has no display. Run `eval "$(tuios display-env 2>/dev/null)"` in that shell, or add the line to your shell rc.
+- When the client detaches, the session uses the display of the client before it. When no attached client has a display, tuios removes the link.
+- tuios uses the display of `tuios attach` and `tuios new` only. The client must run on this machine, as your user, and outside every pane. tuios ignores a client that comes through a host link, the tuios SSH server or `tuios-web`.
+- `DISPLAY` must be `:N` or `:N.S`. tuios ignores a forwarded display such as `localhost:10.0`.
+- The option is read from the file only. `tuios set-config` cannot change it.
 
 `tuios set-config daemon.log_level messages` changes the level of a running daemon at once. `verbose` and `trace` also log pane content, window titles and paths. `tuios logs` reads the log.
 

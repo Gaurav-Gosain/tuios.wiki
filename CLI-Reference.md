@@ -77,7 +77,7 @@ These flags change how the TUI looks for one run. They are accepted by `tuios`, 
 
 | Group | Commands |
 |-------|----------|
-| [Sessions](#sessions) | `new`, `attach`, `ls`, `list-clients`, `detach-client`, `ssh-agent-path`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
+| [Sessions](#sessions) | `new`, `attach`, `ls`, `list-clients`, `detach-client`, `ssh-agent-path`, `display-env`, `resurrect`, `rename-session`, `kill-session`, `kill-server`, `daemon`, `logs` |
 | [Worktrees](#worktrees) | `worktree`, `fan`, `ship` |
 | [Windows and workspaces](#windows-and-workspaces) | `new-window`, `split-window`, `popup`, `xpanes`, `close-workspace`, `focus-window`, `pip`, `move-window`, `set-window`, `set-layout`, `select-workspace`, `list-workspaces`, `set-workspace-name`, `set-session-name`, `set-session-accent` |
 | [Input and output](#input-and-output) | `send-keys`, `send-text`, `run`, `capture-pane`, `screenshot`, `wait-for`, `subscribe` |
@@ -276,6 +276,27 @@ tuios ssh-agent-path [-s NAME] [--json]
 ```
 
 See [ssh-agent-path](https://tuios.dev/docs/cli-reference#ssh-agent-path) and [SSH Agent](https://tuios.dev/docs/ssh-agent) on tuios.dev.
+
+### display-env
+
+*(Unreleased, not in v0.9.2)*
+
+Print the display of a session as `export` lines. A daemon that started without a display gives new panes the display of the local client that attached or used the session last. This is `display = "follow"` in `[daemon]`, the default.
+
+```bash
+tuios display-env [-s NAME] [--json]
+```
+
+- `-s, --session <name>`: the session whose display to print. In a pane, the default is the session of the pane.
+- `--json`: print JSON, with `follow`, `own`, the Wayland `link`, the socket it points at (`target`) and the variables (`env`).
+
+The command prints an `export` line for each of `WAYLAND_DISPLAY`, `DISPLAY` and `XAUTHORITY` that the session has. It prints nothing when the session has no display to give. For a shell that started before a desktop client attached, run this line, or add it to your shell rc:
+
+```bash
+eval "$(tuios display-env 2>/dev/null)"
+```
+
+See [The display of the client](Configuration#the-display-of-the-client).
 
 ### resurrect
 
@@ -2138,7 +2159,7 @@ Variables TUIOS reads:
 | `XDG_CONFIG_HOME` | Config directory. Default `~/.config` |
 | `XDG_STATE_HOME` | Where `daemon.log`, saved sessions and debug logs go |
 | `XDG_DATA_HOME` | Tape recordings and worktrees |
-| `XDG_RUNTIME_DIR` | Where the daemon socket lives |
+| `XDG_RUNTIME_DIR` | Where the daemon socket lives. When it is unset, tuios uses `/run/user/<uid>/tuios` if that folder is yours. See [One daemon per user](Sessions-and-Daemon-Mode#one-daemon-per-user) |
 | `EDITOR`, `VISUAL` | Editor for `tuios config edit` |
 | `TUIOS_LOG_LEVEL` | Starting daemon log level, as in `--log-level` |
 | `TUIOS_DEBUG_INTERNAL=1` | Internal debug logging, to `/tmp/tuios-debug.log`, and every key pressed in terminal mode to `/tmp/tuios-events.log`. Both are opened with mode `0600`, and a file there that another user owns, or a symlink, is refused |
