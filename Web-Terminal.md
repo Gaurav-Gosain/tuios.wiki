@@ -110,6 +110,7 @@ On phones and tablets, `tuios-web` adds a key bar with the prefix key and button
 | `--default-session` | `web` | Session every browser attaches to |
 | `--ephemeral` | off | Give each connection its own standalone session, with no daemon. Nothing persists. |
 | `--touch` | `auto` | Touch mode: `auto`, `on` or `off` |
+| `--ctrl-v-to-program` *(Added in v0.9.3)* | off | Send <kbd>Ctrl</kbd>+<kbd>V</kbd> to the program in the pane. See [Paste](#paste) |
 | `--debug` | off | Log connections, sessions and errors |
 
 All the appearance flags of `tuios` also work here and apply to every browser session: `--theme`, `--border-style`, `--dockbar-position`, `--show-keys`, `--shared-borders`, `--ascii-only`, `--no-animations` and the rest. `tuios-web --help` lists them. They are layered over your config file the same way `tuios` layers them.
@@ -134,6 +135,32 @@ The gear button in the corner opens the settings panel. Settings are saved in th
 | Toggles | Copy on select, blinking cursor, the browser's right-click menu, and capturing <kbd>Ctrl</kbd>+<kbd>W</kbd> and similar keys (fullscreen only) |
 
 The page ships with JetBrains Mono Nerd Font, so icons render without anything installed on the client.
+
+## Paste
+
+The browser pastes the text. The page needs no clipboard permission.
+
+- Press <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> or <kbd>Shift</kbd>+<kbd>Insert</kbd>. On macOS, press <kbd>Cmd</kbd>+<kbd>V</kbd>.
+- Hold <kbd>Shift</kbd>, right-click, and select **Paste**. A right-click without <kbd>Shift</kbd> goes to the program in the pane.
+- On Linux, click the middle mouse button to paste the primary selection.
+
+These keys do not go to the program in the pane. A paste key of the program, such as <kbd>Ctrl</kbd>+<kbd>V</kbd> in fish, reads the clipboard of the server, not your clipboard.
+
+### Send Ctrl+V to the program
+
+*(Added in v0.9.3)*
+
+Start `tuios-web` with `--ctrl-v-to-program` to send <kbd>Ctrl</kbd>+<kbd>V</kbd> to the program. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> and <kbd>Shift</kbd>+<kbd>Insert</kbd> still paste.
+
+Use this option for vim, where <kbd>Ctrl</kbd>+<kbd>V</kbd> starts a block selection. Without the option, <kbd>Ctrl</kbd>+<kbd>Q</kbd> also starts a block selection in vim.
+
+On macOS, <kbd>Ctrl</kbd>+<kbd>V</kbd> always goes to the program, and <kbd>Cmd</kbd>+<kbd>V</kbd> pastes.
+
+## Cursor
+
+*(Added in v0.9.3)*
+
+The browser draws the cursor shape and blink that the program in the pane sets, in every renderer. When the page loses focus, the cursor is a hollow block. A cursor colour that the focused pane sets with OSC 12 shows in the browser. OSC 112 resets it. See [Cursor colour](Themes-and-Appearance#cursor-colour).
 
 ## Graphics in the browser
 

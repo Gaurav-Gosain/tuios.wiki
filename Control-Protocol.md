@@ -178,7 +178,7 @@ The daemon currently implements 115 verbs, some of them only for one daemon to c
 | `set-agent-meta` | Record display metadata about a pane's agent, such as its model or context use. |
 | `set-agent-session` | Store a harness's conversation id for a pane without changing its state. |
 | `report-agent-activity` | Report a hook event that changes no state, such as a subagent's start, tool call or stop. It moves the pane's subagent count and list. |
-| `agent-transcript` *(Unreleased, not in v0.9.2)* | Read the conversation of the agent in a pane, as data. Only the person can. See [below](#agent-transcript). |
+| `agent-transcript` *(Added in v0.9.3)* | Read the conversation of the agent in a pane, as data. Only the person can. See [below](#agent-transcript). |
 | `start-agent` | Start an agent in a new pane and answer once it is ready for a prompt. |
 | `resume-agent` | Type a pane's resume command for the conversation a hook recorded. |
 | `agent-activity` | Read what a pane's agent has been doing, from the activity the daemon keeps. |
@@ -244,13 +244,13 @@ The verbs that act as the person need the nonce a client receives when it attach
 | `list-host-sessions` | List sessions here and on every configured host. |
 | `list-host-agents` | List agent windows here and on every configured host. |
 | `open-host-connection` | Turn this connection into a connection to the daemon on a host. |
-| `stream-pane` *(Unreleased, not in v0.9.2)* | Send one pane as bytes to a client that is not tuios, such as a phone. See [below](#stream-pane). |
-| `attach-presence` *(Unreleased, not in v0.9.2)* | Give this connection the person's `human_nonce` without an attach. See [below](#attach-presence). |
-| `register-push`, `list-push`, `remove-push` *(Unreleased, not in v0.9.2)* | Register, list and remove the phones that get Inbox items by Web Push. Only the person can. See [Push Notifications](Push-Notifications#web-push-to-a-phone). |
+| `stream-pane` *(Added in v0.9.3)* | Send one pane as bytes to a client that is not tuios, such as a phone. See [below](#stream-pane). |
+| `attach-presence` *(Added in v0.9.3)* | Give this connection the person's `human_nonce` without an attach. See [below](#attach-presence). |
+| `register-push`, `list-push`, `remove-push` *(Added in v0.9.3)* | Register, list and remove the phones that get Inbox items by Web Push. Only the person can. See [Push Notifications](Push-Notifications#web-push-to-a-phone). |
 
 ### File transfers
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 These verbs act on the files of the machine whose daemon answers them. To reach the files of another machine, send them on a connection from `open-host-connection`. That machine's [`files` policy](Configuration#files-over-a-link) then decides. Every path is absolute or starts with `~`. A pane needs the `admin` grant to use them.
 
@@ -287,7 +287,7 @@ With `[agents] enabled = false`, every agent verb fails with `agents_disabled`, 
 
 ### stream-pane
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 `stream-pane` sends one pane to a client that cannot read tuios's own wire format, such as a phone app. The client reaches the daemon with `tuios stdio-proxy` over ssh.
 
@@ -317,7 +317,7 @@ The daemon answers with one JSON line. After that line, the connection carries b
 
 ### attach-presence
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 ```json
 {"id":1,"verb":"attach-presence","params":{"session":"work"}}
@@ -331,7 +331,7 @@ The reply carries a `human_nonce`. The verbs that act as the person accept it, s
 
 ### agent-transcript
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 ```json
 {"id":1,"verb":"agent-transcript","params":{"session":"work","window":"api","human_nonce":"294e0a27..."}}
@@ -422,7 +422,7 @@ The acknowledgement carries `seq`, the last event number when the stream went li
 
 The event types are `window-created`, `window-closed`, `window-exit`, `window-retitled`, `window-focused`, `window-moved`, `window-minimized`, `window-restored`, `workspace-switched`, `workspace-renamed`, `agent-state`, `agent-message`, `agent-activity`, `attention`, `output`, `bell`, `notification`, `mode-changed`, `prompt`, `command-started`, `command-finished`, `session-created`, `session-closed`, `client-session-changed`, `host-changed`, `transcript`, `transfer`, `transfer-progress` and `gap`. With `hosts`, the stream also carries the agent-state and session events of every linked host.
 
-`transcript` and `transfer-progress` are opt-in: they arrive only when `types` names them. *(Unreleased, not in v0.9.2)* A `transcript` event says the conversation of a pane grew, with the `cursor` of `agent-transcript`. A `transfer` event has `action` `created`, `state` or `ended`, and the copy's row. `transfer-progress` carries the row while bytes move, at most four times a second.
+`transcript` and `transfer-progress` are opt-in: they arrive only when `types` names them. *(Added in v0.9.3)* A `transcript` event says the conversation of a pane grew, with the `cursor` of `agent-transcript`. A `transfer` event has `action` `created`, `state` or `ended`, and the copy's row. `transfer-progress` carries the row while bytes move, at most four times a second.
 
 A `workspace-renamed` event fires when a workspace's name is set, changed or cleared. It carries `session`, `workspace` and `title`, the new name. `title` is absent when the name was cleared.
 

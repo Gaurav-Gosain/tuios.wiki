@@ -28,8 +28,9 @@ Commands that talk to the daemon exit `3` when no daemon is running. See [Exit c
 
 ## Global flags
 
-Three flags work on every command:
+Four flags work on every command:
 
+- `--server NAME` *(Added in v0.9.3)*: use the separate daemon with the name NAME. `TUIOS_SERVER=NAME` does the same. See [A separate daemon](Sessions-and-Daemon-Mode#a-separate-daemon).
 - `--debug`: enable debug logging.
 - `--cpuprofile <file>`: write a CPU profile.
 - `--pprof <addr>`: serve `net/http/pprof` on this address, for example `:6060`. With no host, the server listens on 127.0.0.1 only. The profiles have no password. Give `0.0.0.0:6060` only on a network you trust.
@@ -279,7 +280,7 @@ See [ssh-agent-path](https://tuios.dev/docs/cli-reference#ssh-agent-path) and [S
 
 ### display-env
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Print the display of a session as `export` lines. A daemon that started without a display gives new panes the display of the local client that attached or used the session last. This is `display = "follow"` in `[daemon]`, the default.
 
@@ -644,7 +645,7 @@ The view belongs to the client, not to the session, so the command needs an atta
 
 ### pane-view
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Show one pane in this terminal, with no tuios around it.
 
@@ -1046,7 +1047,7 @@ These are kebab-case protocol verbs. They are a different set from the PascalCas
 
 ### call
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Send one verb to the daemon and print its reply as JSON.
 
@@ -1406,7 +1407,7 @@ tuios list-agents --select 'harness:codex state:idle,done'
 tuios list-agents --json | jq -r '.agents[] | select(.state=="needs_input") | .window_id'
 ```
 
-The states are `needs_input`, `errored`, `done`, `idle`, `working` and `unknown`. The JSON also carries `needs_you`, `queued` (messages waiting in the pane's [queue](#queue)), `completion_seq`, `finished_unread`, the agent's `meta`, `identity` and `confidence` (how TUIOS recognised the harness), `evidence_age_ms`, and `subagents`, the number of subagents the agent has at work. With `--json`, each row also has `subagent_list`: each subagent with its description, state, tool and how it ended. *(Unreleased, not in v0.9.2)* See [Subagents](Agents#subagents). The `ID` and `NAME` columns work with `-w`. `--session` cannot be combined with `--all-hosts` or `--host`.
+The states are `needs_input`, `errored`, `done`, `idle`, `working` and `unknown`. The JSON also carries `needs_you`, `queued` (messages waiting in the pane's [queue](#queue)), `completion_seq`, `finished_unread`, the agent's `meta`, `identity` and `confidence` (how TUIOS recognised the harness), `evidence_age_ms`, and `subagents`, the number of subagents the agent has at work. With `--json`, each row also has `subagent_list`: each subagent with its description, state, tool and how it ended. *(Added in v0.9.3)* See [Subagents](Agents#subagents). The `ID` and `NAME` columns work with `-w`. `--session` cannot be combined with `--all-hosts` or `--host`.
 
 ### get-agent-state and set-agent-state
 
@@ -1506,7 +1507,7 @@ tuios read-agent-messages --thread 12
 - `-w, --window <target>`: read this pane's inbox and mark what it returns as read.
 - `--unread`: only unread messages.
 - `--notices`: include session-wide notices in an inbox read.
-- `--peek`: do not mark anything read. A peek of your own inbox (`-w "$TUIOS_PANE_ID"`) marks unread messages seen. *(Unreleased, not in v0.9.2)*
+- `--peek`: do not mark anything read. A peek of your own inbox (`-w "$TUIOS_PANE_ID"`) marks unread messages seen. *(Added in v0.9.3)*
 - `--thread <id>`: one conversation. Any message ID in the thread works.
 - `--limit <n>`: at most this many, newest last. Default `20`.
 
@@ -1902,7 +1903,7 @@ See [the hosts table](Configuration#the-hosts-table).
 
 ### cp
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Copy files and folders between this machine and the hosts in `tuios hosts`, or between two hosts.
 
@@ -2063,7 +2064,7 @@ See [Copy files between machines](Remote-Hosts#copy-files-between-machines).
 
 ### transfers
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 List the copies that the daemon runs, and control them. `tuios copies` is the same command.
 
@@ -2103,9 +2104,9 @@ The same copies show in the [Copies panel](Keybindings#copies-between-machines).
 
 ### pair
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Show a QR code that adds this machine to a phone. The phone sends its ssh key, and you accept it. The key can only open a tuios link, with the policy of a new `[hosts.DEVICE]` table. See [Phones](Phones#pair-a-phone).
 
@@ -2246,7 +2247,7 @@ webhook (hooks.example.com): failed. The server answered 401 Unauthorized. Check
 
 The command sends from its own process, not from the daemon, so it reads a `token_env` variable from your shell. The output shows the host of each provider, never a token or the full address. It exits `1` when a provider fails. `--json` prints `provider`, `host`, `ok` and `error` for each. `notify test` does not send to the phones of Web Push. See [Push notifications](Push-Notifications).
 
-`notify push` *(Unreleased, not in v0.9.2)* registers, lists and removes the phones that get Inbox items by Web Push. Run it in a terminal outside tuios. From a pane, the daemon refuses it.
+`notify push` *(Added in v0.9.3)* registers, lists and removes the phones that get Inbox items by Web Push. Run it in a terminal outside tuios. From a pane, the daemon refuses it.
 
 - `register` reads the push subscription from `FILE`, or from stdin when `FILE` is `-`. The file is the JSON of `PushSubscription.toJSON()`. `--kind` picks an Inbox kind to push. Give it once for each kind. The default is `approval`, `plan`, `ask` and `question`. A second `register` with the same `--device` replaces the phone.
 - `ls` shows each phone, the origin of its push service, its kinds, and the daemon's VAPID public key.
@@ -2369,6 +2370,7 @@ Variables TUIOS reads:
 | `XDG_CONFIG_HOME` | Config directory. Default `~/.config` |
 | `XDG_STATE_HOME` | Where `daemon.log`, saved sessions and debug logs go |
 | `XDG_DATA_HOME` | Tape recordings and worktrees |
+| `TUIOS_SERVER` | The name of the daemon to use, as in `--server`. A named daemon sets it in its panes. See [A separate daemon](Sessions-and-Daemon-Mode#a-separate-daemon) |
 | `XDG_RUNTIME_DIR` | Where the daemon socket lives. When it is unset, tuios uses `/run/user/<uid>/tuios` if that folder is yours. See [One daemon per user](Sessions-and-Daemon-Mode#one-daemon-per-user) |
 | `EDITOR`, `VISUAL` | Editor for `tuios config edit` |
 | `TUIOS_LOG_LEVEL` | Starting daemon log level, as in `--log-level` |

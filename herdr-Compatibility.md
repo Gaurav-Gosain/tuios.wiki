@@ -12,7 +12,7 @@ Set `HERDR_SOCKET_PATH` to the TUIOS herdr socket. It is the daemon socket with 
 export HERDR_SOCKET_PATH="$XDG_RUNTIME_DIR/tuios/tuios.sock.herdr"
 ```
 
-When `XDG_RUNTIME_DIR` is not set, the socket is `/run/user/<uid>/tuios/tuios.sock.herdr` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock.herdr` otherwise *(Unreleased, not in v0.9.2)*. In a TUIOS pane, `HERDR_SOCKET_PATH` is set already.
+When `XDG_RUNTIME_DIR` is not set, the socket is `/run/user/<uid>/tuios/tuios.sock.herdr` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock.herdr` otherwise *(Added in v0.9.3)*. In a TUIOS pane, `HERDR_SOCKET_PATH` is set already.
 
 To run Collie against TUIOS, start its bridge with the herdr adapter:
 

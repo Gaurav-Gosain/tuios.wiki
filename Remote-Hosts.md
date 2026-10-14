@@ -162,7 +162,7 @@ Agent detection works in such a pane: the local daemon asks the host what the pa
 
 To paste an image from your clipboard into such a pane, press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>V</kbd>. TUIOS sends the image over the link. The host saves it to a file, and TUIOS pastes the path of that file into the pane.
 
-The same works in a session attached with `tuios attach --host`. It also works in a pane of this machine that runs `ssh` to a machine in your `[hosts]` table. *(Unreleased, not in v0.9.2)* TUIOS finds the entry that matches the ssh command, and writes the image on that machine. The host must allow `files` from this machine. When TUIOS cannot tell which machine the pane is on, it pastes nothing and shows a message that says why. See [Paste an image](Keybindings#a-pane-on-another-machine).
+The same works in a session attached with `tuios attach --host`. It also works in a pane of this machine that runs `ssh` to a machine in your `[hosts]` table. *(Added in v0.9.3)* TUIOS finds the entry that matches the ssh command, and writes the image on that machine. The host must allow `files` from this machine. When TUIOS cannot tell which machine the pane is on, it pastes nothing and shows a message that says why. See [Paste an image](Keybindings#a-pane-on-another-machine).
 
 **Limits:**
 
@@ -209,7 +209,7 @@ Agents on every linked host appear on the rail and in your [Inbox](Inbox-and-Rev
 
 ## Copy files between machines
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 `tuios cp` copies files and folders between this machine and a host, or between two hosts. The daemon runs the copy. It goes on after you exit, after a dropped link and after a daemon restart.
 

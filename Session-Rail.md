@@ -12,7 +12,7 @@ The rail is on by default, on the right edge, 24 columns wide.
 |-----|--------------|
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>b</kbd> | Show or hide the rail |
 | Palette: `Toggle sidebar` | The same |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>H</kbd> *(Unreleased, not in v0.9.2)* | Show or hide the second rail, on the other edge. See [Both edges](#both-edges) |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>H</kbd> *(Added in v0.9.3)* | Show or hide the second rail, on the other edge. See [Both edges](#both-edges) |
 | `appearance.sidebar.enabled` | Whether a new session shows it. Default `true` |
 
 ```bash
@@ -26,7 +26,7 @@ In a daemon session, the rail belongs to the session. When you show or hide it o
 
 ## Both edges
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 You can show a rail on each edge of the screen. Each rail has its own width, sections and custom command. Turn on the second edge in `config.toml`:
 
@@ -80,6 +80,21 @@ The settings page (<kbd>,</kbd> in window mode) has an editor for this under Sid
 The last section in the layout is pinned to the bottom of the rail. A divider row sits above it. Drag the divider, or put the cursor on it and press <kbd>&lt;</kbd> or <kbd>&gt;</kbd>, to move the split. A double click on it, or <kbd>Enter</kbd>, restores the layout's own share.
 
 `appearance.git_dirty` (default `true`) adds counts of staged, changed and untracked paths to the git section. It is the only part of the section that walks the working tree, so turn it off on a very large repository.
+
+### A section with more rows than it can show
+
+*(Added in v0.9.3)*
+
+A section shows as many rows as fit. Its last line is `… +N` for the rows that do not show. The mouse wheel over a section scrolls it. The keyboard cursor scrolls the section to stay in view.
+
+While rows are out of view, the section draws a scroll thumb on the rail's edge rule, next to its rows. The thumb uses a cell of the rule, so the rows keep their full width.
+
+- The size of the thumb shows the part of the rows that is on the screen.
+- The thumb is at the first line only at the top of the section, and at the last line only at the bottom.
+- A hover preview of the panes of another session gets a thumb too.
+- The collapsed strip and a section of one line have no thumb.
+
+The thumb uses the `scrollbar_thumb` glyph of the [glyph set](Configuration#glyph-sets): `┃` by default, `#` with `--ascii-only` and `█` in the `heavy` set. When the thumb and the rule have the same glyph, as with a heavy border, the thumb is `█` (`#` with `--ascii-only`). `appearance.scrollbar` and `appearance.hide_scrollbar` change only the scroll bar of a pane.
 
 ## Using it with the keyboard
 
@@ -136,6 +151,7 @@ The search stops after about 2.5 seconds and skips `.git`, `node_modules`, `.ven
 - Click a session to switch to it, or a pane to focus it.
 - Click the `+` on a section header to make a session or a terminal. The `+` beside a machine makes a session on that machine.
 - Right-click a row for its menu. A folder's menu has **Copy path**, which copies its absolute path.
+- Right-click the header of a repository, or the row of a worktree session, and select **New worktree...** to make a worktree session. See [Worktrees](Worktrees#from-the-rail).
 - Hover a row whose title is too long and it scrolls (`marquee`).
 - Click a folder in the files section to walk into it (`folder_click`).
 
@@ -164,7 +180,7 @@ Each row shows the pane's state glyph and its name. A row says how long it has b
 
 ### Subagent rows
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 While a Claude Code agent has subagents at work, each subagent gets a row under its agent's row. The agent's row says how many run, such as `3 of 4 run`.
 
@@ -194,7 +210,7 @@ When the section is short, the rail first drops the finished subagent rows. Then
 
 #### Shape the rows
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 Four more options change how the rows look. Each default draws the rows as shown above.
 
@@ -271,12 +287,12 @@ When messages wait for the machine, the count comes first, as in `3 queued, offl
 | `file_actions` | `true` | Allow create, rename, delete, copy, cut and paste |
 | `file_delete` | `"trash"` | `trash` or `permanent` |
 | `agent_rest_fold` | `"1h"` | How long an agent row rests before it folds. A duration, or `off` |
-| `subagent_rows` *(Unreleased, not in v0.9.2)* | `"rows"` | `rows`, `tree` or `count`. How an agent row shows its subagents |
-| `subagent_collapse` *(Unreleased, not in v0.9.2)* | `"off"` | `off`, `expanded` or `collapsed`. A heading over the subagent rows |
-| `subagent_fields` *(Unreleased, not in v0.9.2)* | `"mark,name,time,note"` | The parts of a subagent row |
-| `subagent_max_rows` *(Unreleased, not in v0.9.2)* | `0` | The most lines one agent's subagents use. `0` means no limit |
-| `subagent_hide_finished` *(Unreleased, not in v0.9.2)* | `"off"` | A duration after which a finished subagent leaves the rail, or `off` |
-| `header_case` *(Unreleased, not in v0.9.2)* | `"lowercase"` | `lowercase` or `uppercase`. Applies to every rail header |
+| `subagent_rows` *(Added in v0.9.3)* | `"rows"` | `rows`, `tree` or `count`. How an agent row shows its subagents |
+| `subagent_collapse` *(Added in v0.9.3)* | `"off"` | `off`, `expanded` or `collapsed`. A heading over the subagent rows |
+| `subagent_fields` *(Added in v0.9.3)* | `"mark,name,time,note"` | The parts of a subagent row |
+| `subagent_max_rows` *(Added in v0.9.3)* | `0` | The most lines one agent's subagents use. `0` means no limit |
+| `subagent_hide_finished` *(Added in v0.9.3)* | `"off"` | A duration after which a finished subagent leaves the rail, or `off` |
+| `header_case` *(Added in v0.9.3)* | `"lowercase"` | `lowercase` or `uppercase`. Applies to every rail header |
 | `background` | `""` | The rail's background: `off`, `theme` or `#RRGGBB`. Empty follows `appearance.background` |
 
 "cd here" types a `cd` only into a pane whose shell is at its prompt. In daemon mode, the daemon does this check. TUIOS types no `cd` for a folder whose name holds a quote, a backslash or a control character. The dock says when it did not type.

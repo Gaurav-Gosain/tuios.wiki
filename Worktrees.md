@@ -29,6 +29,17 @@ tuios worktree new feat/retry --base main --agent claude --detach
 
 A session you start by hand inside a worktree is recognised too. The daemon reads the directory, so it never runs git to find out.
 
+### From the rail
+
+*(Added in v0.9.3)*
+
+1. On the [session rail](Session-Rail), right-click the header of a repository, or the row of a worktree session.
+2. Select **New worktree...**.
+3. Type the branch.
+4. Optionally, type a session name. With no name, TUIOS makes one from the repository and the branch.
+
+TUIOS makes the worktree and its session, and attaches to it. The dialog does not ask for a folder. The worktree goes under the worktree folder of the daemon: `TUIOS_WORKTREE_DIR` in the environment of the daemon, or `$XDG_DATA_HOME/tuios/worktrees`. A notification shows where the worktree is.
+
 ## Listing and comparing
 
 ```bash

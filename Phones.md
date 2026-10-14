@@ -1,6 +1,6 @@
 Pair a phone with tuios pair, stream panes to it, and send it Inbox items by Web Push.
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 The tuios daemon has the parts that a phone client needs:
 

@@ -208,7 +208,7 @@ The same three commands report `evidence_age_ms`: the milliseconds since the las
 
 ## Subagents
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 The Claude Code hooks tell the daemon about each subagent: what the agent asked it to do, the tool it runs, how many tool calls it made, and how it ended. The rail shows a [row for each subagent](Session-Rail#subagent-rows).
 
@@ -234,7 +234,7 @@ Two subagents of one type that start together can show each other's description 
 
 ## Reading the conversation
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 The `agent-transcript` verb returns the conversation of the agent in a pane as data: prompts, answers, thinking, tool calls, diffs of edits, plans and todo lists. It is for a client that shows the conversation in its own view, such as a phone. It reads Claude Code transcripts only.
 
@@ -348,7 +348,7 @@ Every pane holds grants that say what a program in it may do through TUIOS:
 | `write` | Type into the panes of its own session, and leave mail there |
 | `fan` | Write in its fan group, and start agents with `fan` and `start-agent` |
 | `respond` | Answer another pane's prompt without you, and type into a pane that waits on a prompt |
-| `files` *(Unreleased, not in v0.9.2)* | Copy files with [`tuios cp`](CLI-Reference#cp), inside the folder rules below. The pane sees and controls only the copies it started |
+| `files` *(Added in v0.9.3)* | Copy files with [`tuios cp`](CLI-Reference#cp), inside the folder rules below. The pane sees and controls only the copies it started |
 | `admin` | Everything else, as every pane could before grants existed. Implies `read`, `write`, `fan` and `files`, never `respond` |
 
 A pane holds the grants it was started with (`--grants` on `start-agent`, `fan` and `new-window`), or else the default of `[agents.permissions]`: `admin` under `mode = "open"`, the default, and the `grants` list under `mode = "strict"`. A pane without `admin` types only into panes that hold nothing it does not, and never gives more than it holds.

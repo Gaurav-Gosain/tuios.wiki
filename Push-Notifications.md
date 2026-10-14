@@ -31,7 +31,7 @@ webhook (hooks.example.com): failed. The server answered 401 Unauthorized. Check
 
 ## Web Push to a phone
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A phone can also get Inbox items by Web Push, with no provider in `[notify]`. The phone registers with the daemon, and the daemon sends it an encrypted push for each item of a kind the phone asked for. When the item closes, the daemon sends a close, so the phone can remove the notification.
 

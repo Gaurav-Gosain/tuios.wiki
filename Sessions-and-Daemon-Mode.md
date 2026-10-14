@@ -453,7 +453,7 @@ See the [CLI Reference](CLI-Reference) for `tuios hosts`, including `tuios hosts
 
 | What | Where |
 |------|-------|
-| Socket, Linux and macOS | `$XDG_RUNTIME_DIR/tuios/tuios.sock`. When `XDG_RUNTIME_DIR` is unset: `/run/user/<uid>/tuios/tuios.sock` on Linux if `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock` otherwise *(Unreleased, not in v0.9.2)*. See [One daemon per user](#one-daemon-per-user) |
+| Socket, Linux and macOS | `$XDG_RUNTIME_DIR/tuios/tuios.sock`. When `XDG_RUNTIME_DIR` is unset: `/run/user/<uid>/tuios/tuios.sock` on Linux if `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock` otherwise *(Added in v0.9.3)*. See [One daemon per user](#one-daemon-per-user) |
 | Socket, Windows | `%LOCALAPPDATA%\tuios\tuios.sock` |
 | PID file | The socket path with `.pid` appended |
 | Saved sessions | `$XDG_STATE_HOME/tuios/sessions/<name>.json`, usually `~/.local/state/tuios/sessions/`, readable only by you |
@@ -463,7 +463,7 @@ Whoever controls the socket's directory could put their own socket in its place 
 
 ### One daemon per user
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A desktop session sets `XDG_RUNTIME_DIR`. A command run over ssh often does not: a host link, `tuios hosts sync`, or a paired device. tuios picks the same socket for both, so one user on one machine always reaches one daemon:
 
@@ -485,6 +485,28 @@ tuios daemon --log-level=messages
 ```
 
 `tuios kill-server` stops the daemon and every session. It waits until every session is saved and the socket is removed, so you can start a new daemon as soon as it returns.
+
+### A separate daemon
+
+*(Added in v0.9.3)*
+
+`--server NAME` runs a command against a separate daemon with the name NAME. This is like `tmux -L NAME`. A named daemon has its own socket, saved sessions and daemon log. The default daemon and other named daemons do not see its sessions. All daemons use the same config file.
+
+```bash
+tuios --server scratch new work --detach   # starts the scratch daemon
+tuios --server scratch ls                  # lists its sessions
+tuios ls                                   # the default daemon does not change
+tuios --server scratch kill-server         # stops only the scratch daemon
+```
+
+- `TUIOS_SERVER=NAME` does the same for every `tuios` command in a shell. `--server` wins over it.
+- A named daemon sets `TUIOS_SERVER` in its panes. So a `tuios` command in one of its panes reaches that daemon. The `tmux` and `herdr` links do too.
+- `--server ""` reaches the default daemon from such a pane.
+- A name has 1 to 14 characters: letters, digits, `-` and `_`.
+- The socket is in `servers/NAME` in the socket folder of the default daemon. The state is in `$XDG_STATE_HOME/tuios-servers/NAME`.
+- `tuios ls --json` gives each session of a named daemon a `server` field. A session of the default daemon has none.
+
+`XDG_RUNTIME_DIR` and `XDG_STATE_HOME` do not change in a pane of a named daemon. Programs that use these folders, such as a Wayland client or `systemctl --user`, work as in any other pane.
 
 ## How it works
 
@@ -599,7 +621,7 @@ tuios               # starts a fresh daemon
 
 ### Two daemons on one machine
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A session that you made on one machine does not show in `tuios ls` on the same machine, or a host link shows other sessions than your desktop. Two daemons run for your user, each with its own sessions.
 

@@ -246,7 +246,7 @@ The file is a PNG, JPEG, GIF, WebP, BMP or TIFF image of 8 MB or less. Only you 
 
 #### A pane on another machine
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 TUIOS writes the image on the machine where the pane program runs. A pane can run on another machine in three ways:
 
@@ -269,7 +269,7 @@ TUIOS does not read the clipboard when the client runs in a browser, when it run
 
 ## Copies between machines
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>u</kbd> opens the Copies panel. It shows one row for each copy between machines, newest first. The dock item `transfers` opens it with a click. The command palette row is "Copies between machines". Nothing shows in the dock or on the rail while no copy exists.
 
@@ -305,7 +305,7 @@ Section: `[keybindings.global]`. These keys work in window mode and terminal mod
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | `command_palette` | Open the command palette |
 | <kbd>Alt</kbd>+<kbd>Space</kbd> | `launcher` | Open the app launcher |
 
-The **command palette** searches commands, sessions and windows. Start the query with `@` to filter panes by agent state (`@n` for needs input), or with `#` to search actions to rebind. Each row shows the key you bound to its action, such as `prefix+a`, and no key when the action has none. A change to the config shows the next time you open the palette. *(Unreleased, not in v0.9.2)*
+The **command palette** searches commands, sessions and windows. Start the query with `@` to filter panes by agent state (`@n` for needs input), or with `#` to search actions to rebind. Each row shows the key you bound to its action, such as `prefix+a`, and no key when the action has none. A change to the config shows the next time you open the palette. *(Added in v0.9.3)*
 
 The **app launcher** lists every executable on `$PATH`, ranked by use. <kbd>Enter</kbd> runs the selection in a new pane with no shell in between. <kbd>Tab</kbd> types the command into the focused shell instead, so you can add arguments.
 
@@ -344,7 +344,7 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_
 | <kbd>,</kbd> | `prefix_settings` | Open the settings page |
 | <kbd>k</kbd> | `prefix_keybinds` | Open the keybind manager |
 | <kbd>b</kbd> | `prefix_toggle_sidebar` | Show or hide the session rail |
-| <kbd>H</kbd> | `prefix_toggle_other_rail` *(Unreleased, not in v0.9.2)* | Show or hide the second rail, on the other edge. See [Both edges](Session-Rail#both-edges) |
+| <kbd>H</kbd> | `prefix_toggle_other_rail` *(Added in v0.9.3)* | Show or hide the second rail, on the other edge. See [Both edges](Session-Rail#both-edges) |
 | <kbd>B</kbd> | `prefix_toggle_spotlight` | Turn the [spotlight](#spotlight) on or off |
 | <kbd>]</kbd> | `paste_buffer` | Paste the newest [paste buffer](#paste-buffers) into the focused pane |
 | <kbd>#</kbd> | `choose_buffer` | Show the paste buffers to choose one |
@@ -355,7 +355,7 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_
 | <kbd>W</kbd> | `prefix_workspace_switcher` | Open the workspace switcher |
 | <kbd>j</kbd> | `prefix_jump_notif` | Jump to the pane of the newest message |
 | <kbd>N</kbd> | `prefix_last_message` | Show the last message in full. See [Messages](#messages) |
-| <kbd>u</kbd> | `prefix_transfers` *(Unreleased, not in v0.9.2)* | Open the [Copies panel](#copies-between-machines) |
+| <kbd>u</kbd> | `prefix_transfers` *(Added in v0.9.3)* | Open the [Copies panel](#copies-between-machines) |
 | <kbd>i</kbd> | `prefix_inbox` | Open the [Inbox](Inbox-and-Review) |
 | <kbd>o</kbd> | `prefix_next_attention` | Go to the oldest Inbox item that needs you. <kbd>o</kbd> again goes to the next |
 | <kbd>O</kbd> | `prefix_next_finished` | Go to the newest finished turn nobody has seen. <kbd>O</kbd> again goes to the next older one |
@@ -493,7 +493,7 @@ Section: `[keybindings.sidebar]`. Active while the rail has the keyboard: press 
 | <kbd>&lt;</kbd> | `narrow` | Narrow the rail |
 | <kbd>&gt;</kbd> | `widen` | Widen the rail |
 | <kbd>?</kbd> | `help` | Show the rail's help |
-| <kbd>e</kbd> | `switch_edge` *(Unreleased, not in v0.9.2)* | Move the keyboard to the rail on the other edge, when both are visible |
+| <kbd>e</kbd> | `switch_edge` *(Added in v0.9.3)* | Move the keyboard to the rail on the other edge, when both are visible |
 | <kbd>Esc</kbd>, <kbd>s</kbd> | `exit` | Give the keyboard back |
 
 When the cursor is on a row in the files section, section `[keybindings.sidebar_files]` answers first:
@@ -521,7 +521,7 @@ When the cursor is on an agent row, section `[keybindings.sidebar_agents]` answe
 | <kbd>u</kbd> | `agent_unread` | Mark the pane's finished turn unread again, for every client |
 | <kbd>z</kbd> | `agent_snooze` | Open the Inbox on the pane's item, ready to snooze it |
 | <kbd>x</kbd> | `agent_cancel_queued` | Drop the newest queued message. <kbd>u</kbd> within 10 seconds queues it again. With nothing queued, <kbd>x</kbd> opens the row's menu as usual |
-| <kbd>Space</kbd> | `agent_subagents` *(Unreleased, not in v0.9.2)* | Open or close the subagent rows under the agent row. It works on the agent row and on the subagent heading, and only when `appearance.sidebar.subagent_collapse` is `expanded` or `collapsed`. See [Shape the rows](Session-Rail#shape-the-rows) |
+| <kbd>Space</kbd> | `agent_subagents` *(Added in v0.9.3)* | Open or close the subagent rows under the agent row. It works on the agent row and on the subagent heading, and only when `appearance.sidebar.subagent_collapse` is `expanded` or `collapsed`. See [Shape the rows](Session-Rail#shape-the-rows) |
 
 <kbd>Enter</kbd> on the `+N at rest` line shows the agent rows folded there.
 
@@ -683,7 +683,7 @@ The action asks first. The dialog shows how many panes close and how many agents
 
 ## Cycle through workspaces
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 The `next_workspace` and `prev_workspace` actions go to the next or the previous workspace that has panes, and wrap at the end. They skip a workspace with no panes, so with `workspaces.new_window_when_empty` on they do not open a pane on each empty workspace. When no other workspace has panes, they do nothing. The actions have no default key. The command palette has the entries "Next workspace" and "Previous workspace". To bind them:
 
@@ -858,7 +858,7 @@ The command runs on the machine that runs the TUIOS client, the same machine as 
 |---------|------|
 | Click a pane | Focus it |
 | Double-click a pane | In window mode, also start typing in it. `appearance.click_to_type` makes it a single click, or turns it off |
-| Drag a title bar | Move the window. In tiling, swap it with the pane you drop it on |
+| Drag a title bar | Move the window. In tiling, drop it on the middle of a pane to swap the two. In BSP, drop it on the edge of a pane to split that pane. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
 | <kbd>Alt</kbd> + drag | Move the window from anywhere inside it (`appearance.alt_drag`) |
 | Right-drag | Resize the window |
 | Right-click | In window mode, open the menu for the pane, the dock or the desktop |
@@ -1128,7 +1128,7 @@ To fix both, turn on your terminal's Option-as-Alt setting:
 | WezTerm | `send_composed_key_when_left_alt_is_pressed = false` |
 | Alacritty | `option_as_alt = "Both"` under `[window]` |
 | VS Code | `terminal.integrated.macOptionIsMeta` |
-| Tern | `option_as_alt` in Tern's `settings.json` *(Unreleased, not in v0.9.2)* |
+| Tern | `option_as_alt` in Tern's `settings.json` *(Added in v0.9.3)* |
 
 Ghostty also needs `keybind = alt+left=unbind` and `keybind = alt+right=unbind`, because its own keybinds rewrite those arrows first.
 

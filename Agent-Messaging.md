@@ -80,7 +80,7 @@ Reading without `-w` shows everything in the session and marks nothing, so looki
 
 ### Unread, seen and read
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A message goes from unread to seen to read:
 

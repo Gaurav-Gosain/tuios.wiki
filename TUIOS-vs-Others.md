@@ -2,7 +2,7 @@ How TUIOS compares with tmux, zellij, herdr, GNU screen and the splits in WezTer
 
 TUIOS is a terminal multiplexer that works like a window manager. Shells run in windows that float or tile. A daemon keeps them running when you detach. TUIOS also tracks the coding agents running in its panes. It runs inside any terminal, over SSH, or in a browser.
 
-TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the latest release is v0.8.1 (September 2026). This page describes that release.
+TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the latest release is v0.9.3 (October 2026). This page describes that release.
 
 > [!NOTE]
 > **How this page was checked**
@@ -19,17 +19,17 @@ This table covers the tools that run inside a terminal. Terminals with their own
 | Binary, macOS arm64 | 23 MB, plus `tuios-web` | 1 MB, with shared libraries | 41 MB | 22 MB | Not measured |
 | Layout | Floating windows, or tiled: BSP, master-stack, scrolling columns | Tiled panes with preset layouts. Floating panes since 3.7 | Tiled, floating and stacked panes | Tiled splits, with zoom | Split regions |
 | Grouping | 9 workspaces per session | Windows in a session | Tabs in a session | Workspaces, then tabs | Windows in a session |
-| Mouse | Always on. Drag, resize, focus | Off by default in 3.7, on in 3.8 | On by default | On by default. Click, drag, menus | Focus a region (`mousetrack`) |
+| Mouse | Always on. Drag, resize, focus. Drop a pane on an edge to split | Off by default in 3.7, on in 3.8 | On by default | On by default. Click, drag, menus | Focus a region (`mousetrack`) |
 | Detach and reattach | Yes, a daemon | Yes, a server | Yes, a server | Yes, a server | Yes |
 | After a restart | Layout, working directories, pane history and agent conversations | Nothing built in. The tmux-resurrect plugin | Layout and commands. Optional scrollback | Layout, working directories and supported agent conversations. Optional screen history | Nothing |
-| Several clients | Yes, all can type. Sized to the smallest client | Yes. Read-only clients and per-user access | Yes. A cursor per user, read-only attach | Yes. Each client can view its own tab | Yes. Per-user access lists, read-only possible |
+| Several clients | Yes, all can type. Sized to the smallest, largest or latest client. `attach -d` detaches the others | Yes. Read-only clients and per-user access | Yes. A cursor per user, read-only attach | Yes. Each client can view its own tab | Yes. Per-user access lists, read-only possible |
 | Remote machines | Built-in SSH server. Sessions and panes on other hosts in your own client | ssh in and attach | ssh in, or attach to a zellij web server over HTTPS | ssh in, `--remote`, or several saved machines in one window | ssh in. Also serial and telnet windows |
 | Browser client | `tuios-web`, a separate binary. No login, read-only flag | None | Built in. Login tokens, read-only tokens | None | None |
 | Scripting | CLI verbs, JSON protocol, blocking waits, event stream, tapes, hooks | tmux commands, control mode, hooks, formats | `zellij action`, `subscribe`, JSON pane lists, plugin pipes | CLI and JSON socket API, output and agent waits, event subscriptions | `screen -X` and `-Q` |
 | Coding agents | States, alerts, waits, an Inbox that answers approvals, review with notes, queued prompts, messages between agents, worktrees, fan-out | None | None | States, alerts, prompt and wait, worktrees, conversation restore | None |
-| Images | Kitty graphics and sixel, passed through. Experimental | Sixel when built with it. Others by passthrough | Sixel and Kitty graphics | Kitty graphics | None |
+| Images | Kitty graphics, and sixel cropped to the window. Block characters on a terminal without graphics. Experimental | Sixel when built with it. Others by passthrough | Sixel and Kitty graphics | Kitty graphics | None |
 | Config | TOML, live `set-config`, settings page | `tmux.conf`, written as tmux commands | KDL | TOML | `.screenrc` |
-| Extending | Hooks, dock components, control protocol. No plugins | No plugin system. TPM, a third-party manager | WebAssembly plugins | Plugins: any executable with a manifest | None |
+| Extending | Hooks, dock components, control protocol. Hosts herdr plugins | No plugin system. TPM, a third-party manager | WebAssembly plugins | Plugins: any executable with a manifest | None |
 | Platforms | Linux, macOS, Windows, FreeBSD, OpenBSD | Linux, macOS, the BSDs, Solaris | Linux, macOS, Windows | Linux, macOS, Windows | Unix-like systems |
 
 Binary sizes are for macOS on Apple silicon: tmux 3.7c from Homebrew, the zellij 0.45.1 and herdr 0.9.1 release binaries, and TUIOS built from main with `-ldflags "-s -w"`.
@@ -79,7 +79,7 @@ zellij is the modern, friendly multiplexer. It shows the available keys on scree
 
 ## herdr
 
-herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents, released in March 2026. It is more widely used, with about 40k [GitHub stars](https://github.com/herdrdev/herdr) against 3.7k for TUIOS, and it releases more often: 0.9.0 and 0.9.1 both shipped in September 2026. Several of the agent screen rules in TUIOS are adapted from herdr's manifests, which are Apache 2.0.
+herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents, released in March 2026. It is more widely used, with about 40k [GitHub stars](https://github.com/herdrdev/herdr) against 5.3k for TUIOS, and it releases more often: 0.9.0 and 0.9.1 both shipped in September 2026. Several of the agent screen rules in TUIOS are adapted from herdr's manifests, which are Apache 2.0.
 
 **Where herdr is stronger**
 
@@ -87,7 +87,7 @@ herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents,
 - It adds new agents often: 0.9.1 added Letta Code and 0.9.0 added Muse.
 - Plugins: a directory with a `herdr-plugin.toml` manifest and commands in any language, plus a marketplace.
 - One window holds local work and several saved SSH machines, with one combined agent list.
-- Each attached client can look at a different tab at its own size. TUIOS draws a session at the size of the smallest client.
+- Each attached client can look at a different tab at its own size. TUIOS draws a session at one size for every client: the smallest, the largest or the latest, as `[daemon] window_size` sets.
 - `herdr update --handoff` can update the server while panes keep running. This is experimental.
 
 **Where TUIOS is stronger**
@@ -97,6 +97,7 @@ herdr is the closest tool to TUIOS. It is a multiplexer built for coding agents,
 - Tape scripts to drive the UI, and tape recording.
 - Sixel images as well as Kitty graphics.
 - Mailboxes and questions between agents, and a stash for files agents share.
+- Agents that report to herdr, such as Crush, report to TUIOS too, with no install step.
 - Tools built for herdr's socket API, such as Collie's herdr adapter, work with TUIOS too. See [herdr Compatibility](herdr-Compatibility).
 - An Inbox that answers held approvals, with risk rules that make a dangerous allow take two presses, and a review of what an agent changed, with notes sent back to it.
 
@@ -170,6 +171,8 @@ TUIOS uses the same leader key as tmux, and several prefix keys match:
 | Split top and bottom | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>"</kbd> | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> |
 
 Many CLI verbs share tmux's names too: `new-window`, `split-window`, `send-keys`, `capture-pane`, `list-windows`, `kill-session`.
+
+`tuios --server NAME` runs a separate daemon, as `tmux -L NAME` runs a separate server. See [Sessions & Daemon Mode](Sessions-and-Daemon-Mode#a-separate-daemon).
 
 The difference to learn is the two modes. Keys typed in window management mode move windows. Keys typed in terminal mode go to the shell. <kbd>i</kbd> enters terminal mode and <kbd>Alt</kbd>+<kbd>Esc</kbd> leaves it. The prefix key works in both. [Keybindings](Keybindings) lists everything, and every key can be rebound.
 

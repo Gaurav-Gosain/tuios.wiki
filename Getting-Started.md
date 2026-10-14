@@ -19,10 +19,19 @@ macOS and Linux:
 brew install tuios
 ```
 
-On Linux, the `tuios-ghostty` cask installs `tuios` built with the [libghostty-vt](Architecture#terminal-emulation-internalvt) emulator. The cask is available from the next release. Both casks install a `tuios` binary. Uninstall one before you install the other. There is no macOS ghostty cask.
+On Linux, the `tuios-ghostty` cask installs `tuios` built with the [libghostty-vt](Architecture#terminal-emulation-internalvt) emulator. It installs a `tuios` binary, as the `tuios` formula does. Uninstall the formula before you install the cask:
 
 ```bash
+brew uninstall tuios
 brew install gaurav-gosain/tap/tuios-ghostty
+```
+
+There is no macOS ghostty cask. On macOS, use a `tuios-ghostty_*_Darwin_*` archive from the [releases page](https://github.com/Gaurav-Gosain/tuios/releases).
+
+The `tuios` cask in `gaurav-gosain/tap` is deprecated. `brew install tuios` installs the formula from Homebrew core. If you installed the cask, move to the formula:
+
+```bash
+brew uninstall --cask tuios && brew install tuios
 ```
 
 ### Arch (AUR)
@@ -42,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh
 ### Nix
 
 ```bash
-nix run github:Gaurav-Gosain/tuios/v0.8.5#tuios   # a release
+nix run github:Gaurav-Gosain/tuios/v0.9.3#tuios   # a release
 nix run github:Gaurav-Gosain/tuios#tuios          # the newest commit on main
 ```
 
@@ -74,7 +83,7 @@ Check the install:
 tuios --version
 ```
 
-The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.8.1 [pure-Go backend]`.
+The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.9.3 [pure-Go backend]`.
 
 > [!NOTE]
 > **Keeping it up to date**

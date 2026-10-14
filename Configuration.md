@@ -292,7 +292,7 @@ Any other `{...}` produces a validation warning and is drawn as written.
 | `word_characters` | `"@-./_~?&=%+#"` | string | Punctuation that counts as part of a word on double-click |
 | `links` | `"all"` | `all`, `marked`, `off` | The links TUIOS finds. `marked` finds only OSC 8 links. See [Links](Links) |
 | `link_click` | `"both"` | `both`, `ctrl`, `shift`, `off` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click |
-| `link_hover` *(Unreleased, not in v0.9.2)* | `"safe"` | `safe`, `always` | The hover underline and label on a link. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
+| `link_hover` *(Added in v0.9.3)* | `"safe"` | `safe`, `always` | The hover underline and label on a link. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
 | `link_opener` | `""` | a command | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end. Empty uses `$BROWSER`, then the system opener |
 | `nvim_navigation` | `false` | bool | Let the terminal-mode focus keys move through Neovim splits first. See [Neovim pane navigation](Keybindings#neovim-pane-navigation) |
 | `kitty_placeholders` | `"auto"` | `auto`, `on`, `off` | Draw images placed with kitty Unicode placeholders |
@@ -328,6 +328,8 @@ Any other `{...}` produces a validation warning and is drawn as written.
 | `zoom_borderless` | `false` | bool | Show a zoomed pane on the whole pane region, with no border and no title bar. The pane's program gets the full size. With it on, `zoom_size` and `zoom_max_width` have no effect |
 | `zoom_animation` | `true` | bool | Slide a pane into and out of zoom |
 | `zoom_follows_focus` | `true` | bool | Moving focus while zoomed zooms the pane you move to |
+| `drop_preview` *(Added in v0.9.3)* | `"fill"` | `fill`, `outline`, `off` | The highlight while you drag a pane in BSP. `fill` tints the area where the pane will go and draws an outline. `outline` draws only the outline. `off` draws nothing, and a drop still splits or swaps. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
+| `drop_preview_delay` *(Added in v0.9.3)* | `"120ms"` | a duration, or `0` | How long the pointer stays on one drop zone before its highlight shows. `0` shows it at once |
 
 The layout a new session starts in is `startup.layout`. See [The startup table](#the-startup-table). Each workspace starts with the master-stack options, and the layout keys change the workspace on screen. See [Master-stack](Layout-Modes#master-stack).
 
@@ -447,12 +449,12 @@ Pastes, notifications, OSC 66 text and link addresses lose their control charact
 | `width` | `24` | columns | Preferred width on a wide screen |
 | `background` | `""` | `off`, `theme`, `#RRGGBB` | The rail's background. Empty follows `appearance.background`. See [Backgrounds](#backgrounds) |
 | `agent_rest_fold` | `"1h"` | a duration, or `off` | How long an agent row rests (idle, unknown, or done and seen) before it folds into one `+N at rest` line |
-| `subagent_rows` *(Unreleased, not in v0.9.2)* | `"rows"` | `rows`, `tree`, `count` | How an agent row shows its subagents. `rows` draws a row for each subagent under its agent's row. `tree` draws the same rows on tree lines. `count` draws the count alone. See [Subagent rows](Session-Rail#subagent-rows) |
-| `subagent_collapse` *(Unreleased, not in v0.9.2)* | `"off"` | `off`, `expanded`, `collapsed` | Draw a heading line, such as `▾ 4 subagents`, over the subagent rows of each agent. The value is the state at the start |
-| `subagent_fields` *(Unreleased, not in v0.9.2)* | `"mark,name,time,note"` | a comma list of `mark`, `name`, `type`, `time`, `note` | The parts each subagent row shows. `type` is the agent type, such as `Explore`. `note` is the second line |
-| `subagent_max_rows` *(Unreleased, not in v0.9.2)* | `0` | 0 to 16 | The most lines the subagents of one agent use, the `+N more` line included. `0` means no limit |
-| `subagent_hide_finished` *(Unreleased, not in v0.9.2)* | `"off"` | a duration, or `off` | Remove the row of a finished subagent this long after it ends |
-| `header_case` *(Unreleased, not in v0.9.2)* | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
+| `subagent_rows` *(Added in v0.9.3)* | `"rows"` | `rows`, `tree`, `count` | How an agent row shows its subagents. `rows` draws a row for each subagent under its agent's row. `tree` draws the same rows on tree lines. `count` draws the count alone. See [Subagent rows](Session-Rail#subagent-rows) |
+| `subagent_collapse` *(Added in v0.9.3)* | `"off"` | `off`, `expanded`, `collapsed` | Draw a heading line, such as `▾ 4 subagents`, over the subagent rows of each agent. The value is the state at the start |
+| `subagent_fields` *(Added in v0.9.3)* | `"mark,name,time,note"` | a comma list of `mark`, `name`, `type`, `time`, `note` | The parts each subagent row shows. `type` is the agent type, such as `Explore`. `note` is the second line |
+| `subagent_max_rows` *(Added in v0.9.3)* | `0` | 0 to 16 | The most lines the subagents of one agent use, the `+N more` line included. `0` means no limit |
+| `subagent_hide_finished` *(Added in v0.9.3)* | `"off"` | a duration, or `off` | Remove the row of a finished subagent this long after it ends |
+| `header_case` *(Added in v0.9.3)* | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
 | `sections` | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
 | `show_glyphs` | `true` | bool | Agent-state glyph on each row |
 | `show_counts` | `true` | bool | Window count on each session row |
@@ -550,7 +552,7 @@ Each run gets the client's environment and these variables: `TUIOS_SESSION`, `TU
 
 #### Two edges
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 The rail can show on both edges of the screen at the same time. `[appearance.sidebar]` still configures the original rail. Add `[appearance.sidebar.left]` or `[appearance.sidebar.right]` to configure one edge:
 
@@ -920,14 +922,14 @@ On macOS, the workspace and preselect defaults use `opt+`, and `terminal_mode` a
 | `persist_scrollback_lines` | `0` | Most history lines one pane saves. `0` means 1000 |
 | `persist_scrollback_kb` | `0` | Most KiB one pane's saved history takes on disk, compressed. `0` means 2048 |
 | `window_size` | `"smallest"` | The size of a session that has more than one client: `smallest`, `largest` or `latest` (the client that last had input). The names are those of the tmux `window-size` option. See [Session size](Sessions-and-Daemon-Mode#session-size-with-more-than-one-client) |
-| `display` *(Unreleased, not in v0.9.2)* | `"follow"` | `"follow"` gives the new panes of a daemon with no display the display of the local client. `"off"` gives them none. See [The display of the client](#the-display-of-the-client) |
+| `display` *(Added in v0.9.3)* | `"follow"` | `"follow"` gives the new panes of a daemon with no display the display of the local client. `"off"` gives them none. See [The display of the client](#the-display-of-the-client) |
 | `respond_from_shell` | `false` | Let `tuios respond`, run from a shell outside every pane, answer an agent's prompt. A caller inside a pane is refused either way. Not settable with `set-config` |
 
 To change `window_size` for one session while it runs, use `tuios set-config daemon.window_size latest -s NAME`. That value is not saved to the file. A change in the file applies when the daemon starts again.
 
 ### The display of the client
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A daemon that a host link starts over ssh has no `WAYLAND_DISPLAY` or `DISPLAY`. Its panes have none either, so `wl-copy`, `wl-paste`, `xclip` and image paste fail. With `display = "follow"`, the default, the new panes of such a daemon get the display of the local client that attached to the session or used it last.
 
@@ -1202,7 +1204,7 @@ These lists are the default. A missing list uses the default. An empty list (`le
 
 The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `transfers`, `notifications`, `copy-help`, `cpu`, `ram`, `clock` and `session-controls`. Listing one lets it draw. It still needs its own condition, so `cpu` still needs `show_cpu`. `copy-help` shows the keys of copy mode, multi copy mode and hints mode while the mode is open. See [Mode keys in the dock](Keybindings#mode-keys-in-the-dock).
 
-`transfers` *(Unreleased, not in v0.9.2)* shows the copies between machines. It shows nothing while no copy exists. One copy is a bar and a percent, `[####--] 61%`. More copies are a count and a percent, `3 copies 42%`. `waiting` means a link is down. `1 failed` stays until you open the Copies panel. A click opens the [Copies panel](Keybindings#copies-between-machines).
+`transfers` *(Added in v0.9.3)* shows the copies between machines. It shows nothing while no copy exists. One copy is a bar and a percent, `[####--] 61%`. More copies are a count and a percent, `3 copies 42%`. `waiting` means a link is down. `1 failed` stays until you open the Copies panel. A click opens the [Copies panel](Keybindings#copies-between-machines).
 
 `[dock.clock]` takes `format`, a Go time layout. A layout without seconds refreshes once a minute.
 
@@ -1301,9 +1303,9 @@ allow = ["list", "mail"]
 | `open` | Start sessions, windows, worktrees, fans and agents |
 | `write` | Type into panes, close and move windows, set options and names, report agent state, attach, and pull a worktree's work |
 | `respond` | Answer for you: prompts, held approvals, `ask-human` questions, dismissing Inbox items and passing on held mail. Also type, from a pane on the other machine, into a pane here that waits on a prompt. The person at the other machine, outside every pane, needs only `write` for that |
-| `files` *(Unreleased, not in v0.9.2)* | Read and write files here, and copy files in and out. Writes land only in the folders of `files_roots`. See [Files over a link](#files-over-a-link) |
+| `files` *(Added in v0.9.3)* | Read and write files here, and copy files in and out. Writes land only in the folders of `files_roots`. See [Files over a link](#files-over-a-link) |
 
-`list` also lets the other machine stream the bytes of a pane (`stream-pane`). *(Unreleased, not in v0.9.2)*
+`list` also lets the other machine stream the bytes of a pane (`stream-pane`). *(Added in v0.9.3)*
 
 With no table, a machine may `list`, `mail`, `open`, `write` and `files`. `respond` is opt-in. An `allow` that is set replaces that list, and `allow = []` allows nothing. A table that sets `allow` without `files` keeps that machine from your files. Anything not allowed is refused with `forbidden`.
 
@@ -1315,7 +1317,7 @@ The name is the one the other machine gives for itself, its host name up to the 
 
 ### Files over a link
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 A machine with `files` can read your files and write new ones. Three keys in its `[hosts.NAME]` table set the limits:
 
@@ -1511,7 +1513,7 @@ token_file = "~/.config/tuios/ntfy-token"   # optional
 
 ### Web Push
 
-*(Unreleased, not in v0.9.2)*
+*(Added in v0.9.3)*
 
 `[notify.webpush]` configures the pushes the daemon sends to a phone that registered for Web Push. It needs no provider.
 
