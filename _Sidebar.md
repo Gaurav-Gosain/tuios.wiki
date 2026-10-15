@@ -15,6 +15,7 @@
 - [BSP Tiling](BSP-Tiling)
 - [Session Rail](Session-Rail)
 - [Themes and Appearance](Themes-and-Appearance)
+- [Omarchy](Omarchy)
 - [Configuration](Configuration)
 
 **Sessions and Machines**

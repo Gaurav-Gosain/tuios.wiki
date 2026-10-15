@@ -15,6 +15,8 @@ Every option on this page can be changed while TUIOS runs, from the settings pag
 
 ## Choosing a theme
 
+On Omarchy, tuios uses the Omarchy theme when you set no theme. See [Omarchy](Omarchy).
+
 TUIOS ships over 300 themes. A theme sets the 16 ANSI colours plus foreground, background and cursor, and TUIOS derives its own interface colours from them.
 
 ```toml
