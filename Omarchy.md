@@ -1,5 +1,7 @@
 # Omarchy
 
+*(Added in v0.10.0)*
+
 On [Omarchy](https://omarchy.org), tuios uses the Omarchy theme. You do not set anything. When you switch the theme, tuios changes its colours at the same moment as your terminal. You do not restart tuios and you do not press a key.
 
 - The panes get the colours Omarchy gives kitty, ghostty and foot.
@@ -17,6 +19,8 @@ On [Omarchy](https://omarchy.org), tuios uses the Omarchy theme. You do not set 
 | a theme id | That theme | That theme |
 
 Each installed Omarchy theme is also in the theme list as `omarchy/NAME`, such as `omarchy/gruvbox`. Such an id does not change with the Omarchy theme.
+
+On a machine without Omarchy, tuios watches nothing. A theme that you pick by hand stays when the Omarchy theme changes.
 
 `tuios list-themes` shows what tuios found:
 

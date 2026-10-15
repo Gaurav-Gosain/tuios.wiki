@@ -22,6 +22,21 @@ A URL that wraps onto the next row is one link. A URL whose start or end is off 
 
 [Hints mode](Hints) opens links from the keyboard. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>F</kbd>, then <kbd>Ctrl</kbd> and a label, opens that URL. Hints mode and the pointer use the same URL detector, so they find the same links.
 
+## Links to a window
+
+*(Added in v0.10.0)*
+
+A program in a pane can print an OSC 8 link to another TUIOS window:
+
+```bash
+printf '\e]8;;tuios://window/%s\e\\go to build\e]8;;\e\\\n' 7e02c1a4
+```
+
+- `tuios://window/<id>` goes to that window on <kbd>Ctrl</kbd>+click. `<id>` is the short id of the window from the rail or `list-windows`, at least 8 characters.
+- `tuios://window/<id>/close` asks first. The confirmation names the pane, and only a click on its close row closes it.
+- The hover label says what the click does.
+- TUIOS keeps these links out of what it sends to your terminal, so your terminal never opens them.
+
 ## Where a URL ends
 
 - A URL ends at a space, a quote, a backtick or an angle bracket.

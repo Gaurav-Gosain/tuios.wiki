@@ -159,7 +159,7 @@ All keys below go under `[appearance]`.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `theme` | `""` | a theme id | Colour theme. Empty keeps your terminal's own colours |
+| `theme` | `""` | a theme id, `none`, `omarchy` or `omarchy/NAME` | Colour theme. Empty keeps your terminal's own colours. On a machine with Omarchy, empty uses the Omarchy theme *(Added in v0.10.0)*. See [Omarchy](Omarchy) |
 | `glyphs` | `"default"` | a glyph set id | Shapes of the chrome. See [Glyph sets](#glyph-sets) |
 | `border_style` | `"rounded"` | see [below](#border_style) | Border drawn around every pane |
 | `border_focused_color` | `""` | `#RRGGBB` | Override the focused border colour |
@@ -167,12 +167,16 @@ All keys below go under `[appearance]`.
 | `shared_borders` | `false` | bool | Draw one border between neighbouring tiled panes, in every layout |
 | `gap` | `0` | 0 to 8 | Empty cells between tiled panes |
 | `dim_unfocused` | `0` | 0 to 90 | Fade panes you are not in, in percent |
+| `dim_foreground` *(Added in v0.10.0)* | `true` | bool | Let `dim_unfocused` dim the text of a pane you are not in, as well as its background. `false` keeps the text at full strength and dims only the background |
 | `dim_multifocus` | `false` | bool | Dim the panes in the [multifocus](Layout-Modes#typing-into-several-panes) set like other panes you are not in |
 | `session_colors` | `true` | bool | Give each session its own colour on the rail and in the switcher |
 | `session_border` | `false` | bool | Also draw that colour on every pane border |
 | `zen_mode` | `"disabled"` | `disabled`, `always`, `mouse` | Hide borders never, always, or while the mouse is idle |
 | `panel_padding` | `2` | 1 to 6 | Columns of padding inside overlay panels |
 | `motion` | `"full"` | `none`, `basic`, `full` | How much moves. `basic` animates window slides, zoom and the copy sweep. `full` adds the fade of a dialog opening (truecolor only), the shimmer on a working agent's row and the confetti. `none` moves nothing |
+| `animation_speed` *(Added in v0.10.0)* | `100` | 25 to 400 | The speed of the window animations, in percent: minimize and restore, snap, swap and zoom. `200` runs them in half the time. `0` reads as `100`. A value out of range moves to the nearest end. `motion = "none"` still turns them off |
+| `theme_transition` *(Added in v0.10.0)* | `"none"` | `none`, `circle`, `fade` | How a theme change shows. `circle` grows the new theme from the middle of the screen. `fade` changes every cell from the old colours to the new colours, and needs a truecolor terminal. `none` changes the theme in one frame. `motion = "none"` and `--no-animations` turn it off |
+| `theme_transition_duration` *(Added in v0.10.0)* | `450` | 100 to 2000 | The time a theme transition takes, in milliseconds. `animation_speed` scales it |
 | `modal_dim` | `30` | 0 to 90 | Dim the screen behind a dialog, in percent. `0` turns it off. At 16 colours the text goes faint instead |
 | `max_fps` | `0` | 0, 10 to 240, or `"auto"` | The highest frame rate TUIOS draws at. `0` means 60. See [below](#max_fps) |
 | `wrap_lists` | `true` | bool | Moving past the end of a list wraps to the other end |
@@ -328,7 +332,7 @@ Any other `{...}` produces a validation warning and is drawn as written.
 | `zoom_borderless` | `false` | bool | Show a zoomed pane on the whole pane region, with no border and no title bar. The pane's program gets the full size. With it on, `zoom_size` and `zoom_max_width` have no effect |
 | `zoom_animation` | `true` | bool | Slide a pane into and out of zoom |
 | `zoom_follows_focus` | `true` | bool | Moving focus while zoomed zooms the pane you move to |
-| `drop_preview` *(Added in v0.9.3)* | `"fill"` | `fill`, `outline`, `off` | The highlight while you drag a pane in BSP. `fill` tints the area where the pane will go and draws an outline. `outline` draws only the outline. `off` draws nothing, and a drop still splits or swaps. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
+| `drop_preview` *(Added in v0.9.3)* | `"fill"` | `fill`, `outline`, `off` | The highlight while you drag a pane in BSP. `fill` draws a frame in the accent colour, with the border glyphs of the panes, and tints the area inside it *(Added in v0.10.0)*. `outline` draws only the frame. `off` draws nothing, and a drop still splits or swaps. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
 | `drop_preview_delay` *(Added in v0.9.3)* | `"120ms"` | a duration, or `0` | How long the pointer stays on one drop zone before its highlight shows. `0` shows it at once |
 
 The layout a new session starts in is `startup.layout`. See [The startup table](#the-startup-table). Each workspace starts with the master-stack options, and the layout keys change the workspace on screen. See [Master-stack](Layout-Modes#master-stack).
@@ -339,7 +343,7 @@ The layout a new session starts in is `startup.layout`. See [The startup table](
 |-----|---------|--------|--------------|
 | `dockbar_position` | `"top"` | `top`, `bottom`, `hidden` | Edge the dock sits on |
 | `dock_workspace_tabs` | `true` | bool | Show the clickable workspace strip |
-| `dock_workspace_tab_format` | `""` | template | Tab label with `{index}` and `{name}`. Empty means `{name}` |
+| `dock_workspace_tab_format` | `""` | template | Tab label with `{index}` and `{name}`, and `{icon}` and `{zoom}` *(Added in v0.10.0)*. Empty means `{name}`. See [Workspace tab style](#workspace-tab-style) |
 | `dock_workspace_label_max` | `12` | cells, `0` for no cap | Longest workspace tab label. The cap counts the characters of the tab format |
 | `dock_workspace_tooltip` | `true` | bool | Show a truncated workspace name in full on hover |
 | `dock_pill_caps` | `true` | bool | Rounded caps on every dock pill: the mode chip, the workspace pills and the minimized windows. `false` draws flat pills |
@@ -579,6 +583,8 @@ command = "left-summary"
 | `width` | The preferred width of the rail on this edge, in columns |
 | `sections` | The section layout of this edge. See [sections](#sections) |
 | `custom` | A table with the `command` of this edge's custom section |
+| `session` *(Added in v0.10.0)* | A daemon session whose panes this rail shows in place of its sections. See [A daemon session in a rail](#a-daemon-session-in-a-rail) |
+| `session_workspace` *(Added in v0.10.0)* | `0`, the default, shows the session rail on every workspace. `1` to `9` shows it only on that workspace |
 
 - On the edge of `position`, the edge table overrides only the keys it sets. The other keys come from `[appearance.sidebar]`.
 - On the other edge, a key you do not set takes its default. An unset `sections` takes the default section order.
@@ -587,6 +593,36 @@ command = "left-summary"
 - On a narrow screen, the second rail closes before the original rail.
 
 The edge tables are read from the file only. `tuios set-config` cannot change them, because a custom command runs outside the panes. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>H</kbd> shows or hides the second rail. See [Session Rail](Session-Rail#both-edges).
+
+#### A daemon session in a rail
+
+*(Added in v0.10.0)*
+
+A rail can show the panes of a local daemon session. The panes stack top to bottom in the rail. You type in them as in any other pane. Make the sessions, then name them in the edge tables:
+
+```sh
+tuios new side-left --detach
+tuios new side-right --detach
+```
+
+```toml
+[appearance.sidebar.left]
+enabled = true
+width = 36
+session = "side-left"
+
+[appearance.sidebar.right]
+session = "side-right"
+session_workspace = 2   # show this rail only on workspace 2
+```
+
+- Click a pane to type in it. With the rail focused, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>c</kbd> make a new pane in that session, below the others. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>n</kbd> and <kbd>p</kbd> change the active pane.
+- A rail that is too short to give each pane six rows shows a group of panes around the active one.
+- The rail does not resize the panes of the session. It crops them. Another client of the session keeps its size.
+- While a session is in the rail, the rail's custom command does not run. An empty `session` gives the rail its sections back.
+- A workspace switch, a hidden rail or a detach does not stop the programs in the session. A daemon restart does.
+- A session that does not exist yet shows an error in the rail. The rail tries again when the session starts.
+- Settings, then Sidebar, has a Left session and a Right session field.
 
 #### Agent rows
 
@@ -886,6 +922,8 @@ Each section is a table under `[keybindings]`. Each action takes a list of keys.
 | `inbox` | While the Inbox is open |
 | `inbox_peek` | While a prompt is open over the Inbox |
 | `mail` | While the mailbox is open |
+| `lists` *(Added in v0.10.0)* | The keys that move the cursor in every list. See [Lists and the settings page](Keybindings#lists-and-the-settings-page) |
+| `gui` *(Added in v0.10.0)* | The keys of a native GUI client that uses `tuios gui-bridge`. A terminal client does not read it |
 
 ### Key syntax
 
@@ -1202,11 +1240,40 @@ on-click = "tuios new-window log -- git log --oneline -20"
 
 These lists are the default. A missing list uses the default. An empty list (`left = []`) draws nothing on that side.
 
-The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `transfers`, `notifications`, `copy-help`, `cpu`, `ram`, `clock` and `session-controls`. Listing one lets it draw. It still needs its own condition, so `cpu` still needs `show_cpu`. `copy-help` shows the keys of copy mode, multi copy mode and hints mode while the mode is open. See [Mode keys in the dock](Keybindings#mode-keys-in-the-dock).
+The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `transfers`, `notifications`, `copy-help`, `cpu`, `ram`, `clock`, `session-controls` and `session` *(Added in v0.10.0)*. Listing one lets it draw. It still needs its own condition, so `cpu` still needs `show_cpu`. `copy-help` shows the keys of copy mode, multi copy mode and hints mode while the mode is open. See [Mode keys in the dock](Keybindings#mode-keys-in-the-dock).
 
 `transfers` *(Added in v0.9.3)* shows the copies between machines. It shows nothing while no copy exists. One copy is a bar and a percent, `[####--] 61%`. More copies are a count and a percent, `3 copies 42%`. `waiting` means a link is down. `1 failed` stays until you open the Copies panel. A click opens the [Copies panel](Keybindings#copies-between-machines).
 
 `[dock.clock]` takes `format`, a Go time layout. A layout without seconds refreshes once a minute.
+
+*(Added in v0.10.0)* When the `center` list has a clock or a custom cell, the centre is at the middle of the terminal. A notification does not move it, and it does not shorten the minimized pane labels. On a crowded bar, the centre moves left to keep the cells on the right on the screen. Click a cut notification to read the full message.
+
+*(Added in v0.10.0)* `session` shows the session name, the workspace and the pane, such as `main 2:1`. It is in no default list. `[dock.session]` takes `format`, with `{session}`, `{workspace}` and `{pane}`. It also takes the cell style keys `fg`, `bg`, `bold`, `cap_left` and `cap_right`. `[dock.custom.NAME]` takes the same style keys. Colours are `#rrggbb`.
+
+### Workspace tab style
+
+*(Added in v0.10.0)*
+
+By default the workspace strip draws rounded pills. `[dock.tabs]` can draw flat tabs, the way a tmux status line draws its window list:
+
+```toml
+[appearance]
+dock_workspace_tab_format = "{name}{zoom} {icon}"
+
+[dock.tabs]
+style         = "flat"        # pill (default) or flat
+separator     = " • "         # drawn between flat tabs
+separator_fg  = "#4c3743"
+active_fg     = "#272e33"
+active_bg     = "#a7c080"
+active_bold   = true
+inactive_fg   = "#4f5b58"
+number_glyphs = ["I", "II", "III"]  # {icon}: the first entry is workspace 1
+zoom_marker   = " [ ]"        # {zoom} on the current workspace while a pane is zoomed
+show_add      = false         # keep the "+" tab in the flat style
+```
+
+`inactive_bg` and `inactive_bold` set the other tabs. Colours are `#rrggbb`, and they are overrides. With no colour set, a flat strip draws the current tab in bold on the theme's accent, and the other tabs in dim text. TUIOS ignores a colour that is not `#rrggbb` and shows a warning. A workspace past the end of `number_glyphs` shows its number. The flat style shows even one workspace, and drops the `+` tab unless `show_add` is on. With no `[dock.tabs]` table, the strip does not change.
 
 ### Custom components
 
@@ -1218,6 +1285,8 @@ The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `t
 | `refresh` | `"once"` | `once`, a duration such as `"30s"`, `push`, or `event:TYPE[,TYPE]` |
 | `on-click` | `""` | Run with `sh -c` when the cell is clicked |
 | `max-width` | `24` | Widest the cell may be, in cells |
+| `fg`, `bg`, `bold` *(Added in v0.10.0)* | unset | The text colour, the ground colour and bold text of the cell. Colours are `#rrggbb` |
+| `cap_left`, `cap_right` *(Added in v0.10.0)* | unset | Text drawn before and after the cell, in the colour of its ground |
 
 With `push`, the command keeps running and each line it prints replaces the cell. With `event:`, the command runs again when the daemon reports one of those [hook events](Hooks).
 

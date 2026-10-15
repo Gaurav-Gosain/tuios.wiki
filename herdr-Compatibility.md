@@ -44,6 +44,7 @@ An agent's state shows as herdr's `agent_status`: `needs_input` is `blocked`, so
 - Read a pane with `pane.read`.
 - Type into a pane with `pane.send_text` and `pane.send_keys`.
 - Rename, focus, split and close panes.
+- Move a pane to a tab of any workspace with `pane.move`. A tab of another workspace moves the pane to that TUIOS session, and its program keeps running. *(Added in v0.10.0)*
 - Create, rename, focus, move and close tabs.
 - Create, rename and close workspaces.
 - List, create, open and remove git worktrees.

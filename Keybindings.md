@@ -194,7 +194,9 @@ Section: `[keybindings.terminal_mode]`. These keys work in terminal mode with no
 | <kbd>Alt</kbd>+arrows | `terminal_focus_left`, `_right`, `_up`, `_down` | Focus the pane in that direction |
 | <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` | Scroll into the pane's scrollback |
 | <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` | Scroll back toward live output |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd> | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Shift</kbd>+<kbd>PgUp</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_up` | Scroll one page into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>PgDn</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_down` | Scroll one page back toward live output |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click *(Added in v0.10.0)* | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
 
 ### macOS
 
@@ -206,7 +208,9 @@ Section: `[keybindings.terminal_mode]`. These keys work in terminal mode with no
 | <kbd>Alt</kbd>+arrows | `terminal_focus_left`, `_right`, `_up`, `_down` | Focus the pane in that direction |
 | <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` | Scroll into the pane's scrollback |
 | <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` | Scroll back toward live output |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd> | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Shift</kbd>+<kbd>PgUp</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_up` | Scroll one page into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>PgDn</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_down` | Scroll one page back toward live output |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click *(Added in v0.10.0)* | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
 
 > [!WARNING]
 > **Alt+Left and Alt+Right cost you word motions**
@@ -215,7 +219,22 @@ Section: `[keybindings.terminal_mode]`. These keys work in terminal mode with no
 
 Plain <kbd>Ctrl</kbd>+<kbd>V</kbd> is not bound. It reaches the pane, so vim's visual block mode works.
 
-<kbd>Shift</kbd>+<kbd>↑</kbd> and <kbd>Shift</kbd>+<kbd>↓</kbd> scroll the pane into its history only when the program is on the main screen and did not turn on a mouse mode. In other panes, TUIOS sends the keys to the program, so nvim, less and htop get them. In copy mode the keys scroll. This is the same rule as for the mouse wheel, and the same rule as in kitty.
+<kbd>Shift</kbd>+<kbd>↑</kbd> and <kbd>Shift</kbd>+<kbd>↓</kbd> scroll the pane into its history only when the program is on the main screen and did not turn on a mouse mode. In other panes, TUIOS sends the keys to the program, so nvim, less and htop get them. In copy mode the keys scroll. This is the same rule as for the mouse wheel, and the same rule as in kitty. <kbd>Shift</kbd>+<kbd>PgUp</kbd> and <kbd>Shift</kbd>+<kbd>PgDn</kbd> follow the same rule, and scroll one page at a time. *(Added in v0.10.0)*
+
+### The middle mouse button
+
+*(Added in v0.10.0)*
+
+In `[keybindings.terminal_mode]`, `middle` names a press of the middle mouse button. It takes `ctrl`, `alt` and `shift`, such as `ctrl+middle`. Other sections do not accept it. By default the middle button runs `terminal_paste_host`, which pastes from the clipboard, not from the primary selection. A program that uses the mouse, such as vim with `mouse=a`, lazygit or tmux, gets a plain middle press. A binding with a modifier runs over such a program too.
+
+To give the middle button and the page keys back to every program:
+
+```toml
+[keybindings.terminal_mode]
+terminal_scroll_page_up = []
+terminal_scroll_page_down = []
+terminal_paste_host = ["ctrl+shift+v", "super+v", "shift+super+v"]
+```
 
 Keys sent to the pane are encoded the way a real terminal encodes them. When the program in the pane turns on application cursor keys (DECCKM), as zsh's line editor does, the arrows, <kbd>Home</kbd> and <kbd>End</kbd> are sent in their SS3 form (`ESC O H` for <kbd>Home</kbd>) instead of the CSI form (`ESC [ H`), so the program's bindings for them work. `tuios send-keys` follows the same rule.
 
@@ -609,9 +628,34 @@ Every list moves the same way: the palette, the launcher, the settings page, the
 | <kbd>Home</kbd> <kbd>End</kbd> | First or last row |
 | <kbd>PgUp</kbd> <kbd>PgDn</kbd> | A page, stopping at the ends |
 | <kbd>k</kbd> <kbd>j</kbd> <kbd>g</kbd> <kbd>G</kbd> | Up, down, first and last, in a list with no filter to type into |
-| <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear a typed filter |
+| <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear a typed filter. This key is fixed |
 
 Set `appearance.wrap_lists = false` to stop at the ends instead of wrapping.
+
+### Change the list keys
+
+*(Added in v0.10.0)*
+
+Section: `[keybindings.lists]`. Each action takes the keys that do it:
+
+| Action | Default keys |
+|--------|--------------|
+| `list_up` | `up`, `ctrl+p`, `k` |
+| `list_down` | `down`, `ctrl+n`, `j` |
+| `list_page_up` | `pgup` |
+| `list_page_down` | `pgdown` |
+| `list_first` | `home`, `g` |
+| `list_last` | `end`, `G` |
+
+A key that is one printable character is a letter key. Only a list with no filter to type into reads it. A list with a filter keeps its letters for the filter. To move on <kbd>Ctrl</kbd>+<kbd>J</kbd> and <kbd>Ctrl</kbd>+<kbd>K</kbd> as well as the arrows:
+
+```toml
+[keybindings.lists]
+list_down = ["down", "ctrl+j"]
+list_up   = ["up", "ctrl+k"]
+```
+
+An action you name replaces its default keys. So the example above gives <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd>, <kbd>j</kbd> and <kbd>k</kbd> back to the pane or the filter. An action you leave out keeps its defaults. `list_page_down = []` unbinds it. <kbd>Ctrl</kbd>+<kbd>U</kbd>, the wheel and the keys of the settings page stay fixed.
 
 The settings page (<kbd>,</kbd> in window mode, or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>,</kbd>) reopens on the tab, row and search you left it on:
 
@@ -868,6 +912,7 @@ The command runs on the machine that runs the TUIOS client, the same machine as 
 | Wheel up | Enter copy mode and scroll, when the program is not using the mouse |
 | Drag the right border | Scroll with the scrollbar |
 | Hover a link | Show where it goes. The label shows the real target, also when the text on the screen is different |
+| Middle click *(Added in v0.10.0)* | In terminal mode, paste from the clipboard. A program that uses the mouse gets the click. See [The middle mouse button](#the-middle-mouse-button) |
 | <kbd>Ctrl</kbd> + click a link | Open it. <kbd>Shift</kbd>+click also opens it, but most terminals keep it for their own selection. See [Links](Links) |
 
 In floating mode, drop a window on a screen edge to snap it: the left or right edge for a half, a corner for a quarter, the top center for the full screen.
@@ -1022,9 +1067,35 @@ command = "printf %s \"$TUIOS_ACTIVE_PANE_CWD\" | (pbcopy || wl-copy || xclip -s
 description = "Copy pane folder"
 ```
 
+## Actions for a tmux-style keymap
+
+*(Added in v0.10.0)*
+
+These actions have no default key. Bind them in any section where you want them.
+
+| Action | What it does |
+| --- | --- |
+| `mark_pane` | Marks the focused pane, or clears the mark when it is the marked one. The marked pane shows `[marked]` in its title bar |
+| `join_marked_left`, `join_marked_right`, `join_marked_up`, `join_marked_down` | Moves the marked pane next to the focused one, on that side, from this workspace or another. Needs BSP tiling |
+| `resize_pane_left_5`, `resize_pane_right_5`, `resize_pane_up_5`, `resize_pane_down_5` | Moves an edge of the focused pane by 5 cells. The `_20` actions move it by 20 |
+| `new_workspace` | Goes to the first workspace with no pane, the one the `+` button of the dock opens, and opens a pane there |
+| `move_workspace_left`, `move_workspace_right` | Swaps this workspace with the one before or after it, and follows it |
+| `send_to_workspace_1` to `send_to_workspace_9` | Sends the focused pane to that workspace |
+| `cycle_layout` | Cycles BSP, master-stack and scrolling |
+| `reload_config` | Reads `config.toml` again, as the "Reload config" palette row does |
+| `toggle_mouse` | Stops the mouse reports, so the terminal selects text itself. Run it again to turn the mouse back on. The setting lasts until you quit |
+
+For the synchronize-panes of tmux, bind `toggle_multifocus_all`. It puts every pane on the workspace in the multifocus set, so typing goes to all of them.
+
+```toml
+[keybindings.window_prefix]
+mark_pane = ["m"]
+join_marked_right = ["J"]
+```
+
 ## Customizing
 
-Bindings live in 23 sections under `[keybindings]` in `config.toml`. Each action takes a list of keys.
+Bindings live in 27 sections under `[keybindings]` in `config.toml`. Each action takes a list of keys.
 
 ```toml
 [keybindings]
@@ -1108,11 +1179,38 @@ In terminal mode, TUIOS sends these keys to the program in the pane:
 - F13 and higher. A program that uses the legacy encoding gets them in the form that xterm sends.
 - <kbd>Insert</kbd>, <kbd>Delete</kbd>, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> with their modifiers. <kbd>Ctrl</kbd>+<kbd>Delete</kbd> stays <kbd>Ctrl</kbd>+<kbd>Delete</kbd>.
 
-A program that uses the Kitty keyboard protocol gets each key with the number that the protocol gives it. Caps Lock, Num Lock and a modifier key pressed alone reach that program only when it asks for every key.
+A program that uses the Kitty keyboard protocol gets each key with the number that the protocol gives it. On Windows, a pane does not offer the Kitty keyboard protocol, because older conhost versions drop its keys. Programs such as pi and neovim then use the legacy keys. *(Added in v0.10.0)* Caps Lock, Num Lock and a modifier key pressed alone reach that program only when it asks for every key.
 
 ## macOS
 
-macOS treats Option as a compose key unless the terminal says otherwise. An Option chord then arrives as a character. TUIOS maps most of those characters back to the chord, which is why <kbd>Option</kbd>+<kbd>1</kbd> to <kbd>Option</kbd>+<kbd>9</kbd> work with no setup. Two kinds cannot be recovered:
+macOS treats Option as a compose key unless the terminal says otherwise. An Option chord then arrives as a character.
+
+### Option characters and the keyboard layout
+
+*(Added in v0.10.0)*
+
+The same character can come from two keys. On a US keyboard, <kbd>Option</kbd>+<kbd>3</kbd> types `£`. On a UK keyboard, <kbd>Shift</kbd>+<kbd>3</kbd> types `£`. TUIOS reads the keyboard layout of the Mac when it starts:
+
+- On a US or ABC layout, TUIOS maps the character back to the `opt+` chord. <kbd>Option</kbd>+<kbd>1</kbd> to <kbd>Option</kbd>+<kbd>9</kbd> switch workspaces with no setup.
+- On any other layout, the character goes to the pane. TUIOS also does this when it cannot read the layout.
+
+`keyboard_layout` in `[keybindings]` overrides the layout that TUIOS reads: `us` runs the binding, `other` sends the character. Ghostty and kitty send the character and also report Alt, so TUIOS runs the binding on every layout. To use the `opt+` bindings on every layout in other terminals, turn on the Option-as-Alt setting below.
+
+To set the behaviour yourself, use `option_glyphs`:
+
+```toml
+[keybindings]
+option_glyphs = "auto"   # auto, alt, bind, type
+```
+
+- `auto` uses the layout of the Mac, as above. This is the default.
+- `alt` runs the binding only when the terminal reports Alt.
+- `bind` always runs the binding. Use it only on a US keyboard. This was the default before v0.10.0.
+- `type` always sends the character to the pane. Use it if you type characters such as `#`, `•` or `{` with Option.
+
+### Keys that cannot be recovered
+
+Two kinds of Option chord cannot be recovered:
 
 - **Dead keys.** <kbd>Option</kbd>+<kbd>e</kbd>, <kbd>i</kbd>, <kbd>n</kbd>, <kbd>u</kbd> and <kbd>&#96;</kbd> send nothing until a second key. <kbd>Alt</kbd>+<kbd>n</kbd> (next window in terminal mode) takes two presses.
 - **Rewritten chords.** Many terminals send <kbd>Option</kbd>+<kbd>←</kbd> and <kbd>Option</kbd>+<kbd>→</kbd> as readline word motions, with no sign that an arrow was pressed.

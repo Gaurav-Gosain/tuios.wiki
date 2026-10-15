@@ -69,8 +69,9 @@ nice -n 10 go test ./... -timeout 20m
 |-------|---------|--------|
 | End-to-end TUI | `cd e2e/tui && TUIOS_E2E=1 go test -count=1 -timeout 40m .` | A real `tuios` in a real PTY, checked on screen. A separate Go module. Set `TUIOS_E2E_BIN` to a built binary, or the suite builds one |
 | Control plane | `go test -tags e2e ./e2e/...` | Real daemons driven through the CLI |
-| ghostty backend | `PKG_CONFIG_PATH="$PWD/.ghostty-vt/native/pkgconfig" go test -tags ghostty -count=1 -short ./internal/vt/ ./internal/session/ ./internal/terminal/ ./internal/app/ ./internal/input/ ./cmd/tuios/` | The libghostty-vt emulator and the packages whose tests link it. `go build -tags ghostty ./...` alone runs none of these tests |
-| Differential | `go test -tags differential ./internal/vt/ -run TestDifferential` | The emulator against tmux. Needs `tmux` |
+| Go libraries *(Added in v0.10.0)* | `go test ./vt/... ./swatch/... ./progstatus/...` | `tuios.dev/vt`, `tuios.dev/swatch` and `tuios.dev/progstatus`. Each is a Go module of its own, so `./...` from the root stops at it |
+| ghostty backend | `PKG_CONFIG_PATH="$PWD/.ghostty-vt/native/pkgconfig" go test -tags ghostty -count=1 -short ./vt/ ./internal/session/ ./internal/terminal/ ./internal/app/ ./internal/input/ ./cmd/tuios/` | The libghostty-vt emulator and the packages whose tests link it. `go build -tags ghostty ./...` alone runs none of these tests |
+| Differential | `go test -tags differential ./vt/ -run TestDifferential` | The emulator against tmux. Needs `tmux` |
 | Browser | `cd clienttests && npm install && npm test` | `tuios-web` in the system Chromium, with Playwright |
 
 > [!WARNING]
@@ -85,7 +86,7 @@ The repository prefers end-to-end tests: a real `tuios` binary against real daem
 - An end-to-end test should leave an artifact you can check again, such as a screenshot or a capture.
 - A unit test stays only when it catches a real bug the end-to-end suite misses: emulator conformance, fuzz targets, wire compatibility, security boundaries, deterministic race regressions and performance budgets.
 
-For emulator changes, add a case to the conformance corpus in `internal/vt/`. Unit tests that stay live in `*_test.go` next to the code, use `t.Run` subtests, and name benchmarks `Benchmark*`.
+For emulator changes, add a case to the conformance corpus in `vt/`, the `tuios.dev/vt` module. Unit tests that stay live in `*_test.go` next to the code, use `t.Run` subtests, and name benchmarks `Benchmark*`.
 
 ## Code style
 

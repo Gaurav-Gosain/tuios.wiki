@@ -201,7 +201,7 @@ Minimizing moves focus to another window, so a bare `RestoreWindow` right after 
 | Command | Effect |
 |---------|--------|
 | `EnableTiling`, `DisableTiling`, `ToggleTiling` | Turn tiling on or off |
-| `Split horizontal`, `Split vertical` | Split the focused pane. `h` and `v` also work. Needs tiling on |
+| `Split horizontal`, `Split vertical`, `Split left` | Split the focused pane. `h` and `v` also work. A side, `left`, `right`, `up` or `down`, puts the new pane on that side *(Added in v0.10.0)*. Needs tiling on |
 | `SmartSplit` | Split the focused pane. TUIOS picks the direction. Needs tiling on |
 | `Preselect left` | Put the next split on that side: `left`, `right`, `up` or `down` |
 | `RotateSplit` | Rotate the direction of the focused split |

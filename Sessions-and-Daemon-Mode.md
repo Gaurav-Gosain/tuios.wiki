@@ -97,6 +97,37 @@ tuios ls
 
 A session with a label (`tuios set-session-name`) shows in the table as `name (label)`. The label is not the session's name: scripts and `-s` keep using the real name.
 
+### Spaces
+
+*(Added in v0.10.0)*
+
+A space is a named group of related sessions. A space is only a label on its sessions. It exists while at least one session is in it.
+
+```bash
+tuios new api --space payments            # make a session in the space payments
+tuios set-session-space payments -s work  # file a session that exists
+tuios set-session-space -s work           # take it out of its space
+```
+
+When a session is in a space, `tuios ls` shows one table for each space, in name order, under the name of the space. The sessions in no space come last, with no heading. `tuios ls --json` stays one list, with `space` on each row that has one.
+
+- A space name follows the session name rules and is at most 64 bytes.
+- A daemon restart keeps the space of each session.
+- A global session cannot be in a space.
+- `--space` does not work with `--host`.
+
+## Moving a window to another session
+
+*(Added in v0.10.0)*
+
+`tuios move-window --to-session NAME` moves a window to another session. Its program keeps running, its scrollback stays and it keeps its id. The window goes to the workspace that the session shows, or to the workspace you name. `--follow` focuses it there.
+
+```bash
+tuios move-window --to-session review -w build-log
+```
+
+A popup, a scratch pane and a pane on another machine cannot move. The tmux shim's `join-pane` and `move-pane`, and herdr's `pane.move`, also move a pane to another session.
+
 ## Attaching and detaching
 
 | Action | How | What happens |
@@ -643,7 +674,7 @@ A session name that both daemons used has one saved file. Rename one of the two 
 
 ### Which `TERM` a pane gets
 
-A pane gets the `TERM` of the client that made the session, if the machine that runs the pane has a terminfo entry for it. If it has none, the pane gets `xterm-256color`, so `clear`, `tput` and curses programs still work. To keep your terminal's own `TERM`, install its terminfo entry on that machine, for example with `infocmp -x xterm-kitty | ssh HOST tic -x -`.
+A pane gets the `TERM` of the client that made the session, if the machine that runs the pane has a terminfo entry for it. This also holds for a session that `tuios call new-session`, `tuios switch-session --create`, an attached `tuios new`, `start-agent`, `new-worktree` or `fan` makes. *(Added in v0.10.0)* The SSH server, `tuios-web` and the GUI bridge send no `TERM`, so their sessions get `xterm-256color`. If it has none, the pane gets `xterm-256color`, so `clear`, `tput` and curses programs still work. To keep your terminal's own `TERM`, install its terminfo entry on that machine, for example with `infocmp -x xterm-kitty | ssh HOST tic -x -`.
 
 ### "Session not found"
 

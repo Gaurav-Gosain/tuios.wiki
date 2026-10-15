@@ -24,7 +24,10 @@ TUIOS is a Go program built on Bubble Tea v2 and its Model-View-Update pattern. 
 | `internal/app` | The `OS` model: windows, workspaces, layout, rendering, overlays, graphics passthrough |
 | `internal/session` | The daemon and its client: sessions, PTY ownership, the wire protocol, state merging, resurrection, the JSON verbs |
 | `internal/input` | Modal input routing, keybinding dispatch, mouse handling, copy mode |
-| `internal/vt` | The terminal emulator, behind the `vt.Terminal` interface |
+| `vt` | The terminal emulator, behind the `vt.Terminal` interface. It is its own Go module, `tuios.dev/vt` *(Added in v0.10.0)*. It was `internal/vt` before |
+| `swatch` | `tuios.dev/swatch`, a Go module that reads the colour theme of a desktop, such as Omarchy's *(Added in v0.10.0)* |
+| `progstatus` | `tuios.dev/progstatus`, the parser and encoder of the Program Status Protocol |
+| `internal/guibridge` | `tuios gui-bridge`: a session served to a native renderer over stdin and stdout *(Added in v0.10.0)* |
 | `internal/terminal` | One window: its PTY I/O, geometry, environment, working directory and cleanup |
 | `internal/ptyspawn` | Starting every PTY-backed process, in one place |
 | `internal/layout` | The BSP tree (`bsp.go`), master-stack tiling (`tiling.go`) and the scrolling layout (`scrolling.go`) |
@@ -107,7 +110,9 @@ Because the daemon owns the PTYs and the emulators, detaching a client stops not
 
 The `OS` struct in `os.go` is the model. It holds the windows, the nine workspaces, the focus, the input mode, the tiling state, overlays and mouse interaction state. Layout code is in `os_layout.go`, `tiling.go`, `tiling_bsp.go`, `tiling_resize.go` and `tiling_swap.go`.
 
-### Terminal emulation (`internal/vt`)
+### Terminal emulation (`vt`)
+
+*(Added in v0.10.0)* The emulator is the Go module `tuios.dev/vt`, in the `vt/` folder. Other programs can use it: `go get tuios.dev/vt`. It needs Go 1.26. Its terminal snapshot is `tuios.dev/vt/snapshot`, and its input generator for fuzzing is `tuios.dev/vt/vtgen`. See [tuios.dev/docs/libraries](https://tuios.dev/docs/libraries).
 
 The emulator sits behind the `vt.Terminal` interface, and exactly one implementation is compiled into a binary:
 
@@ -131,6 +136,8 @@ Programs in a pane ask the terminal what it is and what it supports. Both backen
 - **modifyOtherKeys** (`XTMODKEYS`, `CSI > 4 ; n m`) is supported at levels 1 and 2, and `XTQMODKEYS` (`CSI ? 4 m`) reports the level. A pane with kitty keyboard flags uses those instead. The level survives a reattach.
 - **Mouse reports** use the X10, UTF-8 (1005), urxvt (1015) and SGR (1006) encodings. A click past column 223 is not reported in the X10 form, because that form cannot carry it.
 - The main and the alternate screen each have their own kitty keyboard stack.
+- A pane on a Windows ConPTY does not offer the kitty keyboard protocol. It ignores the push, pop and set sequences and does not answer `CSI ? u`, so a program uses the legacy keys. *(Added in v0.10.0)*
+- A program that turned on mode 2031 gets `CSI ? 997 ; 1 n` (dark) or `CSI ? 997 ; 2 n` (light) when the reported background changes between dark and light. *(Added in v0.10.0)*
 - Under the daemon, an OSC 52 read gets an empty answer, because a daemon pane keeps no clipboard copy.
 
 ### Rendering (`internal/app/os_render.go`, `render_*.go`)
@@ -167,6 +174,7 @@ Kitty graphics (`internal/app/kitty_*.go`):
 - Image IDs are reused across frames, so video does not flicker. `mpv --vo=kitty` and [youterm](https://github.com/Gaurav-Gosain/youterm) work.
 - Shared memory (`t=s`) and file path (`t=f`) transmission are forwarded when the host terminal supports them. A file must belong to you, and its path must be absolute. TUIOS does not read from `/proc`, `/sys` or `/dev`, other than `/dev/shm`. A temporary file (`t=t`) name must hold `tty-graphics-protocol`.
 - Placements follow the window as it moves and scrolls, and are cropped to the part another window does not cover.
+- An image sent by number (`I=`) gets an id of its own, as in kitty, so `cbirds --render kitty` works. Each `a=p` without `p=` adds a placement, so one image can show at many places. TUIOS answers uploads and placements as kitty does, with `OK` or an error such as `ENOENT`. Past 256 placements of one image, or 4096 in a pane, the oldest goes. *(Added in v0.10.0)*
 - Unicode placeholders are drawn when the host terminal is known to support them.
 - Animation frames (`a=f`, `a=a`, `a=c`) are forwarded, and animated programs are sent as changed rectangles rather than whole images.
 - Output is wrapped in synchronized output (mode 2026).
@@ -272,7 +280,7 @@ graph TD
 ```bash
 go test ./...                 # everything
 go test -race ./...           # with the race detector
-go test ./internal/vt/        # the emulator's conformance corpus and fuzz seeds
+go test ./vt/...              # the emulator's conformance corpus and fuzz seeds (tuios.dev/vt)
 cd e2e/tui && go test ./...   # the end-to-end TUI suite, a separate module
 ```
 

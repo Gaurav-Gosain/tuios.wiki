@@ -49,6 +49,19 @@ tuios worktree ls --repo api
 
 Each row shows the session, repository, branch, the agent state inside it, how many uncommitted changes it holds, and its pull request and checks once [`tuios ship pr`](Ship) opened one. A row marked `gone` is a session whose worktree directory was removed. The session is kept, so what the agent printed can still be read.
 
+### Merged worktrees
+
+*(Added in v0.10.0)*
+
+The MERGED column shows `into <ref>` when the branch is merged. A branch is merged when it has commits of its own and its base already holds them. tuios checks the base, then the upstream of the base, such as `origin/main`, as git last fetched it. tuios does not fetch.
+
+- A merge commit, a fast-forward, a rebase and a squash merge all count.
+- A new branch with no commits is not merged.
+- A branch that only fast-forwarded to its base is not merged.
+- A commit and its revert are not merged.
+
+`tuios worktree ls --json` gives `merged` and `merged_into`. tuios does not remove a merged worktree. Use `worktree rm` to remove it.
+
 ```bash
 tuios worktree diff api-feat-retry
 tuios worktree diff api-feat-retry --stat

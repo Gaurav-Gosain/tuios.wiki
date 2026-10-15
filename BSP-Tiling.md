@@ -75,6 +75,10 @@ A split opens a new window beside the focused one.
 | <kbd>R</kbd> | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>R</kbd> | Rotate the split holding the focused window, so side by side becomes stacked and back |
 | <kbd>=</kbd> | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>=</kbd> | Equalize: set every split back to half and half |
 
+`tuios split-window left`, `right`, `up` and `down` put the new window on that side. *(Added in v0.10.0)*
+
+TUIOS refuses a split that leaves a window smaller than 20 columns by 5 rows, and says why. *(Added in v0.10.0)*
+
 A split creates the window at once. There is no empty slot waiting to be filled, so pressing <kbd>n</kbd> after a split adds a third window.
 
 ## Preselection
@@ -115,6 +119,9 @@ Drag a window by its title bar, or <kbd>Ctrl</kbd>+click anywhere in it and drag
 An edge is the outer quarter of that side of the window.
 
 - While you drag, TUIOS highlights the area where the window will go. The highlight shows when the pointer stays on one zone for a short time.
+- The highlight is a pane frame in the accent colour, with the same border glyphs as the panes. Inside it, the text fades into one even tint. On a 16-colour terminal the frame is reverse video. *(Added in v0.10.0)*
+- When the layout changes under a held drag, for example when a pane closes, the highlight moves with it. *(Added in v0.10.0)*
+- A press of another mouse button during the drag cancels it. The window goes back to where it was. *(Added in v0.10.0)*
 - A window that is too small to hold two windows on one axis has no edges on that axis.
 - A drop on the edge where the window already is changes nothing.
 - A drop on no window puts the window back where it was.

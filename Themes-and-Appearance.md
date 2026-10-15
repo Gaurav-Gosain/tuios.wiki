@@ -15,7 +15,7 @@ Every option on this page can be changed while TUIOS runs, from the settings pag
 
 ## Choosing a theme
 
-On Omarchy, tuios uses the Omarchy theme when you set no theme. See [Omarchy](Omarchy).
+On Omarchy, tuios uses the Omarchy theme when you set no theme, and follows it when you switch it. *(Added in v0.10.0)* See [Omarchy](Omarchy).
 
 TUIOS ships over 300 themes. A theme sets the 16 ANSI colours plus foreground, background and cursor, and TUIOS derives its own interface colours from them.
 
@@ -40,7 +40,7 @@ Theme ids use underscores: `tokyo_night`, not `tokyo-night`.
 
 In the app, open the picker from the palette (`Theme picker`) or from the Theme row on the settings page. It is searchable, shows a swatch per theme, and applies the selection live as you move. <kbd>Esc</kbd> puts back the theme you started with.
 
-An empty `theme` turns theming off. TUIOS then emits plain colour indices and your terminal's own palette decides what they look like.
+An empty `theme` turns theming off, except on a machine with Omarchy. TUIOS then emits plain colour indices and your terminal's own palette decides what they look like. `theme = "none"` turns theming off on every machine. *(Added in v0.10.0)*
 
 ### Checking a theme
 
@@ -51,6 +51,25 @@ tuios list-themes catppuccin_latte
 tuios list-themes catppuccin_latte --json | jq -r '.palette.illegible[]'
 tuios list-themes --json | jq -r .active
 ```
+
+### CharmTone themes
+
+*(Added in v0.10.0)*
+
+Two built-in themes use [CharmTone](https://github.com/charmbracelet/tone), the colour system of Charm.
+
+| Theme | Ground | Text | Accent |
+|-------|--------|------|--------|
+| `charmtone` | Pepper `#201F26` | Sash `#ECEBF0` | Charple `#6B50FF` |
+| `charmtone-light` | Salt `#F7F6FB` | Char `#3A3943` | Charple `#6B50FF` |
+
+```toml
+[appearance]
+theme = "charmtone"
+background = "theme"   # paint the Pepper ground behind the panes
+```
+
+The dark theme uses the ANSI colours of Crush, the coding agent from Charm. Bright black is Squid, so that shell suggestions and comments are easy to read. The light theme uses a darker shade of each colour. CharmTone has no dark yellow, so yellow is Cumin, a light brown. Run `tuios list-themes charmtone-light` to see the contrast of each colour.
 
 ## Importing a theme
 
@@ -155,6 +174,14 @@ mosh passes 24-bit colour but not `COLORTERM`, so over mosh TUIOS sees 256 colou
 
 With no theme and no pane background, TUIOS asks each client's terminal for its background, foreground and 16 colours, and answers a program in a pane that asks for them (OSC 10, 11 and 4) with those. The chrome is measured against your terminal's background, so a light terminal gets the light ramp. A local client follows your system's light and dark switch as it happens. A client over SSH or in a browser asks once, when it attaches. A terminal that answers nothing, such as mosh, gets plain black and white; set a theme or `appearance.pane_background` there.
 
+### Theme colours in a pane
+
+*(Added in v0.10.0)*
+
+With a theme set, a program in a pane gets the theme's background, foreground and 16 colours when it asks with OSC 10, 11 and 4. This also holds in a daemon session. Before v0.10.0, a pane of a daemon session got black, white and the xterm colours. Neovim, Claude Code and other programs use this answer to pick a light or a dark look.
+
+A program that turns on mode 2031 gets a report when the background changes between light and dark: from a theme switch, an Omarchy switch or a scheme switch of your terminal. TUIOS sends no SIGWINCH.
+
 ## Cursor colour
 
 *(Added in v0.9.3)*
@@ -185,7 +212,7 @@ tuios set-config appearance.window_title_format "{index}: {title}"
 ```
 
 - `window_title_format` accepts `{title}`, `{index}` and `{cwd}`.
-- `dock_workspace_tab_format` accepts `{index}` and `{name}`.
+- `dock_workspace_tab_format` accepts `{index}` and `{name}`, and `{icon}` and `{zoom}` *(Added in v0.10.0)*. See [Workspace tab style](Configuration#workspace-tab-style).
 - `clock_format` is a Go time layout, such as `15:04` or `Mon 3:04PM`.
 
 ## Quieting what you are not using
@@ -193,6 +220,7 @@ tuios set-config appearance.window_title_format "{index}: {title}"
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `appearance.dim_unfocused` | `0` | Fade panes you are not in, as a percent from 0 to 90. `0` is off |
+| `appearance.dim_foreground` *(Added in v0.10.0)* | `true` | `false` keeps the text of a pane you are not in at full strength, and `dim_unfocused` dims only its background |
 | `appearance.zen_mode` | `"disabled"` | Hide pane borders: `disabled`, `always`, or `mouse` (hidden while the mouse is still) |
 | `appearance.border_style` | `"rounded"` | `rounded`, `normal`, `thick`, `double`, `block`, `outer-half-block`, `inner-half-block`, `ascii`, `hidden` or `glyphs` |
 

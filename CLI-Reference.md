@@ -116,6 +116,7 @@ tuios new [session-name] [flags]
 - `--global`: create a global session, which can hold panes from more than one machine.
 - `--hold`: after a failure, wait for <kbd>Enter</kbd> before exiting.
 - `--cwd <dir>`: the directory the session's windows start in. The default is the current directory. It does not work with `--host`.
+- `--space <name>` *(Added in v0.10.0)*: file the session under a space. It does not work with `--host` or `--global`. See [Spaces](Sessions-and-Daemon-Mode#spaces).
 - The [interface flags](#interface-flags).
 
 ```bash
@@ -235,6 +236,8 @@ With no daemon running, `ls` lists the sessions saved on disk, marks each `saved
 
 A session with a label, set by [`set-session-name`](#workspaces-and-labels), shows in the table as `name (label)`. The `name` field in JSON stays the real name; `display_name` carries the label.
 
+When a session is in a space, the table is one table for each space, under the name of the space. The sessions in no space come last. `--json` stays one list, with `space` on each row that has one. *(Added in v0.10.0)*
+
 With `--all-hosts` or `--host`, the JSON is an object with a `hosts` array. Each entry has `host`, `status` and `sessions`. A host that does not answer gets a row saying so and does not fail the command.
 
 ### list-clients
@@ -334,6 +337,26 @@ A name that another running or saved session has is refused, and so is an empty 
 >
 > A daemon older than this command does not know it, and refuses. Run `tuios kill-server` and start TUIOS again.
 
+### set-session-space
+
+*(Added in v0.10.0)*
+
+File a session under a space, or take it out of its space.
+
+```bash
+tuios set-session-space [space] [-s <session>]
+```
+
+- `-s, --session <name>`: the session. Default: the most recently active one.
+
+```bash
+tuios set-session-space payments          # file the current session
+tuios set-session-space -s work payments  # file another session
+tuios set-session-space                   # take the session out of its space
+```
+
+A space name follows the session name rules and is at most 64 bytes. A global session cannot be in a space. See [Spaces](Sessions-and-Daemon-Mode#spaces).
+
 ### kill-session
 
 Close every window in a session and disconnect its clients.
@@ -411,7 +434,9 @@ tuios worktree pull <host:session> [flags]
 - `--host <name>`: make the worktree on a machine from the `[hosts]` table, in its checkout of this repository. `--clone` clones it there when the host has none.
 - `--json`: print JSON.
 
-`worktree ls` lists worktree sessions with their repository, branch, agent state, uncommitted changes and fan prompt status. A row marked `gone` is a session whose worktree was deleted. Filter with `--repo <name>` or `--group <stem>`.
+`worktree ls` lists worktree sessions with their repository, branch, agent state, uncommitted changes, fan prompt status and whether the branch is merged *(Added in v0.10.0)*. A row marked `gone` is a session whose worktree was deleted. Filter with `--repo <name>` or `--group <stem>`.
+
+The MERGED column shows `into <ref>` when the branch is merged. See [Merged worktrees](Worktrees#merged-worktrees). `--json` gives `merged` and `merged_into`.
 
 `worktree rm` runs `git worktree remove` and kills the session. It refuses a worktree with uncommitted changes and removes nothing. `--stash` keeps the changes in git stash, and `--force` discards them. `--keep-session` leaves the session running. The branch is never deleted.
 
@@ -539,8 +564,10 @@ tuios new-window --json | jq -r .window_id
 Split a pane and print the new pane's ID. Needs an attached client with tiling on.
 
 ```bash
-tuios split-window <horizontal|vertical> [flags]
+tuios split-window <horizontal|vertical|left|right|up|down> [flags]
 ```
+
+A side, `left`, `right`, `up` or `down`, puts the new pane on that side of the pane. *(Added in v0.10.0)*
 
 - `-w, --window <target>`: the pane to split.
 - `--name <name>`: a name for the new pane.
@@ -686,10 +713,12 @@ tuios pane-view -s work -w build --size pane  # keep the size that the session g
 Move a window to another workspace.
 
 ```bash
-tuios move-window <workspace> [-w <target>] [--follow] [--json]
+tuios move-window [workspace] [-w <target>] [--follow] [--to-session <name>] [--json]
 ```
 
 `--follow` switches to that workspace after the move.
+
+`--to-session <name>` *(Added in v0.10.0)* moves the window to another session. Its program keeps running, and it keeps its id and its scrollback. Without a workspace, the window goes to the workspace that session shows. A popup, a scratch pane and a pane on another machine cannot move. See [Moving a window to another session](Sessions-and-Daemon-Mode#moving-a-window-to-another-session).
 
 ### set-window
 
@@ -1254,7 +1283,7 @@ tuios get-config border_style
 tuios get-config appearance.sidebar.position --json
 ```
 
-An option with no session override reads as its default. `--json` adds `source` (`session` or `default`) and `default`.
+An option with no session override reads as the value in `config.toml`, or as its default when no config file sets it. `--json` adds `source` (`session`, `config` or `default`) and `default`. *(Added in v0.10.0)* A call over a host link does not read the file. On Omarchy with no theme set, `appearance.theme` reads `omarchy`.
 
 ### list-options
 
@@ -1283,6 +1312,13 @@ tuios list-themes --json | jq -r .active
 ```
 
 It reads the themes directory again on every call, so a new theme file shows up at once.
+
+On a machine with Omarchy, the list starts with the Omarchy theme that tuios found, and says whether tuios follows it. Each installed Omarchy theme is in the list as `omarchy/NAME`. *(Added in v0.10.0)* See [Omarchy](Omarchy).
+
+```
+active: omarchy (default)
+omarchy: Tokyo Night, from /home/you/.local/state/omarchy/current. tuios follows it.
+```
 
 ### import-theme
 

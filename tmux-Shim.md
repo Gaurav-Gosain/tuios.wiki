@@ -79,7 +79,7 @@ A target names a pane by `%N`, by the TUIOS window id after a `%` (or a prefix o
 | `last-pane` | Focuses the pane that was active before, from the workspace's focus history |
 | `select-window`, `next-window`, `previous-window`, `rename-window` | Show a workspace, or the next or previous one that holds panes, and name a workspace |
 | `break-pane` | Moves a pane to the lowest empty workspace, or the empty one `-t` names |
-| `join-pane`, `move-pane` | Move the `-s` pane to the workspace of the `-t` pane |
+| `join-pane`, `move-pane` | Move the `-s` pane to the workspace of the `-t` pane. When the `-t` pane is in another session, the pane moves to that session, and its program keeps running *(Added in v0.10.0)* |
 | `rename-session` | Renames a session |
 | `respawn-pane -k` | Replaces the process of a pane the shim opened. See [The pane holder](#the-pane-holder) |
 | `display-popup` | Opens a TUIOS popup and returns when its command exits |

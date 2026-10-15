@@ -50,6 +50,21 @@ sections = "files,git"
 
 Both rails read the same sessions, files and git state. Each rail has its own scroll, cursor and mouse areas. On a narrow screen the second rail closes first. Every key of the edge tables is on the [configuration page](Configuration#two-edges).
 
+### A daemon session in a rail
+
+*(Added in v0.10.0)*
+
+A rail can show the panes of a daemon session in place of its sections. Set `session` in the edge table:
+
+```toml
+[appearance.sidebar.left]
+enabled = true
+width = 36
+session = "side-left"
+```
+
+The panes of that session stack top to bottom in the rail. Click a pane to type in it. With the rail focused, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> makes a new pane below the others. `session_workspace` shows the rail only on one workspace. A detach does not stop the programs. See [A daemon session in a rail](Configuration#a-daemon-session-in-a-rail).
+
 ## The sections
 
 | Section | What it lists |
@@ -149,6 +164,8 @@ The search stops after about 2.5 seconds and skips `.git`, `node_modules`, `.ven
 ## Using it with the mouse
 
 - Click a session to switch to it, or a pane to focus it.
+- Click a session on another machine to open it, also when its link is down. *(Added in v0.10.0)* On a machine that is up, the dock says "Connecting to HOST". On a machine that is not up, tuios says "Reconnecting to HOST" and opens the session when the link comes up. The wait ends after one minute, or at once when the machine has no daemon or needs a sign-in, and tuios says why.
+- When the `terminals` section is above the `sessions` section, a hover on a session row shows its panes and keeps the height of the section, so the row under the pointer does not move. *(Added in v0.10.0)*
 - Click the `+` on a section header to make a session or a terminal. The `+` beside a machine makes a session on that machine.
 - Right-click a row for its menu. A folder's menu has **Copy path**, which copies its absolute path.
 - Right-click the header of a repository, or the row of a worktree session, and select **New worktree...** to make a worktree session. See [Worktrees](Worktrees#from-the-rail).

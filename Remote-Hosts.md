@@ -51,6 +51,19 @@ tuios hosts remove build     # drop it
 | `incompatible` | The two sides speak different control protocol versions. Update one of them, or run [`tuios hosts sync`](#keeping-hosts-on-one-version) |
 | `connecting` | The first attempt has not finished |
 
+### After sleep
+
+*(Added in v0.10.0)*
+
+A link finds a dead connection on its own, for example after a laptop sleeps.
+
+- A link that carried nothing for 15 seconds sends a check to its host and waits 5 seconds. Two missed answers in a row end the link, and TUIOS dials again. A link that carries traffic sends no check.
+- After this machine wakes from sleep, one missed answer ends the link. A link that waits to dial again dials at once.
+- The first dial after a dead link runs ssh with `-o ControlPath=none`, so an ssh master that did not survive the sleep does not block it. A host that needs a password or a second factor fails that one dial, and the next dial uses the master again.
+- The `retry-host` verb, which a click on a remote session also calls, checks a link that is up at once. On a link that is down, it starts the wait between dials again from one second.
+
+On Windows the clocks do not show a sleep, so only the check applies.
+
 ### The hosts table
 
 `tuios hosts add` writes this for you. You can also edit it by hand:
@@ -140,7 +153,7 @@ tuios ls --all-hosts                 # sessions on every machine
 
 The session is drawn in your client, with your theme, config and prefix key. Nothing is nested. The connection goes through your local daemon and its link to the host.
 
-In the rail, sessions are grouped by machine. Press <kbd>Enter</kbd> on a session under a host to attach it, or on the `+` beside a host to create a session there. While you are on a host, the rail lists this machine's sessions under `local`. Press <kbd>Enter</kbd> on one to come back.
+In the rail, sessions are grouped by machine. Press <kbd>Enter</kbd> on a session under a host to attach it, or on the `+` beside a host to create a session there. A click opens a session in every link state *(Added in v0.10.0)*. On a host that is not up, TUIOS says "Reconnecting to HOST" and opens the session when the link comes up. The wait ends after one minute, and TUIOS says why. While you are on a host, the rail lists this machine's sessions under `local`. Press <kbd>Enter</kbd> on one to come back.
 
 If the link drops, the session keeps running on the host. Your client keeps the pane on screen, the dock says it is reconnecting, and TUIOS dials again on its own. After three minutes it gives up, says why, and returns you to the session you left on this machine.
 
