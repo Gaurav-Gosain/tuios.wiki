@@ -69,7 +69,7 @@ The panes of that session stack top to bottom in the rail. Click a pane to type 
 
 | Section | What it lists |
 |---------|---------------|
-| `sessions` | Every session, grouped by machine when you have [remote hosts](Remote-Hosts). Worktree sessions sit under their repository, labelled by branch. A `global` group appears once a second machine is reachable |
+| `sessions` | Every session, grouped by machine when you have [remote hosts](Remote-Hosts). Worktree sessions sit under their repository, labelled by branch. A `global` group appears once a second machine is reachable. Sessions in a [space](Sessions-and-Daemon-Mode#spaces) sit under one heading for each space, in the order `tuios ls` uses *(Added in v0.10.1)* |
 | `terminals` | The panes of the current session |
 | `files` | The focused pane's directory. The list updates when a file is added, removed or renamed. See [the files section](Configuration#the-files-section) |
 | `agents` | Every pane running a coding agent, with its state. See [Agents](Agents) |
@@ -288,6 +288,27 @@ A machine that does not answer keeps its header row. The right end of the row sa
 - `connecting` or `reconnecting` while TUIOS tries the link.
 
 When messages wait for the machine, the count comes first, as in `3 queued, offline`. On a narrow rail, the row shows `3 queued`, and then the count in place of part of the name. With no messages waiting, a narrow row shows `✕` (`x` with ASCII glyphs), so a down machine does not look like one that is up. A machine that is connecting gets no mark.
+
+## Styles
+
+*(Added in v0.10.1)*
+
+Three keys under `[appearance.sidebar]` set the look of the rail:
+
+| Key | Values | What it does |
+|-----|--------|--------------|
+| `row_style` | `bar` (default), `marker`, `underline`, `pill` | How the rail marks the session you are on and the focused pane. `marker` draws `›` in the gutter (`>` with ASCII glyphs). `underline` underlines the name in the session's colour. `pill` puts the name on a fill of the session's colour |
+| `header_style` | `auto` (default), `plain`, `rule`, `pill`, `icon` | How a section header is drawn. `auto` draws a rule after an uppercase header. `pill` puts the label on a quiet fill. `icon` puts the section's icon before the label |
+| `density` | `normal` (default), `roomy` | `roomy` puts a blank row before each section header after the first. The panes do not move |
+
+```toml
+[appearance.sidebar]
+row_style = "pill"
+header_style = "icon"
+density = "roomy"
+```
+
+A row that waits for a person keeps its attention mark in the gutter. The section icons are glyph roles: `section_sessions`, `section_terminals`, `section_agents`, `section_files` and `section_git`. With no icon, the header is plain. All three keys are on the settings page, in the Sidebar section.
 
 ## Other options
 

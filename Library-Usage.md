@@ -16,6 +16,7 @@ Parts of TUIOS are also Go libraries of their own. *(Added in v0.10.0)*
 | `tuios.dev/vt` | The terminal emulator of TUIOS. Needs Go 1.26 |
 | `tuios.dev/swatch` | Reads the colour theme of a desktop, such as Omarchy's, and follows it. Reads kitty, ghostty, alacritty and wezterm colour files |
 | `tuios.dev/progstatus` | The parser and encoder of the Program Status Protocol |
+| `tuios.dev/shot` *(Added in v0.10.1)* | The screenshot renderer of TUIOS. It turns a grid of terminal cells into PNG, SVG, HTML, ANSI or text, with fallback fonts and images on the grid. It reads the screen of a `tuios.dev/vt` emulator. Needs Go 1.25 |
 
 The pages are at [tuios.dev/docs/libraries](https://tuios.dev/docs/libraries).
 

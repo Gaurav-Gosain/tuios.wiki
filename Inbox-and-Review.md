@@ -202,7 +202,7 @@ Try the keys on a pretend Inbox. Focus the list, then allow the risky command, s
 
 ## The agents view
 
-<kbd>Tab</kbd> in the Inbox shows every agent in one list: the agents of this session, of the other sessions, and of linked machines. <kbd>Tab</kbd> again goes back to the attention list. The Inbox opens on the view you used last. This needs the next TUIOS release after v0.10.0.
+<kbd>Tab</kbd> in the Inbox shows every agent in one list: the agents of this session, of the other sessions, and of linked machines. <kbd>Tab</kbd> again goes back to the attention list. The Inbox opens on the view you used last. *(Added in v0.10.1)*
 
 Each row shows the agent's state mark, its name, its session, what it does and how long it has done it. The row also shows what waits for the agent: queued replies, unread mail and subagents. An agent on another machine has the machine's name before its session. The rows come from the rail's agents section, so the two lists always agree.
 
@@ -256,7 +256,7 @@ On a pane that waits on a prompt, <kbd>r</kbd> opens nothing and says `api is wa
 
 ### The reply editor
 
-The reply editor keeps line breaks. It grows to 8 rows, then scrolls. This needs the next TUIOS release after v0.10.0.
+The reply editor keeps line breaks. It grows to 8 rows, then scrolls. *(Added in v0.10.1)*
 
 | Key | Does |
 |-----|------|

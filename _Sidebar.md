@@ -55,6 +55,7 @@
 **Reference**
 
 - [CLI Reference](CLI-Reference)
+- [Upgrading to v0.10.1](Upgrading-to-v0.10.1)
 - [Upgrading to v0.10.0](Upgrading-to-v0.10.0)
 - [Upgrading to v0.9.3](Upgrading-to-v0.9.3)
 - [Upgrading to v0.8.5](Upgrading-to-v0.8.5)

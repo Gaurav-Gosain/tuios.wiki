@@ -160,10 +160,13 @@ All keys below go under `[appearance]`.
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
 | `theme` | `""` | a theme id, `none`, `omarchy` or `omarchy/NAME` | Colour theme. Empty keeps your terminal's own colours. On a machine with Omarchy, empty uses the Omarchy theme *(Added in v0.10.0)*. See [Omarchy](Omarchy) |
+| `theme_light` *(Added in v0.10.1)* | `""` | a theme id | A second theme for a light terminal. `theme` is then the dark theme. See [A light and a dark theme](Themes-and-Appearance#a-light-and-a-dark-theme) |
 | `glyphs` | `"default"` | a glyph set id | Shapes of the chrome. See [Glyph sets](#glyph-sets) |
 | `border_style` | `"rounded"` | see [below](#border_style) | Border drawn around every pane |
 | `border_focused_color` | `""` | `#RRGGBB` | Override the focused border colour |
 | `border_unfocused_color` | `""` | `#RRGGBB` | Override the unfocused border colour |
+| `border_focused_gradient` *(Added in v0.10.1)* | `""` | two or more colours | Draw the focused border as a gradient. Separate the colours with spaces or commas. Each takes any colour value |
+| `border_gradient_angle` *(Added in v0.10.1)* | `45` | 0 to 359 | The direction of the gradient. `0` runs left to right, `90` top to bottom |
 | `shared_borders` | `false` | bool | Draw one border between neighbouring tiled panes, in every layout |
 | `gap` | `0` | 0 to 8 | Empty cells between tiled panes |
 | `dim_unfocused` | `0` | 0 to 90 | Fade panes you are not in, in percent |
@@ -255,6 +258,8 @@ While the pane background paints a colour, a program that asks the terminal for 
 |-----|---------|--------|--------------|
 | `window_title_position` | `"top"` | `top`, `bottom`, `hidden` | Where the title is drawn. `hidden` also disables rename |
 | `window_title_format` | `""` | template | Title template. See [below](#window_title_format) |
+| `window_title_style` *(Added in v0.10.1)* | `"pill"` | `pill`, `tab`, `plain` | The shape of the title. `tab` is the fill with no caps. `plain` is the name in the border's colour, with no fill |
+| `window_title_align` *(Added in v0.10.1)* | `"auto"` | `auto`, `left`, `center`, `right` | Where the title sits. `auto` is the end away from the window buttons on the top row, and the middle on the bottom row |
 | `window_button_style` | `"dots"` | `dots`, `pill` | macOS-style traffic lights, or a filled pill. On the left, the pill puts close at the outer corner: close, zoom, minimize |
 | `window_button_position` | `"left"` | `left`, `right` | Which end of the title bar holds the buttons |
 | `hide_window_buttons` | `false` | bool | Hide the minimize, zoom and close buttons |
@@ -290,6 +295,7 @@ Any other `{...}` produces a validation warning and is drawn as written.
 | `click_to_type` | `"double"` | `double`, `single`, `off` | In window mode, what starts typing in a pane: a double click, a single click, or no click. A single click always focuses |
 | `auto_enter_terminal_on_focus` | `"off"` | `off`, `targeted`, `all` | Start typing when a keyboard focus command lands on a pane. `targeted` covers numbered select and arrows, `all` adds Tab |
 | `focus_follows_mouse` | `false` | bool | Focus the pane under the pointer |
+| `focus_follows_mouse_pause` *(Added in v0.10.1)* | `"off"` | `ctrl`, `alt`, `off` | Hold this key to keep the focus where it is while you move the mouse. The key still goes to the pane |
 | `alt_drag` | `true` | bool | <kbd>Alt</kbd> + left-drag moves a pane |
 | `right_click_opens_menu` | `false` | bool | In terminal mode, a plain right-click opens the pane menu |
 | `copy_on_select` | `true` | bool | Copy a mouse selection when you release the button |
@@ -351,8 +357,9 @@ The layout a new session starts in is `startup.layout`. See [The startup table](
 | `dock_mode_icon_window` | unset | text, `""` or `default` | Icon in the mode pill in window mode. Unset or `default` uses the icon of the glyph set. An empty value shows no icon |
 | `dock_mode_icon_terminal` | unset | text, `""` or `default` | Icon in the mode pill in terminal mode |
 | `dock_mode_icon_tiling` | unset | text, `""` or `default` | Icon in the mode pill while tiling is on |
+| `dock_prefix_indicator` *(Added in v0.10.1)* | `"pill"` | `pill`, `badge` | Where the armed leader shows. `pill` shows it in the mode pill. `badge` shows a `PREFIX` badge in the corner, as before v0.10.1 |
 | `show_clock` | `false` | bool | Show the clock |
-| `clock_format` | `"15:04:05"` | Go time layout | Clock format, for example `15:04` or `Mon 3:04PM` |
+| `clock_format` | `"15:04"` | Go time layout | Clock format, for example `15:04:05` or `Mon 3:04PM`. The default had seconds before v0.10.1. A clock without seconds wakes TUIOS once a minute |
 | `show_cpu` | `false` | bool | Show a CPU graph |
 | `show_ram` | `false` | bool | Show RAM use |
 | `hide_clock` | `false` | bool | Deprecated. Use `show_clock` |
@@ -458,6 +465,9 @@ Pastes, notifications, OSC 66 text and link addresses lose their control charact
 | `subagent_fields` *(Added in v0.9.3)* | `"mark,name,time,note"` | a comma list of `mark`, `name`, `type`, `time`, `note` | The parts each subagent row shows. `type` is the agent type, such as `Explore`. `note` is the second line |
 | `subagent_max_rows` *(Added in v0.9.3)* | `0` | 0 to 16 | The most lines the subagents of one agent use, the `+N more` line included. `0` means no limit |
 | `subagent_hide_finished` *(Added in v0.9.3)* | `"off"` | a duration, or `off` | Remove the row of a finished subagent this long after it ends |
+| `row_style` *(Added in v0.10.1)* | `"bar"` | `bar`, `marker`, `underline`, `pill` | How the rail marks the session you are on and the focused pane. See [Styles](Session-Rail#styles) |
+| `header_style` *(Added in v0.10.1)* | `"auto"` | `auto`, `plain`, `rule`, `pill`, `icon` | How a section header is drawn. `icon` puts the section's icon before the label |
+| `density` *(Added in v0.10.1)* | `"normal"` | `normal`, `roomy` | `roomy` puts a blank row before each section header after the first |
 | `header_case` *(Added in v0.9.3)* | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
 | `sections` | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
 | `show_glyphs` | `true` | bool | Agent-state glyph on each row |
@@ -893,6 +903,23 @@ leader_key = "ctrl+a"
 
 `opt+` and `option+` mean `alt+` on every platform, `cmd+` and `command+` mean `super+`, and `control+` means `ctrl+`. See [Modifier spellings](Keybindings#modifier-spellings). Press the leader two times in terminal mode to send it to the pane.
 
+### preset, repeat and leader_twice
+
+*(Added in v0.10.1)*
+
+| Key | Default | What it does |
+|---|---|---|
+| `preset` | `""` | The keys of another multiplexer: `tmux`, `screen` or `zellij`. Empty or `tuios` keeps the TUIOS keys. See [Keys of another multiplexer](Keybindings#keys-of-another-multiplexer) |
+| `repeat` | unset | The actions that stay armed after the leader, as tmux `bind -r` does. Unset uses the TUIOS list. A list replaces it. An empty list turns repeat off |
+| `leader_twice` | `"send"` | What the leader pressed two times does. `send` sends it to the pane. `last_workspace` goes back to the last workspace |
+
+```toml
+[keybindings]
+preset = "tmux"
+# an example: only the focus moves repeat
+repeat = ["terminal_focus_left", "terminal_focus_right", "terminal_focus_up", "terminal_focus_down"]
+```
+
 ### Sections
 
 Each section is a table under `[keybindings]`. Each action takes a list of keys. The [Keybindings](Keybindings) page lists every default.
@@ -1080,6 +1107,7 @@ gui_command = "tuios-wayland launch --"   # or "niri msg action spawn --"
 |-----|---------|--------------|
 | `autorun` | `"ask"` | `off` ignores project tapes. `ask` shows a badge and runs nothing until you choose. `auto` runs a trusted, unedited tape on entry |
 | `auto_review` | `false` | Open the review dialog when a tape is found, instead of only showing the badge |
+| `show_status` *(Added in v0.10.1)* | `true` | `false` hides the RUNNING pill and the "running a tape" message while a tape plays, for a screen recording. A tape that fails still shows its error |
 
 A tape edited after you trusted it is untrusted again.
 
@@ -1274,6 +1302,24 @@ show_add      = false         # keep the "+" tab in the flat style
 ```
 
 `inactive_bg` and `inactive_bold` set the other tabs. Colours are `#rrggbb`, and they are overrides. With no colour set, a flat strip draws the current tab in bold on the theme's accent, and the other tabs in dim text. TUIOS ignores a colour that is not `#rrggbb` and shows a warning. A workspace past the end of `number_glyphs` shows its number. The flat style shows even one workspace, and drops the `+` tab unless `show_add` is on. With no `[dock.tabs]` table, the strip does not change.
+
+#### Tab marks
+
+*(Added in v0.10.1)*
+
+Three more keys mark a workspace you are not looking at, in the pill style and the flat style:
+
+```toml
+[dock.tabs]
+attention_fg    = "warning"   # the tab's ink while a pane on it waits for you
+bell_marker     = "!"         # after the label when a pane on it rang the bell
+activity_marker = "#"         # after the label when a pane on it printed
+```
+
+- `attention_fg` takes any colour value. It shows while an agent on that workspace asks for input or stopped on an error.
+- A mark stays until you look at the workspace. The current tab never carries one.
+- With a key empty, TUIOS draws nothing for it.
+- Attached to a daemon, the marks need a v0.10.1 daemon or newer.
 
 ### Custom components
 

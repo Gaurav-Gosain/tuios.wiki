@@ -45,8 +45,9 @@ These work only on a bare `tuios`:
 
 ```bash
 tuios --theme $(tuios --list-themes | fzf --preview 'tuios --preview-theme {}')
-tuios --skill > ~/.claude/skills/tuios/SKILL.md
 ```
+
+To make an agent harness load the skill, run `tuios integration install`. See [integration](#integration).
 
 A bare `tuios` attaches to a daemon session, because `startup.daemon` defaults to `true`. See [The startup table](Configuration#the-startup-table).
 
@@ -548,6 +549,9 @@ tuios new-window [name] [command...] [flags]
 - `--grants <list>`: what the window's process may do through TUIOS: `read`, `write`, `fan`, `respond`, `admin`, or `none`. See [pane-grants](#pane-grants-and-set-pane-grants).
 - `--print-id`: print only the full window ID, for `id=$(...)`.
 - `--json`: print JSON.
+- `--keep-open` *(Added in v0.10.1)*: keep the window after its program exits. The pane shows a line with the exit status under the last output.
+- `--wait` *(Added in v0.10.1)*: wait for the program to exit, print nothing, and exit with its status. A program that a signal stopped gives 128 plus the signal number.
+- `--timeout <ms>` *(Added in v0.10.1)*: with `--wait`, the time to wait before failing. Default: no limit.
 
 Words after the name are a command the window runs instead of a shell. They are passed as they are, with no shell in between. Put `--` before a command that has flags of its own, or `tuios` reads them as its own flags. The window closes when the command exits.
 
@@ -557,7 +561,13 @@ tuios new-window top htop                   # run htop with no shell
 tuios new-window logs -- tail -f /var/log/system.log
 tuios new-window tests --workspace 2 --cwd /src/api --no-focus
 tuios new-window --json | jq -r .window_id
+
+# Run the tests beside you, and read the output if they fail
+tuios new-window tests --no-focus --keep-open --wait -- go test ./... ||
+  tuios capture-pane -w tests --scrollback
 ```
+
+An older daemon ignores `--keep-open` and `--wait`. The command then warns, and `--wait` exits `1`. A window on another machine reports no exit status, so `--wait` refuses it.
 
 ### split-window
 
@@ -848,13 +858,15 @@ tuios capture-pane [flags]
 - `--resolved`: rewrite indexed colours to 24-bit RGB, so the capture matches what a themed client draws.
 - `--palette <colours>`: 16 comma-separated `#rrggbb` colours for `--resolved`. Default: the xterm colours.
 - `--last-command`: only what the last finished command printed. Needs a shell with OSC 133 marks, like `run`.
+- `--unwrap` *(Added in v0.10.1)*: join the rows that the pane wrapped because a line was longer than the pane. Each line comes back as the program wrote it, so a search finds a long path or URL.
+- `--trim` *(Added in v0.10.1)*: drop the blank lines at the end of the capture.
 
 ```bash
 tuios capture-pane -w build --scrollback --lines 40   # the tail of a build
 tuios capture-pane --ansi > pane.txt
 ```
 
-`--lines` counts from the last line with content, so blank rows below the cursor do not count.
+`--lines` counts from the last line with content, so blank rows below the cursor do not count. With `--unwrap` and `--trim`, `--lines` counts the joined lines. An older daemon refuses `--unwrap` and `--trim`. Restart the daemon with `tuios kill-server`.
 
 ### screenshot
 
@@ -899,7 +911,7 @@ tuios wait-for <condition> [flags]
 |-----------|--------------|
 | `session-exists` | The session named with `-s` exists |
 | `window-output` | The window's output matches `--pattern` |
-| `window-exit` | The window's shell exits |
+| `window-exit` | The window's shell exits. `--json` carries `exit_code` and `signal` *(Added in v0.10.1)*. The command still exits `0` on a match |
 | `window-idle` | The window prints nothing for `--idle` ms |
 | `agent-state` | An agent reaches one of the `--until` states. Without `-w`, any agent in the session |
 | `agent-message` | Mail arrives. With `-w`, unread mail in that inbox, including mail sent before the wait. Without `-w`, any message sent after the wait starts |
@@ -1332,6 +1344,46 @@ tuios set-config appearance.theme gruvbox
 
 The format is detected from the content. Colours the scheme does not set use the xterm defaults. `--name` sets the theme id. The theme can be selected at once.
 
+### theme
+
+*(Added in v0.10.1)*
+
+| Command | What it does |
+|---------|--------------|
+| `tuios theme reload` | Read the theme and glyph files again in every TUIOS client on this machine, and ask each terminal for its colours again. `--json` |
+| `tuios theme export <theme>` | Print a theme as a theme file, with only the colours that differ from its built-in base. `--full` writes all the colours. `--format base16` writes a base16 scheme |
+| `tuios theme share <theme>` | Print a theme as one line that starts with `tuios-theme:v1:`, to paste in a message |
+
+```bash
+tuios theme export dracula-ember > dracula-ember.json
+wal -i ~/wall.png -o "tuios theme reload"
+```
+
+See [Reload, export and share](Themes-and-Appearance#reload-export-and-share).
+
+### look
+
+*(Added in v0.10.1)*
+
+Apply a look: a small TOML file that sets how TUIOS looks. The [gallery](https://tuios.dev/gallery) shares looks.
+
+```bash
+tuios look apply tuios.dev/r/<id>          # a gallery id
+tuios look apply https://example.com/my.look.toml
+tuios look apply ./my.look.toml
+tuios look show                            # the look in use
+tuios look remove                          # remove the look and the theme it installed
+tuios look keys --json                     # the keys a look can set
+```
+
+- The source is a gallery id (`tuios.dev/r/ID` or `ID`), an https URL or a local file. TUIOS downloads only over https.
+- TUIOS shows the changes and asks before it writes. `--yes` skips the question. A run with no terminal needs `--yes`.
+- TUIOS writes the look to `config.d/look.toml`. It does not change `config.toml`. A running TUIOS reloads the config.
+- A look can set only look keys. TUIOS leaves out every other key and names it. A value that is not correct stops the look.
+- A new look replaces the look in use.
+
+See [Looks](Themes-and-Appearance#looks).
+
 ### list-glyphs
 
 List glyph sets, or show what one set draws, role by role.
@@ -1357,8 +1409,10 @@ Inspect and change keybindings. Aliases: `keys`, `kb`.
 | `tuios keybinds explain <key>` | Print every scope a key acts in, and which programs want it |
 | `tuios keybinds unbind <action> [key]` | Take one key, or every key, off an action and save the file |
 | `tuios keybinds free <key>` | Take a key off every action in every scope and save the file |
+| `tuios keybinds preset [name]` *(Added in v0.10.1)* | Show or set the keybind preset: `tuios`, `tmux`, `screen` or `zellij`. `list` shows every preset. `show NAME` prints its file |
+| `tuios keybinds cheatsheet [preset]` *(Added in v0.10.1)* | Show the keys that a preset keeps, the TUIOS keys that it moved, and what it does not have. `--json` |
 
-`doctor` and `explain` take `--json` and `--guest <program>`. Each finding in `doctor` has an evidence tier: `certain` (TUIOS routing), `observed` (read from a pane) or `reference` (a list of common program defaults).
+`doctor` also lists each preset key that a binding in config.toml takes *(Added in v0.10.1)*. `doctor` and `explain` take `--json` and `--guest <program>`. Each finding in `doctor` has an evidence tier: `certain` (TUIOS routing), `observed` (read from a pane) or `reference` (a list of common program defaults).
 
 `unbind` and `free` write the action as an empty list, so the default does not come back at the next load. `free` cannot take the leader key, which you move with `keybindings.leader_key`, or the few keys the input path reads directly. It says so instead of reporting success.
 
@@ -1761,6 +1815,7 @@ tuios integration uninstall codex
 - `--mcp`: also register `tuios mcp`, read-only, as an MCP server. `--mcp-write` registers it with the tools that type into panes.
 - `--statusline`: also feed Claude Code's model, context use and cost to the rail. A status line of your own is never replaced: `--then` chains to it.
 - `--command <path>`: the program the hooks run, when `tuios` is not on the harness's `PATH`.
+- `--no-skill` *(Added in v0.10.1)*: do not write the skill. By default, `install` writes a short `SKILL.md` that tells the agent to run `tuios --skill`, so the text that the agent reads always matches the TUIOS you have. Claude Code gets it in `~/.claude/skills/tuios/`. Codex, opencode and Pi get it in `~/.agents/skills/tuios/`. TUIOS leaves a `SKILL.md` alone when it did not write it, when you changed it, or when it is a symlink.
 
 See [Agents](Agents#the-agent-reports-for-itself) for what each harness reports.
 

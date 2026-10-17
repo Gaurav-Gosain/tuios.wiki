@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh
 ### Nix
 
 ```bash
-nix run github:Gaurav-Gosain/tuios/v0.10.0#tuios  # a release
+nix run github:Gaurav-Gosain/tuios/v0.10.1#tuios  # a release
 nix run github:Gaurav-Gosain/tuios#tuios          # the newest commit on main
 ```
 

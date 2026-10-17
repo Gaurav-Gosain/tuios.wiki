@@ -111,6 +111,8 @@ tuios set-session-space -s work           # take it out of its space
 
 When a session is in a space, `tuios ls` shows one table for each space, in name order, under the name of the space. The sessions in no space come last, with no heading. `tuios ls --json` stays one list, with `space` on each row that has one.
 
+The saved listing (`tuios ls` with no daemon) and `tuios ls --all-hosts` group sessions by space too. *(Added in v0.10.1)* With `--all-hosts`, the spaces sit inside each host, because a space is a label on one machine. The rail's sessions section shows one heading for each space. *(Added in v0.10.1)*
+
 - A space name follows the session name rules and is at most 64 bytes.
 - A daemon restart keeps the space of each session.
 - A global session cannot be in a space.

@@ -33,6 +33,36 @@ Search every default binding, or read the tables by section below:
 > [!TIP]
 > This part is interactive on the docs site. [Open it on tuios.dev](https://tuios.dev/docs/keybindings).
 
+## Keys of another multiplexer
+
+*(Added in v0.10.1)*
+
+`keybindings.preset` gives the keys of tmux, GNU screen or zellij after the leader:
+
+```toml
+[keybindings]
+preset = "tmux"
+```
+
+Or press <kbd>U</kbd> in window mode, or pick **Keybind preset** in the command palette. The picker shows each preset with three of its keys, and the keys that the program in your pane would lose to it. Press <kbd>Enter</kbd> to use the preset. Or run `tuios keybinds preset tmux`.
+
+The welcome screen offers a preset when it finds a `~/.tmux.conf` (or `~/.config/tmux/tmux.conf`), a `~/.screenrc` or a `~/.config/zellij` folder. When your tmux.conf sets another prefix, such as `set -g prefix C-a`, the offer uses that leader. The offer changes nothing until you accept it.
+
+| Preset | Leader | What it does |
+|---|---|---|
+| `tuios` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | The TUIOS keys. This is the default |
+| `tmux` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | The tmux keys after the leader: <kbd>%</kbd> and <kbd>"</kbd> split, <kbd>z</kbd> zooms, <kbd>c</kbd>, <kbd>n</kbd> and <kbd>p</kbd> work on workspaces |
+| `screen` | <kbd>Ctrl</kbd>+<kbd>A</kbd> | The GNU screen keys after the leader, also on the control variant (<kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>). <kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>Ctrl</kbd>+<kbd>A</kbd> goes to the last workspace. <kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>a</kbd> sends <kbd>Ctrl</kbd>+<kbd>A</kbd> to the pane |
+| `zellij` | <kbd>Ctrl</kbd>+<kbd>G</kbd> | The zellij unlock-first keys. After <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>p</kbd> opens pane mode, <kbd>t</kbd> tab mode, <kbd>s</kbd> copy mode and <kbd>o</kbd> the session switcher. The next key runs one action |
+
+- A tmux window is a workspace here. A tmux pane is a window here.
+- A preset changes the leader, the keys after the leader and the terminal-mode keys. Window mode, the rail, copy mode and the Inbox keep the TUIOS keys.
+- A TUIOS feature whose key the preset uses moves to the TUIOS menu. Press the leader, then <kbd>Ctrl</kbd>+<kbd>T</kbd>, then the key it had. For example, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Ctrl</kbd>+<kbd>T</kbd> <kbd>m</kbd> opens the minimize menu.
+- Your own bindings win. An action that you bind keeps your keys. A key that you bind keeps your action. `tuios keybinds doctor` lists each preset key that your bindings take.
+- `keybindings.leader_twice` sets what the leader pressed two times does: `send` sends it to the pane (the default), and `last_workspace` goes back to the last workspace. The screen preset sets `last_workspace`.
+
+`tuios keybinds cheatsheet tmux` shows the keys that work as in tmux, the TUIOS keys that moved, and what tmux has that TUIOS does not.
+
 ## Modes
 
 Section: `[keybindings.mode_control]`. These keys work in window mode.
@@ -334,6 +364,8 @@ These two keys take <kbd>Ctrl</kbd>+<kbd>P</kbd> from fish and vim and <kbd>Alt<
 
 Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_mode]`.
 
+While the leader waits for a key, the mode pill in the dock shows a keyboard icon on the warning colour. With ASCII glyphs the icon is `P`. *(Added in v0.10.1)* Before, a `PREFIX` badge showed in the corner. To get the badge back, set `appearance.dock_prefix_indicator = "badge"`. The badge still shows when the dock is hidden or has no mode pill.
+
 | Key | Action | Does |
 |-----|--------|------|
 | <kbd>c</kbd> | `prefix_new_window` | New window |
@@ -398,6 +430,21 @@ In terminal mode, pressing the leader twice sends one literal <kbd>Ctrl</kbd>+<k
 The which-key popup that opens after the leader shows the keys of your config. A key that you rebind shows in its new place. An action that you unbind has no row. A row for a range of keys, such as `1-9`, shows only the keys that are bound. For example, if you unbind the key for workspace 5, the row shows `1-4/6-9`. Set `appearance.whichkey_enabled = false` to turn the popup off.
 
 After a command worth repeating, such as an arrow, <kbd>o</kbd> or <kbd>O</kbd>, the prefix stays armed for 500 ms. <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>←</kbd> <kbd>←</kbd> <kbd>←</kbd> moves three panes. Change this with `appearance.prefix_repeat_time`. `0` turns it off.
+
+These actions repeat when you bind them under the leader: the focus moves, `next_window`, `prev_window`, `next_workspace`, `prev_workspace`, the `resize_pane_*` steps, the `resize_master_*` and `resize_height_*` steps, and the `scroll_*` moves and width cycle. Other actions run once.
+
+`keybindings.repeat` sets your own list, as tmux `bind -r` does. *(Added in v0.10.1)* The list replaces the default list. An empty list turns repeat off. For example:
+
+```toml
+[keybindings]
+# n and p switch workspaces once, so the next n or p you type reaches the shell
+repeat = ["terminal_focus_left", "terminal_focus_right", "terminal_focus_up",
+          "terminal_focus_down"]
+
+[keybindings.prefix_mode]
+next_workspace = ["n"]
+prev_workspace = ["p"]
+```
 
 ### Scratch terminal
 
@@ -1086,6 +1133,10 @@ These actions have no default key. Bind them in any section where you want them.
 | `join_marked_left`, `join_marked_right`, `join_marked_up`, `join_marked_down` | Moves the marked pane next to the focused one, on that side, from this workspace or another. Needs BSP tiling |
 | `resize_pane_left_5`, `resize_pane_right_5`, `resize_pane_up_5`, `resize_pane_down_5` | Moves an edge of the focused pane by 5 cells. The `_20` actions move it by 20 |
 | `new_workspace` | Goes to the first workspace with no pane, the one the `+` button of the dock opens, and opens a pane there |
+| `last_workspace` *(Added in v0.10.1)* | Goes back to the workspace you were on before this one, as tmux `last-window` does. Press it again to go back and forth |
+| `break_pane` *(Added in v0.10.1)* | Moves the focused pane to the first workspace with no pane and goes with it, as tmux `break-pane` does |
+| `last_session` *(Added in v0.10.1)* | Goes back to the session you were on before this one, as tmux `switch-client -l` does |
+| `send_prefix` *(Added in v0.10.1)* | Sends the leader key to the program in the focused pane. Use it for screen's `C-a a`, or for a tmux in the pane |
 | `move_workspace_left`, `move_workspace_right` | Swaps this workspace with the one before or after it, and follows it |
 | `send_to_workspace_1` to `send_to_workspace_9` | Sends the focused pane to that workspace |
 | `cycle_layout` | Cycles BSP, master-stack and scrolling |

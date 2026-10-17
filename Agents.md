@@ -267,7 +267,7 @@ images_source       = "not measured"
 | `path_text` | Puts the path in the text. The agent opens the file with its own tools. This is the default |
 | `none` | Refuses a reply with an image |
 
-Claude Code, Codex, OpenCode, Kilo and Crush use `path_paste`. Pi uses `path_text`. `images_source` tells which values were measured: OpenCode 1.19.3 and Crush v0.98.1 attach a pasted path, and Pi 0.73.1 keeps it as text. This needs the next TUIOS release after v0.10.0.
+Claude Code, Codex, OpenCode, Kilo and Crush use `path_paste`. Pi uses `path_text`. `images_source` tells which values were measured: OpenCode 1.19.3 and Crush v0.98.1 attach a pasted path, and Pi 0.73.1 keeps it as text. *(Added in v0.10.1)*
 
 A manifest without the block gets the defaults: a carriage return, and a bracketed paste when the pane asks for one.
 
@@ -467,14 +467,16 @@ tuios --skill all          # everything
 
 The topics are `panes`, `state`, `mail`, `inbox`, `fleet`, `hosts`, `grants`, `events`, `mcp`, `tmux`, `config`, `errors` and `recipes`.
 
-To install it for Claude Code:
+To install it, run `tuios integration install`. *(Added in v0.10.1)* It writes a short `SKILL.md` that tells the agent to run `tuios --skill`, so the text that the agent reads always matches the TUIOS you have. Claude Code gets it in `~/.claude/skills/tuios/`. Codex, opencode and Pi get it in `~/.agents/skills/tuios/`. `--no-skill` leaves it out.
 
-```bash
-mkdir -p ~/.claude/skills/tuios
-tuios --skill > ~/.claude/skills/tuios/SKILL.md
+At the start of a session, the SessionStart hook that TUIOS installs tells Claude Code and Codex where they run: *(Added in v0.10.1)*
+
+```text
+You run in tuios pane 3a42ab8f in session work.
+Run `tuios --skill` to learn how to drive tuios.
 ```
 
-Run it again after you update TUIOS.
+The hook prints these lines only inside TUIOS. You do not reinstall the hooks to get them.
 
 An agent can also drive TUIOS as Model Context Protocol tools. `tuios integration install claude-code --mcp` registers `tuios mcp` as a server for Claude Code, Codex, Gemini CLI or opencode.
 

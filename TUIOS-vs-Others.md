@@ -2,7 +2,7 @@ How TUIOS compares with tmux, zellij, herdr, GNU screen and the splits in WezTer
 
 TUIOS is a terminal multiplexer that works like a window manager. Shells run in windows that float or tile. A daemon keeps them running when you detach. TUIOS also tracks the coding agents running in its panes. It runs inside any terminal, over SSH, or in a browser.
 
-TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the latest release is v0.10.0 (October 2026). This page describes that release.
+TUIOS is not a terminal emulator: it does not draw fonts or open GUI windows. It is also young. The first commit is from September 2025, and the latest release is v0.10.1 (October 2026). This page describes that release.
 
 > [!NOTE]
 > **How this page was checked**

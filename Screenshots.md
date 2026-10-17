@@ -37,6 +37,20 @@ Files are saved under `screenshot.directory`, which defaults to `~/Pictures/tuio
 
 The action names `screenshot_window` and `screenshot_screen` have no default key. Bind them in `[keybindings]` if you want one-key captures.
 
+### Images in a capture
+
+*(Added in v0.10.1)*
+
+A capture in the TUI draws the images that the client shows. Before, the image cells were blank.
+
+- A kitty image, a kitty image in Unicode placeholder cells, and a sixel image are drawn at their cells.
+- The image previews of the reply editor and the launcher icons are drawn too.
+- `png`, `svg` and `html` draw images. `ansi` and `txt` do not.
+- One capture decodes at most about 25 megapixels of images. An image past that limit is not drawn.
+- A client keeps at most 8 MiB of kitty images for captures. When it needs more, it drops the images that are not on the screen first, then the oldest.
+
+`tuios screenshot` draws no images, because the daemon does not keep the pictures. Take the capture in the TUI to include them.
+
 ## From the command line
 
 `tuios screenshot` asks the daemon to render a pane, so nobody needs to be attached.
@@ -109,7 +123,7 @@ copy = true
 preview = true
 ```
 
-To draw text in a particular font, set `font_family`, or `font_file` to a font file. `font_file` is used for PNG and embedded in SVG and HTML. The full table is in [Configuration](Configuration#the-screenshot-table).
+To draw text in a particular font, set `font_family`, or `font_file` to a font file. `font_file` is used for PNG and embedded in SVG and HTML. A glyph that the font does not have comes from a fallback font. *(Added in v0.10.1)* A glyph that no font has draws as a dotted outline box. The full table is in [Configuration](Configuration#the-screenshot-table).
 
 ## Related
 
