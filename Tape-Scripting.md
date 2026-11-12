@@ -72,6 +72,7 @@ tuios tape exec --timeout 1h long.tape    # wait longer than 30 minutes
 - It exits non-zero when the tape has an error or a command fails. The message gives the file, line and column, also for a line in a file the tape includes with `Source`.
 - It gives up after `--timeout`, 30 minutes by default. The tape may still be playing then.
 
+> [!WARNING]
 > **exec needs an attached client**
 >
 > A detached session has no renderer to run a tape. `tuios tape exec` against one fails with `tape scripts need an attached client`. For a detached session, use the control commands directly. See [Scripting a detached session](#scripting-a-detached-session).
@@ -201,7 +202,7 @@ Minimizing moves focus to another window, so a bare `RestoreWindow` right after 
 | Command | Effect |
 |---------|--------|
 | `EnableTiling`, `DisableTiling`, `ToggleTiling` | Turn tiling on or off |
-| `Split horizontal`, `Split vertical`, `Split left` | Split the focused pane. `h` and `v` also work. A side, `left`, `right`, `up` or `down`, puts the new pane on that side *(Added in v0.10.0)*. Needs tiling on |
+| `Split horizontal`, `Split vertical` | Split the focused pane. `h` and `v` also work. Needs tiling on |
 | `SmartSplit` | Split the focused pane. TUIOS picks the direction. Needs tiling on |
 | `Preselect left` | Put the next split on that side: `left`, `right`, `up` or `down` |
 | `RotateSplit` | Rotate the direction of the focused split |
@@ -298,6 +299,7 @@ WaitFor panes 2
 
 Prefer `WaitFor` to `Sleep`. A sleep that is long enough on your machine is too short on a slow one. A wait holds exactly as long as it needs.
 
+> [!NOTE]
 > **Match the output, not the command**
 >
 > The command you type is on the screen too. `Run "echo ready"` followed by `WaitFor text "ready"` matches the typed line at once. Wait for something only the output has, such as `Run "echo ready-$((40+2))"` and `WaitFor text "ready-42"`.

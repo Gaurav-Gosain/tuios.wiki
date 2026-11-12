@@ -75,10 +75,6 @@ A split opens a new window beside the focused one.
 | <kbd>R</kbd> | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>R</kbd> | Rotate the split holding the focused window, so side by side becomes stacked and back |
 | <kbd>=</kbd> | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>=</kbd> | Equalize: set every split back to half and half |
 
-`tuios split-window left`, `right`, `up` and `down` put the new window on that side. *(Added in v0.10.0)*
-
-TUIOS refuses a split that leaves a window smaller than 20 columns by 5 rows, and says why. *(Added in v0.10.0)*
-
 A split creates the window at once. There is no empty slot waiting to be filled, so pressing <kbd>n</kbd> after a split adds a third window.
 
 ## Preselection
@@ -119,18 +115,18 @@ Drag a window by its title bar, or <kbd>Ctrl</kbd>+click anywhere in it and drag
 An edge is the outer quarter of that side of the window.
 
 - While you drag, TUIOS highlights the area where the window will go. The highlight shows when the pointer stays on one zone for a short time.
-- The highlight is a pane frame in the accent colour, with the same border glyphs as the panes. Inside it, the text fades into one even tint. On a 16-colour terminal the frame is reverse video. *(Added in v0.10.0)*
-- When the layout changes under a held drag, for example when a pane closes, the highlight moves with it. *(Added in v0.10.0)*
-- A press of another mouse button during the drag cancels it. The window goes back to where it was. *(Added in v0.10.0)*
 - A window that is too small to hold two windows on one axis has no edges on that axis.
 - A drop on the edge where the window already is changes nothing.
 - A drop on no window puts the window back where it was.
 - The master-stack and scrolling layouts always swap. They show no highlight.
 - While a window is zoomed, or a scratch group shows, a drop always swaps.
+- A press of another mouse button during the drag cancels it. The window goes back where it was.
 
 The new layout is session state. Every client attached to the session gets it, and it stays after a reattach.
 
 `appearance.drop_preview` sets how the highlight looks: `fill` (the default), `outline` or `off`. `appearance.drop_preview_delay` sets how long the pointer stays on a zone before the highlight shows, `120ms` by default. These options do not change the drop. See [Tiling and zoom](Configuration#tiling-and-zoom).
+
+ *(Added in v0.10.0)* The highlight is a frame in the accent colour, drawn with the same border characters as the panes. With `fill`, the area inside the frame gets one even tint, and the text under it fades into the tint. On a 16-colour terminal the frame is reverse video and the area inside stays as it is. When the layout changes under a held drag, the highlight moves with it.
 
 ## Resizing
 
@@ -141,8 +137,8 @@ Each key moves one edge of the focused window. Every window that shares that edg
 | <kbd>&gt;</kbd> | Right edge, outward | 4 columns |
 | <kbd>&lt;</kbd> | Right edge, inward | 4 columns |
 | <kbd>.</kbd> | Left edge, outward | 4 columns |
-| <kbd>}</kbd> | Bottom edge, down | 2 rows |
-| <kbd>{</kbd> | Bottom edge, up | 2 rows |
+| <kbd>{'}'}</kbd> | Bottom edge, down | 2 rows |
+| <kbd>{'{'}</kbd> | Bottom edge, up | 2 rows |
 | <kbd>]</kbd> | Top edge, up | 2 rows |
 | <kbd>[</kbd> | Top edge, down | 2 rows |
 
@@ -206,14 +202,21 @@ A template saves the current arrangement so you can restore it later.
 
 The same two are in the command palette as `Save layout` and `Load layout`, and `Next layout` and `Previous layout` cycle through saved templates. A template records window positions, workspaces, working directories, startup commands and the insertion scheme. Layout load starts each new window in its folder. It does not type a `cd` into a new window.
 
-From the shell:
+The daemon keeps the templates, as files on its machine, so every client of a session reads one list. When you attach to a session on another machine, the picker lists and loads that machine's templates.
+
+From the shell, with or without a client attached:
 
 ```bash
-tuios layout list            # list saved templates
-tuios layout dir             # print the templates directory
-tuios layout export mysetup  # print a template as a tape script
-tuios layout delete mysetup  # delete a template
+tuios layout save mysetup       # save the workspace a session shows
+tuios layout load mysetup       # load it into that workspace
+tuios layout load review -s api # in another session
+tuios layout list               # list saved templates
+tuios layout dir                # print the templates directory
+tuios layout export mysetup     # print a template as a tape script
+tuios layout delete mysetup     # delete a template
 ```
+
+A load reuses the panes of the workspace in order. It opens the panes the template has and the workspace lacks, in their folders with their names and commands, and minimizes the panes the template does not name. A bsp template gets its split tree back.
 
 With tiling off, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>L</kbd> then <kbd>1</kbd> to <kbd>4</kbd> snaps the focused window to a corner: top left, top right, bottom left, bottom right.
 

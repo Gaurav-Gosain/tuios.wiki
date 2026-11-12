@@ -40,6 +40,79 @@ A session you start by hand inside a worktree is recognised too. The daemon read
 
 TUIOS makes the worktree and its session, and attaches to it. The dialog does not ask for a folder. The worktree goes under the worktree folder of the daemon: `TUIOS_WORKTREE_DIR` in the environment of the daemon, or `$XDG_DATA_HOME/tuios/worktrees`. A notification shows where the worktree is.
 
+### From a pane
+
+*(Added in v0.11.1)*
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>U</kbd> opens the same dialog on the repository of the focused pane's folder. Type the branch, and press <kbd>Enter</kbd>. TUIOS makes the worktree and its session, and switches to it. If the pane is not in a git repository, a message says so. The action is `new_worktree`. See [New worktree](Keybindings#new-worktree).
+
+### Where a worktree goes
+
+*(Added in v0.12.0)*
+
+`[worktree] path` sets where `tuios worktree new`, **New worktree...** on the rail and `tuios fan` put a worktree. The value is a path template.
+
+```toml
+[worktree]
+path = "{{ repo_path }}/.worktrees/{{ branch | slug }}"
+```
+
+| Variable | What it holds |
+|----------|---------------|
+| `repo_path` | The main checkout's directory |
+| `repo` | Its base name |
+| `branch` | The branch, as given |
+
+- `slug` turns a value into one folder name: `feat/retry` becomes `feat-retry`. `sanitize` is another name for `slug`. Use it on `branch`. Without it, the slash makes a folder per part, so the worktree of `feat/x` lands inside the worktree of `feat`.
+- A relative path starts at `repo_path`. A leading `~/` is your home folder.
+- The template must use `branch`.
+- A worktree can be inside the repository, where git does not ignore it. tuios then warns and names the folder to add to `.gitignore` or `.git/info/exclude`. tuios never edits those files.
+- The daemon reads the setting when it starts and when the file changes. While the setting is empty, `TUIOS_WORKTREE_DIR` in the daemon's environment still moves the default folder.
+
+### Run a command in a new worktree
+
+*(Added in v0.12.0)*
+
+An `after-new-worktree` hook runs in the new worktree before its first pane starts. Use it to copy the ignored files a checkout needs. See [Hooks](Hooks).
+
+```toml
+[hooks]
+after-new-worktree = 'cp "$TUIOS_WORKTREE_REPO_ROOT/.env" .'
+```
+
+### Setup before the agent
+
+*(Unreleased)*
+
+`[worktree] setup` is a shell command that runs in every new worktree before its agent or shell starts. Use it to install dependencies:
+
+```toml
+[worktree]
+setup = "pnpm i"
+setup_async = false
+```
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `setup` | `""` | The command. It runs with `sh -c` in the worktree, in a window named `setup`, with no grants. Empty runs nothing |
+| `setup_async` | `false` | Start the agent at once, while the setup runs |
+
+The new session shows a card at the top right with three stages: the checkout, the setup with its last four lines, and the agent. The rail row says `setup` while it runs and `setup failed` after a failure.
+
+- Without `setup_async`, the agent starts when the setup passes. When the setup fails, TUIOS removes the new worktree and the branch it made, and the agent does not start. It keeps a worktree with an uncommitted change or a nested repository, and a branch with a commit or one that was there before, and the card's note says what it kept. The setup window stays open on its output until you press <kbd>Enter</kbd>.
+- With `setup_async = true`, a failed setup keeps the worktree and the branch, because the agent may already have work in them.
+
+`tuios worktree new --setup CMD` and `tuios fan --setup CMD` set the command for one call, and `--setup-async` the mode. `--setup ''` runs no setup.
+
+> [!WARNING]
+> **A new command waits for you**
+>
+> A process in a pane can write the config file, and the daemon runs this command. So a new or changed command waits for `tuios config apply` from a terminal outside TUIOS, or a daemon restart. Clearing the command applies at once.
+
+### Hooks and repository config
+
+TUIOS runs git with no hooks when it makes a worktree, so your `post-checkout` hook does not run. Run it yourself in the new worktree if you need it. The same holds for every git command TUIOS runs on its own: checkpoints, reviews, diffs and counts. A filter, textconv or diff program that only the repository's own `.git/config` names does not run. A filter from your global git config, such as Git LFS, still runs.
+
 ## Listing and comparing
 
 ```bash
@@ -49,18 +122,18 @@ tuios worktree ls --repo api
 
 Each row shows the session, repository, branch, the agent state inside it, how many uncommitted changes it holds, and its pull request and checks once [`tuios ship pr`](Ship) opened one. A row marked `gone` is a session whose worktree directory was removed. The session is kept, so what the agent printed can still be read.
 
-### Merged worktrees
+### Merged branches
 
 *(Added in v0.10.0)*
 
-The MERGED column shows `into <ref>` when the branch is merged. A branch is merged when it has commits of its own and its base already holds them. tuios checks the base, then the upstream of the base, such as `origin/main`, as git last fetched it. tuios does not fetch.
+The MERGED column shows `into <ref>` when the branch of a worktree is merged, so you can see which worktrees are safe to remove. A branch is merged when it has commits of its own, and a merge into its base changes nothing.
 
+- TUIOS checks the base of the worktree, then the upstream of the base, such as `origin/main`, as git last fetched it. TUIOS does not fetch.
 - A merge commit, a fast-forward, a rebase and a squash merge all count.
-- A new branch with no commits is not merged.
-- A branch that only fast-forwarded to its base is not merged.
-- A commit and its revert are not merged.
+- A new branch with no commits is not merged. A branch that only fast-forwarded to its base is not merged. A commit and its revert are not merged.
+- `tuios worktree ls --json` gives `merged` and `merged_into`.
 
-`tuios worktree ls --json` gives `merged` and `merged_into`. tuios does not remove a merged worktree. Use `worktree rm` to remove it.
+TUIOS does not remove a merged worktree. Use `tuios worktree rm`.
 
 ```bash
 tuios worktree diff api-feat-retry

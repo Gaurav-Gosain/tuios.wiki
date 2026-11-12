@@ -28,7 +28,19 @@ The socket is only accessible to your user: its directory is created with mode `
 
 ### Limits
 
-The daemon serves at most 1024 connections on its main socket and 256 on its link sockets. Past the limit, it sends `too_many_connections` and closes the connection. A request over 64 KiB waits up to 2 seconds for memory, then the daemon refuses it with `busy`. One large write can wait on each pane. See [Limits](https://tuios.dev/docs/control-protocol#limits) on tuios.dev.
+The daemon limits the connections and the memory that clients can use.
+
+| Limit | Value | What happens past it |
+|-------|-------|----------------------|
+| Connections on the main socket | 1024 | The daemon sends a `too_many_connections` error and closes the connection. |
+| Connections on the link sockets, together | 256 | The same. Other machines cannot take the connections that your own clients need. |
+| Memory for requests over 64 KiB | One budget for your own clients, and a smaller one for links and panes without the `admin` grant | The request waits up to 2 seconds. Then the daemon refuses it with `busy` and closes the connection. |
+| Length of one request line | 12 MiB | The daemon refuses the request with `invalid_request` and closes the connection. |
+| Large writes to one pane | One at a time | A queued write waits for the write ahead of it. When the write ahead has held the pane for 5 seconds and the pane still does not read, the daemon refuses the queued write with `busy`. |
+
+A TUIOS client takes a few connections. A command takes one connection while it runs. A request of 64 KiB or less, such as a key press, never waits for the memory budget.
+
+`busy` and `too_many_connections` are the only errors that can clear without a change to the request. When you get `busy`, the daemon did nothing. Wait a short time and send the request again. If the connection closed, open a new one first. When you get `too_many_connections`, close some clients or commands, then connect again.
 
 ## Discovering the protocol
 
@@ -40,9 +52,22 @@ tuios list-verbs capture-pane   # one verb
 tuios list-verbs --json         # the same, as JSON
 ```
 
-The output includes the protocol version, every parameter with its type, default and accepted values, the error codes, and the request and response shapes. The same catalogue is available over the socket as the `list-verbs` verb.
+The output includes the protocol version, every parameter with its type, default and accepted values, the error codes, and the request and response shapes. The same catalogue is available over the socket as the `list-verbs` verb. A verb that keeps the connection after its reply, such as `subscribe` and `stream-pane`, carries `stream` in the catalogue. With `param`, it does so only for those values of that param. `tuios call` sends one request and reads one reply, so it cannot make such a call.
 
 The accepted values come from the same lists the daemon checks requests against, so they cannot disagree with what it will actually take.
+
+## Calling a verb from a command
+
+*(Added in v0.9.3)*
+
+A program that can start a process but cannot write to the socket uses `tuios call`. It sends one verb and prints the reply as JSON.
+
+```bash
+tuios call list-sessions
+tuios call list-windows '{"session":"work"}'
+```
+
+The daemon checks the call as it checks any request on the socket. `call` refuses the verbs that hold the connection open. See [`call`](CLI-Reference#call) in the CLI reference.
 
 ## Requests and responses
 
@@ -71,7 +96,7 @@ The hint says what to do next: the parameter that was wrong, the values it accep
 A few rules hold for every verb:
 
 - **Unknown parameters are refused**, not ignored. A misspelt parameter fails with `invalid_params` instead of doing something you did not ask for.
-- **`session` can usually be left out.** It then means the most recently active session.
+- **`session` can usually be left out.** From a pane, it then means that pane's own session. From outside every pane, it means the most recently active session.
 - **`window` takes a window ID or name.** Left out, it means the focused window.
 - **A request that cannot do what it asked never reports success.**
 
@@ -83,17 +108,19 @@ A few rules hold for every verb:
 {"id":1,"verb":"hello","params":{"client":"my-script","version":"1.0.0","protocol":1}}
 ```
 
+ *(Added in v0.10.0)* A client may also send `term` and `color_term`, its `TERM` and `COLORTERM`. A session that the connection makes later, with `new-session`, the `create` of `switch-session` or `start-agent`, gives its panes that terminal. A caller with no terminal of its own, such as a script, sends none, and its sessions get `xterm-256color` and `truecolor`.
+
 A caller whose version is outside the accepted range gets `protocol_mismatch`. New verbs are added without changing the version; it changes only when an existing verb or the envelope changes incompatibly.
 
 ## Verbs
 
-The daemon currently implements 161 verbs, some of them only for one daemon to call on another. `tuios list-verbs` always reflects the binary you are talking to.
+The daemon currently implements 115 verbs, some of them only for one daemon to call on another. `tuios list-verbs` always reflects the binary you are talking to.
 
 ### Discovery
 
 | Verb | Purpose |
 |------|---------|
-| `hello` | Report the protocol version and the range the daemon accepts. A client may send `term` and `color_term`, its `TERM` and `COLORTERM`. A session that the connection later makes gets that terminal *(Added in v0.10.0)*. |
+| `hello` | Report the protocol version and the range the daemon accepts. |
 | `list-verbs` | Describe every verb, or one named verb. |
 
 ### Sessions
@@ -102,34 +129,35 @@ The daemon currently implements 161 verbs, some of them only for one daemon to c
 |------|---------|
 | `list-sessions` | List every session the daemon holds. |
 | `list-clients` | List every connection to the daemon: its client id, the process id the kernel reports, and the session it is attached to. See [Clients](#clients). |
-| `new-session` | Create a session, detached, with its first window. Optional `name`, `width`, `height` (default 80x24), `window`, `window_name`, `cwd`, `command` and `space` *(Added in v0.10.0)*. `cwd` is also where later windows with no pane to take a directory from start. |
+| `new-session` | Create a session, detached, with its first window. Optional `name`, `width`, `height` (default 80x24), `window`, `window_name`, `cwd` and `command`. `cwd` is also where later windows with no pane to take a directory from start. |
 | `switch-session` | Switch an attached client to another session, in place. `name`, and optional `host`, `create`, `cwd` (with `create`), `session` (the session the client shows) and `client` (a client id). A pane needs `admin`. |
+| `detach-client` | Detach attached clients. The session continues to run. Optional `client`, `session` and `all_other`. A pane needs `admin`. See [Clients](#clients). |
+| `ssh-agent-path` | The ssh agent link of a session, with `follow` and the socket it points at (`target`). `session`. See [SSH Agent](https://tuios.dev/docs/ssh-agent). |
+| `display-env` | The display a new pane of a session gets now, as `follow`, `own`, the Wayland `link`, its `target` and `env`. `session`. See [The display of the client](Configuration#the-display-of-the-client). |
 | `session-info` | Details about one session. |
 | `kill-session` | End a session and every window in it. |
 | `rename-session` | Rename a session. Panes that already run still reach it by the old name. |
 | `set-session-name` | Set a display name. The session keeps its real name for addressing. |
 | `set-session-accent` | Set or clear a session's accent colour. |
-| `set-session-space` *(Added in v0.10.0)* | File a session under a space, or take it out of one with an empty `space`. `list-sessions` carries `space` on each session in one. |
+| `set-session-space` *(Added in v0.10.0)* | File a session under a space, or take it out with an empty `space`. `new-session` also takes `space`, and `list-sessions` shows it. See [Spaces](Sessions-and-Daemon-Mode#spaces). |
 
 ### Windows
 
 | Verb | Purpose |
 |------|---------|
-| `list-windows` | List a session's windows with ID, index, name, workspace, size, focus and agent state. A window whose process runs on this machine also has `pid` and `tty`. A zoomed window has `zoomed: true`. A floating window has `floating: true` *(Added in v0.10.0)*. A window that a process in another pane opened has `started_by`, that pane as `{"session", "window"}` *(Added in v0.10.0)*. |
+| `list-windows` | List a session's windows with ID, index, name, workspace, size, focus and agent state. A window whose process runs on this machine also has `pid` and `tty`. A zoomed window has `zoomed: true`. A floating window has `floating: true`. `started_by` names the pane whose call made the window. |
 | `get-window` | Describe one window. |
 | `new-window` | Create a window. Optional `name`, `workspace`, `cwd`, `focus`, `command` (an argv run instead of a shell), `host` (run it on another machine) and `grants`. |
 | `close-window` | Close a window. |
+| `close-workspace` | Close every pane on a workspace, like tmux `kill-window`. Scratch panes stay unless their scratch workspace is the target. A pane needs `admin`. |
 | `focus-window` | Focus a window by `window`, `relative` (`next`, `prev`) or `direction` (`left`, `right`, `up`, `down`). Direction needs an attached client. |
-| `move-window` | Move a window to another workspace, optionally following it. With `to_session`, move it to another session. Its program keeps running *(Added in v0.10.0)*. |
+| `move-window` | Move a window to another workspace, optionally following it. *(Added in v0.10.0)* With `to_session`, move it to another session. The program keeps running. |
 | `set-window` | Rename a window or change its minimized state. |
-| `split-window` | Split a window `horizontal` or `vertical` and open a new one beside it. `side` (`left`, `right`, `up`, `down`) puts the new window on that side *(Added in v0.10.0)*. Needs an attached client with tiling on. |
+| `split-window` | Split a window `horizontal` or `vertical` and open a new one beside it. *(Added in v0.10.0)* `side` (`left`, `right`, `up`, `down`) names the side the new window takes. Needs an attached client with tiling on. |
 | `resize` | Resize a window's PTY to `width` by `height`. |
 | `popup` | Run a command in a floating window that closes when the command exits. Needs an attached client. |
 | `screenshot` | Render a window to a `png`, `svg`, `ansi`, `html` or `txt` file. |
 | `pip` | Pin a pane as the attached client's picture-in-picture view. Needs an attached client. |
-| `search-panes` *(Added in v0.10.0)* | Find text in the history and the screen of every pane on this machine. `query`, and optional `regex`, `case`, `sessions`, `max` and `per_pane`. |
-| `command-history` *(Added in v0.10.0)* | The commands that shells in panes ran, newest first. Only a shell that sends OSC 133 marks reports them. |
-| `list-ports` *(Added in v0.10.0)* | The TCP ports that the processes of a pane listen on. |
 
 ### Workspaces and layout
 
@@ -140,6 +168,7 @@ The daemon currently implements 161 verbs, some of them only for one daemon to c
 | `set-workspace-name` | Name a workspace. It keeps its number for addressing. |
 | `set-workspace-order` | Set the order workspaces are displayed in. |
 | `set-layout` | Turn tiling on or off, equalize splits, or rotate the focused split. Needs an attached client. |
+| `layout-template` *(Unreleased)* | Save the workspace a session shows as a layout template, load one back, list them, or delete one (`action`: `list`, `save`, `load`, `delete`). Templates are files of the daemon's machine, so every client reads one list. A load reuses the workspace's panes in order, opens the ones it lacks in their folder with their name and command, minimizes the ones it does not name, and gives a bsp layout its split tree back. Works with no client attached. |
 | `run-command` | Run a tape command, or any keybinding action by its name. Prefer a dedicated verb where one exists: they report what changed. |
 
 ### Input and output
@@ -147,17 +176,28 @@ The daemon currently implements 161 verbs, some of them only for one daemon to c
 | Verb | Purpose |
 |------|---------|
 | `send-text` | Write text to a window's PTY exactly as given. A trailing `\n` presses Enter. |
+| `paste-image` | Write an image to a file on the machine where a window's process runs, and return the path. Only the person's attached client can call it. |
 | `send-keys` | Send key names such as `"ctrl+b,n"`. Keys are split on spaces and commas, so use `send-text` for ordinary text. |
 | `list-keys` | List the key names, modifiers and other tokens `send-keys` takes. A name that is not in the list is refused. |
 | `capture-pane` | Read a window's contents. See [Capturing windows](#capturing-windows). |
 | `run` | Type one command line at a pane's shell prompt, wait for it to finish, and return its exit code and output. Needs a shell that sends OSC 133 marks. |
+
+### Search
+
+| Verb | Purpose |
+|------|---------|
+| `search-panes` *(Added in v0.10.0)* | Find text in the history and the screen of every pane on this machine. `query`, and optional `regex`, `case` (`smart`, `sensitive`, `insensitive`), `sessions`, `max` and `per_pane`. Each pane gets 50 ms. |
+| `command-history` *(Added in v0.10.0)* | The commands that shells in panes ran, newest first, with exit status, time and folder. Needs a shell that sends OSC 133 marks. Optional `session`, `window`, `limit` and `query`. |
+| `list-ports` *(Added in v0.10.0)* | The TCP ports that the programs in panes listen on, with the pid and the worktree. Linux and macOS. Optional `session`. |
+
+Over a link, these verbs need `list`.
 
 ### Options, themes and the dock
 
 | Verb | Purpose |
 |------|---------|
 | `list-options` | Every settable option path with its type, default, accepted values and description. |
-| `get-option` | Read the value in effect, and whether it comes from the session, `config.toml` or the defaults *(Added in v0.10.0)*. |
+| `get-option` | Read the value in effect, and whether it comes from the session, `config.toml` or the defaults. *(Added in v0.10.0)* |
 | `apply-config` | Apply `config.toml` now, including changes that give panes or linked machines more. Only the person may call it. |
 | `set-option` | Set an option by path, for example `appearance.dockbar_position`. The path and value are checked first. An attached client applies it live. |
 | `list-themes` | List the themes, built-in and imported. Name one to get its colours and their contrast. |
@@ -172,16 +212,20 @@ The daemon currently implements 161 verbs, some of them only for one daemon to c
 |------|---------|
 | `list-agents` | List the windows running coding agents, with their state and unread mail. |
 | `get-agent-state` | Read a window's agent state. |
-| `set-agent-state` | Report an agent's state: `working`, `needs_input`, `idle`, `done`, `errored`, `unknown`, or `none` to clear. |
+| `set-agent-state` | Report an agent's state: `working`, `needs_input`, `idle`, `done`, `errored`, `unknown`, `limit_reached`, or `none` to clear. A pane reports for its own window only. A report about another pane needs `respond`. |
 | `explain-agent-detect` | Explain why a window was or was not detected as running an agent. |
+| `agent-hook-event` *(Unreleased)* | Run one harness hook event in the daemon, as `tuios agent-hook` does in a process of its own, so a hook can report without starting tuios. `harness` is an id or alias, such as `claude-code` or `claude`. `payload` is the hook's JSON payload as a string, `event` names the event for a harness whose payload does not, and `env` carries the variables the mapping reads (`TUIOS_AGENT`, `CODEX_THREAD_ID`, `CURSOR_VERSION`, `GROK_SESSION_ID`, `CRUSH_SESSION_ID`). The result's `stdout` is what the hook would print for the harness. The pane is never a param: the daemon finds it from the process that sent the call, and a call from outside every pane reports nothing. `payload_json` takes the payload as JSON instead of a string. With `forwarder`, the reply is the line `TUIOS-HOOK-OK` and the hook's output, and the connection ends. |
+| `agent-statusline-event` | Run one status line payload in the daemon, as `tuios agent-statusline` does without `--then`: the model, context use (the percent, and the tokens and window when the payload has them) and cost go to the caller's pane as agent metadata, at most once every 15 seconds while they change. It takes the params of `agent-hook-event`, plus `turn_end`. The result has `sent` and `skip`, and `error` when it could not find the pane or write. |
 | `explain-agent-screen` | Show what the screen-reading rules make of a window. |
-| `send-agent-message` | Leave a message for another window, or a notice for the whole session. |
+| `send-agent-message` | Leave a message for another window, or a notice for the whole session. It takes the message as text or as [parts](#queue-prompt) *(Added in v0.10.1)*. |
 | `read-agent-messages` | Read a session's messages, or one window's inbox. |
-| `ask-agent` | Type a question into another agent's window and wait for its answer. |
-| `ask-human` | Ask the person a question with fixed answers, and wait for the answer. |
+| `ask-agent` | Type a question into another agent's window and wait for its answer. Asks of one agent take turns. The reply has `queued_behind` and `waited_turn_ms`. |
+| `ask-human` | Ask the person a question with fixed answers, and wait for the answer. While it waits, the asking pane shows `needs_input` with the question. |
 | `set-agent-meta` | Record display metadata about a pane's agent, such as its model or context use. |
 | `set-agent-session` | Store a harness's conversation id for a pane without changing its state. |
 | `report-agent-activity` | Report a hook event that changes no state, such as a subagent's start, tool call or stop. It moves the pane's subagent count and list. |
+| `agent-mail-notice` *(Added in v0.11.0)* | The line that tells a pane's agent about its unread mail: the count, the senders and the command that reads it. Each message is announced once. The Claude Code and Codex hooks call it. A pane asks for its own window only. |
+| `artifact-list` *(Added in v0.11.0)* | What one pane showed the person, newest first: TML surfaces and screenshots. The daemon keeps the last 20 of each pane. Another pane's list needs `read`. |
 | `agent-transcript` *(Added in v0.9.3)* | Read the conversation of the agent in a pane, as data. Only the person can. See [below](#agent-transcript). |
 | `start-agent` | Start an agent in a new pane and answer once it is ready for a prompt. |
 | `resume-agent` | Type a pane's resume command for the conversation a hook recorded. |
@@ -205,18 +249,42 @@ The daemon currently implements 161 verbs, some of them only for one daemon to c
 | `dismiss-attention` | Close an Inbox item. Only an attached client can. |
 | `mark-attention` | Snooze, wake, mark unread or restore an Inbox item. Only an attached client can. |
 | `release-agent-message` | Pass on mail from another machine that was held for the person. |
-| `queue-prompt` | Queue a message for a pane's agent, typed when it comes to rest. |
-| `list-queued` | List the messages waiting in a pane's queue. |
-| `cancel-queued` | Drop queued messages before they are typed. |
-| `review-diff` | Read what the agent in a pane changed against its base. The lines have colour and changed-word marks *(Added in v0.10.0)*. |
+| `queue-prompt` | Queue a message for a pane's agent, typed when it comes to rest. See [below](#queue-prompt). |
+| `reply-history` *(Added in v0.10.1)* | Read what the person sent to an agent, for the reply editor. Only the person can. |
+| `add-reply-history` *(Added in v0.10.1)* | Add a sent reply to that history. Only the person can. |
+| `list-queued` | List the messages waiting in a pane's queue. `host` reads a pane's queue on a linked machine. |
+| `cancel-queued` | Drop queued messages before they are typed. `host` drops them on a linked machine, where only the entries this machine queued go. |
+| `review-diff` | Read what the agent in a pane changed against its base. Each line has its colours and its changed words marked. |
+| `review-stage` *(Added in v0.10.0)* | Stage or unstage a change in a pane's worktree, by file, by hunk or by line. Only the index changes. Every answer has an `undo` object, and `action` `undo` takes it back. Acts as the person. |
 | `review-note` | Add, edit, remove, list or clear review notes on a pane's changes. |
-| `review-stage` *(Added in v0.10.0)* | Stage or unstage a change by file, by hunk or by line. Each call gives an undo. Only the index changes. |
 | `send-review` | Send a pane's unsent review notes to its agent, through the queue. |
 | `list-checkpoints` | List a pane's checkpoints: its git work tree, saved each time its agent finished a turn that changed a file. |
 | `checkpoint-diff` | Read what one turn changed. Nothing in the repository changes. |
 | `restore-checkpoint` | Put a pane's work tree back to a checkpoint, after a safety checkpoint. Refused while the agent works, unless `force`. |
 
 The verbs that act as the person need the nonce a client receives when it attaches, or the nonce of [`attach-presence`](#attach-presence). They refuse a caller inside a pane even when it has a copy.
+
+### Task cards
+
+The verbs behind `tuios task` and the [task board](https://tuios.dev/docs/task-boards). A pane needs the `task` grant to change a card, and changes only the card it holds unless it holds `admin`.
+
+| Verb | Purpose |
+|------|---------|
+| `add-task` *(Added in v0.12.0)* | Add a card to a session: a title, the prompt for the pane that takes it, and a stage. |
+| `list-tasks` | List a session's cards, oldest first. Each row has `attachment_count`. |
+| `get-task` | Read one card whole: its row, its prompt, its history and its `attachments`. |
+| `claim-task` | Take a card for a pane, by id, or with `next` the oldest card that is free and not blocked. A card in `todo` or `plan` moves to `doing`. |
+| `finish-task` | Mark a card done. Its holder lets it go. |
+| `set-task-stage` | Move a card to a stage by hand. |
+| `block-task` | Mark a card stuck with what it waits on, or lift the mark with `clear`. |
+| `release-task` | Let a card go without finishing it. |
+| `remove-task` | Remove a card and its history. A pane needs `admin`. |
+| `attach-task` | Put a file (`content` in base64, with `name`), several (`files`), a `link`, or a picture or the text of a pane the daemon takes (`screenshot` or `capture`, with `window`, `scrollback` and `lines`) on a card, with `note`. `replace` takes the place of an attachment with the same name. `host` passes it on to the machine that owns a project card. The daemon never reads a path. |
+| `detach-task` | Take an attachment off a card by `name`. Its file goes when no card names it. |
+| `get-task-attachment` | Read one attachment by `name`, with the file in `content` (base64). A `pr` link adds `pr` (number, state, title and checks) or `pr_error`, read through `gh` at most once a minute. |
+| `get-task-dispatch`, `set-task-dispatch` | Read and change how cards go to agents. See [Dispatch](https://tuios.dev/docs/task-boards#dispatch). |
+
+A pane attaches to the card it holds, and to the card it finished while that card waits in `verify` or `review`. A name already on the card with other content is `invalid_params` unless `replace` is set. With the same content it is left as it is and named in `unchanged`, so a retry succeeds. A state push never carries a card's attachments.
 
 ### Files and worktrees
 
@@ -225,7 +293,7 @@ The verbs that act as the person need the nonce a client receives when it attach
 | `stash-put` | Copy a file into the session's own store and return the stored path. |
 | `stash-get` | Read a stored file back. |
 | `stash-list` | List the files in a session's store. |
-| `file-preview` *(Added in v0.10.0)* | A preview of one file, on this machine or on a host: an image, a PDF page, a film frame, the start of a text, or the type and size. It keeps the read rules of `file-read`. Over a link it needs `files`. |
+| `file-preview` *(Added in v0.10.0)* | A preview of one file, made on the machine the file is on: an image scaled down, a PDF page or a film frame as an image, the first 256 KiB of text, or the type and size. It keeps the read rules of `file-read`. Over a link it needs `files`. |
 | `new-worktree` | Create a git worktree and a session in it. |
 | `list-worktrees` | List the sessions whose directory is a git worktree. |
 | `remove-worktree` | Remove a worktree session's worktree and kill the session. Refuses uncommitted changes unless told to stash or discard them. |
@@ -308,18 +376,21 @@ The daemon answers with one JSON line. After that line, the connection carries b
 | `S` | daemon | A snapshot of the screen, as bytes that any xterm-compatible emulator reads |
 | `O` | daemon | Output |
 | `R` | daemon | A resize |
-| `E` | daemon | An error for one frame, such as `busy` or `lease_expired` |
+| `E` | daemon | An error for one frame, such as `busy` or `lease_expired`. A `busy` error carries `accepted` |
 | `X` | daemon | The end of the stream |
 | `I` | client | Input. It passes the checks of `send-text` |
+| `J` *(Unreleased)* | client | Input that starts at a stream input offset: a u64 offset, then the bytes. Typed only at the offset the daemon expects |
 | `L` | client | A size lease: u16 cols and u16 rows. `0 0` releases it |
 
 - Skip a frame type that you do not know. Read its length, then read and drop the payload.
 - Keep the `seq` of the last frame you applied. Send it back as `from_seq` with `boot_id` to resume after a dropped connection. The reply `mode` is `resume` or `snapshot`.
-- At most 4 `I` frames wait for a pane that does not read its input. The next one gets an `E` frame with `busy`.
+- Up to 256 KiB of input, in up to 4096 frames, waits for a pane that does not read its input, so a client may send one frame per key. When more waits, the next frame gets an `E` frame with `busy` and `accepted`: the number of input bytes the stream took so far, in order. Every frame after it is refused the same way until the pane has read what waits, so nothing is typed out of order. Send again from byte `accepted`.
+- A frame sent before the refusal arrived can still reach the daemon after the pane read what waited, and an `I` frame is then typed after the refused bytes. To resend safely, use `J` frames when the reply says `input_offsets: true`. A `J` frame names the input byte it starts at, and the daemon types it only at `accepted`. A `J` frame at any other offset gets `busy` and nothing of it is typed. So a resend is typed once, and a frame from before it never is. `I` and `J` frames count toward the same offset.
+- A frame larger than 64 KiB ends the stream. Send a longer paste as more than one frame.
 - A lease holds the pane at most at that size. It lasts 30 seconds, so send the same `L` frame again every 10 seconds. When it ends, the pane goes back to the size its clients asked for. A lease never changes the session size or another pane.
-- `list` on a linked machine allows the stream. `I` frames need `write`.
+- `list` on a linked machine allows the stream. `I` and `J` frames need `write`. A daemon without `input_offsets` refuses a `J` frame as an unknown type: send `I` frames to it.
 
-`tuios pane-view` is a client of `stream-pane`. It shows one pane in a terminal, with no tuios around it. See [`pane-view`](CLI-Reference#pane-view).
+`tuios pane-view` is a client of `stream-pane`. It shows one pane in a terminal, with no tuios around it. See [`pane-view`](CLI-Reference#pane-view) in the CLI reference.
 
 ### attach-presence
 
@@ -334,6 +405,35 @@ The reply carries a `human_nonce`. The verbs that act as the person accept it, s
 - A presence made with `session` acts only in that session. A presence with no session acts in every session.
 - The caller must be outside every pane of this daemon. A process in a pane gets `forbidden`, so an agent cannot act as the person.
 - The presence ends when its connection closes, or when the connection calls `restrict-connection`.
+
+### queue-prompt
+
+```json
+{"id":1,"verb":"queue-prompt","params":{"window":"build","parts":[{"kind":"text","text":"this fails: "},{"kind":"paste","text":"--- FAIL: TestJitter\n…","n":1}]}}
+{"id":1,"result":{"type":"prompt_queued","id":"q4","position":1,"queued":1,"delivering":true,"parts":2}}
+```
+
+`text` holds at most 16 KiB. *(Added in v0.10.1)* `parts` gives the message as ordered parts, as the reply editor sends it. With `parts`, the daemon ignores `text`, so a client can send both and an older daemon types the text.
+
+| Part | Is |
+|------|----|
+| `{"kind":"text","text":…}` | Typed text |
+| `{"kind":"paste","text":…,"n":1}` | A paste block. `n` is the number the person saw |
+| `{"kind":"image","data":…,"n":1}` *(Added in v0.10.1)* | An image, as the file in base64 |
+
+A message takes at most 64 parts, 8 images of 8 MiB each, and 8 MiB in total. The text parts with the label of each block must fit in 16 KiB. The daemon on the machine of the pane chooses how each block travels when it types the message:
+
+- A message of 12 KiB or less, for a pane that takes a bracketed paste, goes in one paste with each block in its place.
+- In any other message, each block goes to a file in the paste folder, and the text names it: `[Pasted text #1: PATH, 42 lines]`. The file is mode 0600, and the daemon keeps it for 24 hours.
+- Each image goes to a file there too. The `[input] images` value of the harness puts its path in a paste of its own, in the text as `[Image #1] PATH`, or refuses the message with `invalid_params`. See [How a reply is typed](Agents#how-a-reply-is-typed).
+
+A pane's queue holds at most 32 MiB, and all queues together 128 MiB. Past either, the call fails with `queue_full`.
+
+ *(Added in v0.10.1)* `host` names a machine from `[hosts]`. The daemon sends the message, with its parts, to the daemon of that machine over the link. That daemon queues it as `link:THIS-MACHINE`. Its policy for this machine must allow `write`, and `files` for a block or an image. Only a caller outside every pane can send `host`.
+
+`send-agent-message` takes `parts` too. A message that fits in 8 KiB and holds no image gets its blocks in place. In any other message, the daemon writes each paste and image to the paste folder. The message attaches each file, and the body names it. A daemon from v0.10.0 or earlier answers `text is required` for a message in parts only.
+
+`reply-history` and `add-reply-history` keep what the person sent to each agent, in the daemon's memory only. Both take a live `human_nonce` that proves the person for every session. `add-reply-history` takes `target`, `parts` and `human_nonce`. A target keeps 100 messages, and the daemon keeps 64 targets. `reply-history` takes `target` and `human_nonce`, and answers `entries`, oldest first, each with `parts`, `at` and `dropped`.
 
 ### agent-transcript
 
@@ -371,6 +471,25 @@ The pane must be joined to a Claude Code transcript under `~/.claude/projects`. 
 - For an SSH or web client, `pid` is the local server process, not the remote SSH process or the browser.
 
 The `client-session-changed` event follows the same connections. It carries `client_id`, `pid`, `session` and `attached`. `attached` is `true` when a client enters a session and `false` when it leaves, a disconnect while attached included. A session rename sends one event with the new name and `attached: true` for each client in the session.
+
+### Detaching clients
+
+`detach-client` detaches clients, as tmux `detach-client` does. The sessions continue to run.
+
+- `client` names one client from `list-clients`.
+- `session` names a session. Every client of it detaches.
+- Give one of the two, or neither. With neither, the verb acts on the client used last in the session of the caller's pane, else in the only session with a client.
+- `all_other` keeps the named client, or the client used last, and detaches every other client of its session.
+
+```json
+{"verb": "detach-client", "params": {"session": "work", "all_other": true}}
+```
+
+```json
+{"result": {"type": "clients_detached", "detached": ["client-1790941960197517900"]}}
+```
+
+Each detached client exits with status 0. An attach with `detach_others` set (`tuios attach -d`), or any attach while `[daemon] single_client` is on, detaches the other clients of the session in the same way. An unknown `client` fails with `invalid_params`. A pane needs the `admin` grant. Over a link the verb needs `write`.
 
 ## Capturing windows
 
@@ -426,11 +545,11 @@ Filter with `session`, `window` and `types`. Leave `types` out to receive everyt
 
 The acknowledgement carries `seq`, the last event number when the stream went live, and `boot_id`, a random id for this daemon start. Every event carries both. To resume after a disconnect, subscribe with `after_seq` and the `boot_id` it came with: the daemon replays the events it still holds after that seq, then carries on live. When it cannot replay everything you missed, a `gap` event comes first and names the reason (`evicted`, `boot_changed`, `not_retained` or `overflow`). Output events are never replayed. After a gap, read the current state again with `list-windows` or `list-agents`.
 
-The event types are `window-created`, `window-closed`, `window-exit`, `window-retitled`, `window-focused`, `window-moved`, `window-minimized`, `window-restored`, `workspace-switched`, `workspace-renamed`, `agent-state`, `agent-message`, `agent-activity`, `attention`, `output`, `bell`, `notification`, `mode-changed`, `prompt`, `command-started`, `command-finished`, `session-created`, `session-closed`, `client-session-changed`, `host-changed`, `transcript`, `transfer`, `transfer-progress`, `layout-changed` and `gap`. With `hosts`, the stream also carries the agent-state and session events of every linked host.
+The event types are `window-created`, `window-closed`, `window-exit`, `window-retitled`, `window-focused`, `window-moved`, `window-minimized`, `window-restored`, `workspace-switched`, `workspace-renamed`, `agent-state`, `agent-message`, `agent-activity`, `attention`, `output`, `bell`, `notification`, `mode-changed`, `prompt`, `command-started`, `command-finished`, `session-created`, `session-closed`, `client-session-changed`, `host-changed`, `transcript`, `transfer`, `transfer-progress`, `layout-changed`, `tml-surface` and `gap`. With `hosts`, the stream also carries the agent-state and session events of every linked host.
 
-`transcript` and `transfer-progress` are opt-in: they arrive only when `types` names them. *(Added in v0.9.3)* A `transcript` event says the conversation of a pane grew, with the `cursor` of `agent-transcript`. A `transfer` event has `action` `created`, `state` or `ended`, and the copy's row. `transfer-progress` carries the row while bytes move, at most four times a second.
+`transcript`, `transfer-progress`, `layout-changed` and `tml-surface` are opt-in: they arrive only when `types` names them. *(Added in v0.10.0)* A `layout-changed` event names the `session` and the `workspace` whose panes opened, closed, moved, were minimized, zoomed or resized, or whose session changed size. It is not kept for replay. Call `list-windows` to read the new rectangles. *(Added in v0.9.3)* A `transcript` event says the conversation of a pane grew, with the `cursor` of `agent-transcript`. A `transfer` event has `action` `created`, `state` or `ended`, and the copy's row. `transfer-progress` carries the row while bytes move, at most four times a second.
 
-`layout-changed` is opt-in too. *(Added in v0.10.0)* It names a `session` and `workspace` whose panes opened, closed, moved, were minimized, zoomed or resized, or whose session changed size. It is not kept for replay. Call `list-windows` after it to read the new rectangles.
+ *(Unreleased)* A `tml-surface` event is for a client that draws TML surfaces from verbs and has no attach. Each time a surface of the session opens, changes or closes, `tml_surface` carries its `surface`, `title`, `version`, `doc_version`, `closed`, and `ops`: the JSON Patch on the state that made `version` from `version` - 1, when a patch did and it is at most 64 KiB. A client that holds `version` - 1 applies `ops`. Any other client, or one that sees `doc_version` change, reads the surface with `tml-get`. It is not kept for replay.
 
 A `workspace-renamed` event fires when a workspace's name is set, changed or cleared. It carries `session`, `workspace` and `title`, the new name. `title` is absent when the name was cleared.
 
@@ -499,8 +618,15 @@ Codes are stable, so it is safe to branch on them.
 | `no_remote` | `ship-push` or `ship-pr` found no remote to push to. |
 | `gh_unavailable` | The `gh` CLI is not installed or not logged in. |
 | `agents_disabled` | The verb is an agent feature, and `[agents] enabled = false` turned those off. |
-| `busy` | The daemon has no room for the request now. Nothing was done. Try again after a short wait. |
-| `too_many_connections` | The daemon already serves as many connections as it allows, and closed this one. Close some clients or commands, then try again. |
+| `busy` | The daemon has no room for the request now. Other large requests hold its memory, or the pane has not read the last large input. Nothing was done. Try again after a short wait. See [Limits](#limits). |
+| `too_many_connections` | The daemon already serves as many connections as it allows, and closed this one. Nothing was done. Close some clients or commands, then try again. See [Limits](#limits). |
+| `lease_expired` | An E frame on a `stream-pane` connection: no L frame came within the lease time, so the lease on the pane's size was released. Send an L frame before the lease runs out to hold the size. |
+| `plugin_needs_approval` | In a plugin's error (`tuios plugins list`, `tuios plugins info`): the plugin waits for the person's approval on this machine. |
+| `plugin_admin_not_approved` | In a plugin's error: the approval on this machine does not cover the plugin's `admin` grant, or the files its commands name changed. |
+| `plugin_id_shadowed` | In a plugin's error: another plugin with the same id was found first, so this copy does not run. |
+| `attachment_too_large` | The file is over `[tasks] attachment_max_mib`, or the session's card files would go over `attachment_session_mib`. Nothing was attached. |
+| `attachment_limit` | The card holds `[tasks] attachments_per_card` attachments. Nothing was attached. Detach one first. |
+| `no_attachment` | The card has no attachment by that name. Nothing changed. |
 | `internal` | An unexpected failure inside the daemon. |
 
 ## Examples

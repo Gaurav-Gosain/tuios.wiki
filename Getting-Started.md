@@ -5,13 +5,13 @@ This page takes you from nothing to a working session in about five minutes.
 > [!NOTE]
 > **Want to try it first?**
 >
-> [Learn tuios](https://tuios.dev/learn) runs the real app in your browser, with a pretend shell. Press the keys yourself, five minutes, nothing to install.
+>   [Learn tuios](https://tuios.dev/learn) runs the real app in your browser, with a pretend shell. Press the keys yourself, five minutes, nothing to install.
 
 You need a terminal with true color support. A [Nerd Font](https://www.nerdfonts.com) makes the icons render; without one, start TUIOS with `--ascii-only`.
 
 ## Install
 
-### Homebrew
+**Homebrew**
 
 macOS and Linux:
 
@@ -19,7 +19,7 @@ macOS and Linux:
 brew install tuios
 ```
 
-On Linux, the `tuios-ghostty` cask installs `tuios` built with the [libghostty-vt](Architecture#terminal-emulation-internalvt) emulator. It installs a `tuios` binary, as the `tuios` formula does. Uninstall the formula before you install the cask:
+On Linux, the `tuios-ghostty` cask installs `tuios` built with the [libghostty-vt](Architecture#terminal-emulation-vt) emulator. It installs a `tuios` binary, as the `tuios` formula does. Uninstall the formula before you install the cask:
 
 ```bash
 brew uninstall tuios
@@ -34,13 +34,13 @@ The `tuios` cask in `gaurav-gosain/tap` is deprecated. `brew install tuios` inst
 brew uninstall --cask tuios && brew install tuios
 ```
 
-### Arch (AUR)
+**Arch (AUR)**
 
 ```bash
 yay -S tuios-bin
 ```
 
-### Script
+**Script**
 
 Linux and macOS. Installs the `tuios` binary into `/usr/local/bin`, `~/.local/bin` or `~/bin`, whichever it can write to.
 
@@ -48,26 +48,28 @@ Linux and macOS. Installs the `tuios` binary into `/usr/local/bin`, `~/.local/bi
 curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh | bash
 ```
 
-### Nix
+**Nix**
 
 ```bash
-nix run github:Gaurav-Gosain/tuios/v0.10.1#tuios  # a release
+nix run github:Gaurav-Gosain/tuios/v0.12.0#tuios   # a release
 nix run github:Gaurav-Gosain/tuios#tuios          # the newest commit on main
 ```
 
 Put a release tag after the repo name to build that release. Without a tag, Nix builds the newest commit on `main`.
 
-The flake builds for `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`. On an Intel Mac, use a release binary.
+The flake builds for `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`. On an Intel Mac, use a release binary. The Nix package builds the larger binary that `go install` builds, about 0.8 MB over a release, at the same speed.
 
-### Go
+**Go**
 
-Needs Go 1.26.6 or newer, the version `go.mod` names.
+Needs Go 1.26.8 or newer, the version `go.mod` names.
 
 ```bash
 go install github.com/Gaurav-Gosain/tuios/cmd/tuios@latest
 ```
 
-### Docker
+A release is built with inlining off in the packages that no hot path calls into, which takes about 0.8 MB off the binary. `go install` cannot read that list, so it builds the larger binary. It runs at the same speed on every hot path.
+
+**Docker**
 
 ```bash
 docker run -it --rm ghcr.io/gaurav-gosain/tuios:latest
@@ -75,7 +77,7 @@ docker run -it --rm ghcr.io/gaurav-gosain/tuios:latest
 
 Pre-built binaries for Linux, macOS, Windows and FreeBSD are on the [releases page](https://github.com/Gaurav-Gosain/tuios/releases).
 
-These binaries use the pure Go terminal emulator. Archives named `tuios-ghostty_*` use the [libghostty-vt](Architecture#terminal-emulation-internalvt) emulator backend. From v0.8.1, they are available for Linux, Windows and macOS on Apple silicon and Intel. The v0.8.0 release had no macOS ghostty archive.
+These binaries use the pure Go terminal emulator. Archives named `tuios-ghostty_*` use the [libghostty-vt](Architecture#terminal-emulation-vt) emulator backend. From v0.8.1, they are available for Linux, Windows and macOS on Apple silicon and Intel. The v0.8.0 release had no macOS ghostty archive.
 
 Check the install:
 
@@ -83,7 +85,7 @@ Check the install:
 tuios --version
 ```
 
-The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.10.0 [pure-Go backend]`.
+The first line names the version and the terminal emulator backend the binary was built with, for example `tuios version 0.12.0 [pure-Go backend]`.
 
 > [!NOTE]
 > **Keeping it up to date**
@@ -91,6 +93,11 @@ The first line names the version and the terminal emulator backend the binary wa
 > If you installed with the script or a release binary, `tuios update` installs the newest release over the binary (`tuios update --check` only reports). For Homebrew, AUR, Nix and Go installs, use that tool to update. `tuios update` detects them and prints the right command instead.
 
 The browser terminal is a separate binary, `tuios-web`. See [Web Terminal](Web-Terminal) to install it.
+
+> [!NOTE]
+> **macOS and Termux**
+>
+> Release builds of v0.12.0 and later need macOS 13 (Ventura) or later. On macOS 12 or earlier, stay on v0.11.1. A release also has an Android arm64 archive that runs tuios on Termux.
 
 ### Build from source
 
@@ -102,9 +109,33 @@ go build -o tuios ./cmd/tuios
 
 `./scripts/install.sh` builds and installs into `~/.local/bin`. It builds the pure Go emulator by default, which needs nothing beyond Go. Run `./scripts/install.sh ghostty` for the libghostty-vt emulator backend, which needs `zig`.
 
+## Learn with the tutor
+
+*(Added in v0.12.0)*
+
+To learn by doing, run the tutor. It needs no setup.
+
+```bash
+tuios tutor            # open the menu: start a track, or continue one
+tuios tutor basics     # open one track at once
+tuios tutor --list     # list the tracks
+tuios tutor --reset    # clear your progress
+```
+
+The tutor runs a real tuios with a practice shell in this terminal. The shell, the files and the agents in it are pretend. `tuios learn` is the same command.
+
+Nothing on your computer changes:
+
+- The tutor starts no program and does not connect to a running tuios.
+- It reads none of your config. It uses the shipped keys and theme.
+- While it runs, the home, the XDG folders and `TMPDIR` point at a temporary folder. The tutor removes that folder when it ends.
+- It keeps your progress in `$XDG_STATE_HOME/tuios/tutor.json`. It writes no other file.
+
+In a lesson, a card under the screen shows the step, its keys and a note. <kbd>F2</kbd> opens the menu, <kbd>F3</kbd> presses the rest of the keys for you, and <kbd>F4</kbd> skips the step. Inside a tuios pane, the outer tuios takes <kbd>Ctrl</kbd>+<kbd>B</kbd>. Press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Enter</kbd> to give every key to the tutor, and <kbd>F12</kbd> to get the keys back. See [Nest mode](Keybindings#nest-mode).
+
 ## Your first session
 
-### 1. Start TUIOS
+### Start TUIOS
 
 ```bash
 tuios
@@ -112,22 +143,15 @@ tuios
 
 The first run creates a session called `session-0` and shows a welcome screen with four keys on it:
 
-```text
-  TUIOS
-  Terminal UI Operating System
-
-  n  new window    N  new session    ?  help    ,  settings
-```
-
 You are in **window management mode**. Keys here arrange windows. Nothing is sent to a shell yet.
 
 The dock runs along the top edge, and the session rail down the right edge lists your sessions, panes and files, and later your agents. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>b</kbd> hides the rail.
 
-### 2. Open a window
+### Open a window
 
 Press <kbd>n</kbd>. A window opens with your shell in it.
 
-### 3. Type in it
+### Type in it
 
 Press <kbd>i</kbd> (or <kbd>Enter</kbd>) to enter **terminal mode**. Your keys now go to the shell. Run a command:
 
@@ -135,27 +159,27 @@ Press <kbd>i</kbd> (or <kbd>Enter</kbd>) to enter **terminal mode**. Your keys n
 ls
 ```
 
-### 4. Go back to window management
+### Go back to window management
 
 Press <kbd>Alt</kbd>+<kbd>Esc</kbd> (<kbd>Opt</kbd>+<kbd>Esc</kbd> on macOS), or <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>Esc</kbd>.
 
 A bare <kbd>Esc</kbd> stays in terminal mode and goes to the program, so vim and other full-screen programs keep working.
 
-### 5. Open two more windows
+### Open two more windows
 
 Press <kbd>n</kbd> twice. Tiling is on by default, so each new window takes half of the focused one and all three stay visible.
 
 Move between them with <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd>, the number keys <kbd>1</kbd> to <kbd>9</kbd>, or <kbd>Alt</kbd>+arrow keys to move to the neighbour in that direction. You can also click a window to focus it, and double-click it to start typing in it.
 
-### 6. Try another workspace
+### Try another workspace
 
 Press <kbd>Alt</kbd>+<kbd>2</kbd> (<kbd>Opt</kbd>+<kbd>2</kbd> on macOS) to switch to workspace 2. It is empty. Open a window there, then press <kbd>Alt</kbd>+<kbd>1</kbd> to go back.
 
-### 7. Detach, and come back
+### Detach, and come back
 
 Press <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>d</kbd>. TUIOS exits, but the session and its shells keep running in the background daemon. Run `tuios` again and everything is where you left it.
 
-> [!TIP]
+> [!NOTE]
 > **When you forget a key**
 >
 > Press <kbd>Ctrl</kbd>+<kbd>P</kbd> in either mode to open the command palette and search every command by name. Press <kbd>Ctrl</kbd>+<kbd>B</kbd> and wait half a second: a panel lists every key the prefix accepts next. <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>?</kbd> opens the full help.
@@ -225,7 +249,7 @@ The prefix versions work in both modes: <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>c
 |-----|--------|
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Command palette |
 | <kbd>Alt</kbd>+<kbd>Space</kbd> or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>a</kbd> | App launcher: start any program on your `$PATH` in a new window |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>S</kbd> | Session switcher |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>S</kbd> | Go to a session |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>,</kbd> | Settings page (<kbd>,</kbd> in window mode) |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>?</kbd> | Help (<kbd>?</kbd> in window mode) |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>d</kbd> | Detach, leaving the session running |
@@ -294,17 +318,32 @@ Some terminals also leave a thin gap when the window size is not a whole number 
 
 The spotlight is on. Press <kbd>Esc</kbd> in window mode, or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>B</kbd> in any mode. You can also click the Spotlight chip in the dock. See [Spotlight](Themes-and-Appearance#spotlight).
 
-### No sound from agent alerts
-
-Alerts are silent until you set `notifications.agent.sound = true`. With `sound_mode = "bell"`, your terminal's bell setting decides if you hear it. See [Hear an alert](Agents#hear-an-alert).
-
 ### My config seems ignored
 
-TUIOS ignores only the keys that it cannot read and loads the rest of the file. Open the log viewer with `Ctrl+B` `D` `l`, or run `tuios keybinds doctor`, to see each ignored key. See [My config seems ignored](https://tuios.dev/docs/getting-started#my-config-seems-ignored) on tuios.dev.
+TUIOS ignores only the keys that it cannot read. It loads the rest of the file.
+
+1. Look for the `config problems` notification when TUIOS starts.
+2. Open the log viewer with <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>D</kbd> <kbd>l</kbd>. Each line names a problem and its file.
+3. Run `tuios keybinds doctor`. It shows the leader that TUIOS uses and lists each key that TUIOS cannot read.
+4. Correct each key, then save. The change applies at once.
+
+If TUIOS cannot read the leader, the leader is <kbd>Ctrl</kbd>+<kbd>B</kbd>. If the file is not valid TOML, TUIOS uses the defaults for all of it. A key with `opt+` works on Linux too. See [When a key is wrong](Configuration#when-a-key-is-wrong).
 
 ### The paste did not arrive
 
-TUIOS tells you why the daemon refused a paste: `The daemon was busy. Try again.`, `The paste is too large.` or `This pane does not allow pastes.` See [The paste did not arrive](https://tuios.dev/docs/getting-started#the-paste-did-not-arrive) on tuios.dev.
+When the daemon refuses a paste, TUIOS shows one of these messages:
+
+| Message | What to do |
+|---------|------------|
+| `The daemon was busy. Try again.` | Other large requests used the memory of the daemon, or the pane has not read the last large paste. TUIOS already tried again one time. Wait a short time, then paste again. |
+| `The paste is too large.` | One paste can be up to about 16 MiB. Paste less text, or send a file another way. |
+| `This pane does not allow pastes.` | Your client may not type into this pane. The grants of a pane or the policy of a linked machine decide this. |
+
+Keys that you type after the paste wait until the paste arrives or the daemon refuses it. TUIOS does not drop them. See [Limits](Control-Protocol#limits).
+
+### No sound from agent alerts
+
+Alerts are silent until you set `notifications.agent.sound = true`. With `sound_mode = "bell"`, your terminal's bell setting decides if you hear it. See [Hear an alert](Agents#hear-an-alert).
 
 ## Next steps
 

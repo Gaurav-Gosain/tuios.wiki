@@ -37,20 +37,6 @@ Files are saved under `screenshot.directory`, which defaults to `~/Pictures/tuio
 
 The action names `screenshot_window` and `screenshot_screen` have no default key. Bind them in `[keybindings]` if you want one-key captures.
 
-### Images in a capture
-
-*(Added in v0.10.1)*
-
-A capture in the TUI draws the images that the client shows. Before, the image cells were blank.
-
-- A kitty image, a kitty image in Unicode placeholder cells, and a sixel image are drawn at their cells.
-- The image previews of the reply editor and the launcher icons are drawn too.
-- `png`, `svg` and `html` draw images. `ansi` and `txt` do not.
-- One capture decodes at most about 25 megapixels of images. An image past that limit is not drawn.
-- A client keeps at most 8 MiB of kitty images for captures. When it needs more, it drops the images that are not on the screen first, then the oldest.
-
-`tuios screenshot` draws no images, because the daemon does not keep the pictures. Take the capture in the TUI to include them.
-
 ## From the command line
 
 `tuios screenshot` asks the daemon to render a pane, so nobody needs to be attached.
@@ -103,6 +89,20 @@ A tape can take a screenshot too, with the `Screenshot` command. It renders the 
 >
 > With no theme set, TUIOS does not know your terminal's palette, so the 16 basic colours fall back to the xterm defaults and the result says so. Set `appearance.theme`, or pass `--theme`, to render in a known palette.
 
+## Emoji
+
+*(Unreleased)*
+
+A PNG draws emoji in colour, from the colour emoji font of the system: Apple Color Emoji on macOS, Noto Color Emoji on Linux. A sequence of several code points draws as the one glyph the font makes of it: a country flag, a keycap, a hand with a skin tone, and a ZWJ sequence such as a family.
+
+![A tuios screenshot of a pane that prints emoji: country flags, keycaps, hands with skin tones, ZWJ sequences such as a family and a rainbow flag, and single emoji. Each is drawn in colour as one glyph.](https://tuios.dev/shots/emoji-shot.webp)
+
+- tuios asks fontconfig for an emoji face after the text fonts. It opens the font in place and reads only the glyphs it draws, so a 190 MB emoji font costs a few hundred KB.
+- A sequence the font has no single glyph for draws as the first glyph that is left.
+- Not drawn yet: COLR layered glyphs, and sbix pictures stored as JPEG or TIFF.
+
+The SVG and HTML formats keep emoji as text, so the viewer's own font draws them.
+
 ## The frame
 
 Every part of the frame is a `[screenshot]` option. `--frame`, `--format`, `--cursor` and `--copy`/`--no-copy` override the matching option for one capture.
@@ -123,7 +123,9 @@ copy = true
 preview = true
 ```
 
-To draw text in a particular font, set `font_family`, or `font_file` to a font file. `font_file` is used for PNG and embedded in SVG and HTML. A glyph that the font does not have comes from a fallback font. *(Added in v0.10.1)* A glyph that no font has draws as a dotted outline box. The full table is in [Configuration](Configuration#the-screenshot-table).
+To draw text in a particular font, set `font_family`, or `font_file` to a font file. `font_file` is used for PNG and embedded in SVG and HTML. The full table is in [Configuration](Configuration#the-screenshot-table).
+
+A PNG takes a glyph that the font does not have from another installed font, as your terminal does. tuios asks fontconfig for that font with `fc-match`. Without fontconfig, as on most Macs and on Windows, the glyph draws as a dotted box.
 
 ## Related
 

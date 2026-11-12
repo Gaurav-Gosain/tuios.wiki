@@ -36,6 +36,8 @@
 - [Ship](Ship)
 - [Push Notifications](Push-Notifications)
 - [Turn Off Agent Features](Turn-Off-Agent-Features)
+- [Task Boards](https://tuios.dev/docs/task-boards)
+- [Rex](https://tuios.dev/docs/rex)
 
 **Scripting**
 
@@ -55,6 +57,10 @@
 **Reference**
 
 - [CLI Reference](CLI-Reference)
+- [Upgrading to v0.12.1](Upgrading-to-v0.12.1)
+- [Upgrading to v0.12.0](Upgrading-to-v0.12.0)
+- [Upgrading to v0.11.1](Upgrading-to-v0.11.1)
+- [Upgrading to v0.11.0](Upgrading-to-v0.11.0)
 - [Upgrading to v0.10.1](Upgrading-to-v0.10.1)
 - [Upgrading to v0.10.0](Upgrading-to-v0.10.0)
 - [Upgrading to v0.9.3](Upgrading-to-v0.9.3)

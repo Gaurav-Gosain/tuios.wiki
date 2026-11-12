@@ -2,29 +2,29 @@ TUIOS is a terminal multiplexer and window manager with workspaces, tiling, pers
 
 TUIOS (Terminal UI Operating System) runs many shells inside one terminal. Each shell gets its own window. You arrange windows with tiling or by hand, group them into nine workspaces, and detach and come back later without losing anything.
 
-![tuios with four tiled panes, and the sidebar listing the session, its files and the agents in it](https://tuios.dev/shots/overview.webp)
+![tuios with four tiled panes: the git log, a diff summary and two agents. The sidebar lists the session, its files and the agents with their states.](https://tuios.dev/shots/docs-overview.webp)
 
 ## Install
 
-### Homebrew
+**Homebrew**
 
 ```bash
 brew install tuios
 ```
 
-### Arch (AUR)
+**Arch (AUR)**
 
 ```bash
 yay -S tuios-bin
 ```
 
-### Script
+**Script**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh | bash
 ```
 
-### Go
+**Go**
 
 ```bash
 go install github.com/Gaurav-Gosain/tuios/cmd/tuios@latest
@@ -56,8 +56,8 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 **Sessions**
 
 - A daemon owns the shells, so detaching costs nothing and several terminals can attach to one session at once.
-- Window layout and working directories come back after a daemon restart or a reboot. Running programs and scrollback do not. See [Sessions](Sessions-and-Daemon-Mode).
-- Sessions and single panes can live on other machines, reached over ssh.
+- Window layout, working directories and each pane's history come back after a daemon restart or a reboot. A live upgrade to a new build (`tuios daemon upgrade`) keeps the running programs too. See [Sessions](Sessions-and-Daemon-Mode) and [Restarting the Daemon](https://tuios.dev/docs/daemon-restart).
+- Sessions and single panes can live on other machines, reached over ssh. `tuios hosts setup` links a machine in one command, and `tuios cp` copies files between them. See [Remote Hosts](Remote-Hosts).
 
 **Scripting**
 
@@ -70,14 +70,16 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 - Panes that run coding agents report whether the agent is working, idle or waiting for you. See [Agents](Agents).
 - One [Inbox](Inbox-and-Review) lists every approval, question and finished turn waiting for you, in every session, and answers them from where you are.
 - Review what an agent changed, leave notes on its lines, and send them back. Fan one prompt out to several agents in git worktrees and keep the best result.
+- [Task boards](https://tuios.dev/docs/task-boards) hand out work as cards, and dispatch can give the next card to a free agent or start an agent for each card.
+- An agent can hand a task to a child agent with `tuios delegate` and get the answer back by mail. See [Agent Messaging](Agent-Messaging).
 
 **Terminal**
 
 - Vim-style copy mode over 10,000 lines of scrollback per window, plus mouse wheel scrolling and selection.
 - [Multi copy mode](Layout-Modes#multi-copy-mode) searches every pane of the multifocus set at once and copies the selection of each pane.
 - [Hints](Hints) put a label on each URL, path and hash in a pane. Type the label to copy the text.
-- Kitty graphics (including `mpv --vo=kitty` video), sixel passthrough, the kitty keyboard protocol and synchronized output.
-- 342 built-in themes with a live picker, and an in-app settings page.
+- Kitty graphics (including `mpv --vo=kitty` video), sixel images cropped to their window, the kitty keyboard protocol and synchronized output.
+- 345 built-in themes with a live picker, an in-app settings page, and an [Option Explorer](https://tuios.dev/docs/config-options) for every option.
 
 **Remote access**
 
@@ -86,6 +88,7 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 
 ## Where to go next
 
+- **[What's new in v0.12.2](https://tuios.dev/docs/whats-new)**: Live upgrade, task boards, child agents, machine setup in one command, and the rest of the release
 - **[Getting Started](Getting-Started)**: Install, first session, and the keys you need on day one
 - **[Keybindings](Keybindings)**: Every default key, and how to change them
 - **[Configuration](Configuration)**: The config file, themes and the settings page
@@ -97,4 +100,5 @@ Press <kbd>n</kbd> to open a window, <kbd>i</kbd> to type in it, and <kbd>Alt</k
 
 - Source, issues and discussions: [Gaurav-Gosain/tuios](https://github.com/Gaurav-Gosain/tuios) on GitHub.
 - License: MIT.
-- [tuios-courier](https://github.com/Gsirawan/tuios-courier) by [Gsirawan](https://github.com/Gsirawan): agent mail between machines through a relay over HTTPS, for networks that block ssh. It is a separate community project. See [Agent Messaging](Agent-Messaging#without-ssh).
+- Official sources: tuios lives only at [tuios.dev](https://tuios.dev) and [github.com/Gaurav-Gosain/tuios](https://github.com/Gaurav-Gosain/tuios). tuios has no X or Twitter account. An account that offers a tuios token or presale is not this project.
+- [tuios-courier](https://github.com/Gsirawan/tuios-courier) by [Gsirawan](https://github.com/Gsirawan): agent mail between machines through a relay over HTTPS, for networks that block ssh. It is a separate community project. See [Agent messaging](Agent-Messaging#without-ssh).

@@ -40,7 +40,7 @@ ln -sf "$(command -v tuios)" ~/.local/lib/tuios-tmux/tmux
 ~/.local/lib/tuios-tmux/tmux -S "$XDG_RUNTIME_DIR/tuios/tmux/socket" list-sessions
 ```
 
-Without `XDG_RUNTIME_DIR`, the socket is `/run/user/<uid>/tuios/tmux/socket` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tmux/socket` otherwise *(Added in v0.9.3)*. Do not put the link on your `PATH`: a call without `-S` and without `TMUX` goes to the real tmux. A call with `-S` that names the shim's socket always goes to the shim.
+Without `XDG_RUNTIME_DIR`, the socket is `/run/user/<uid>/tuios/tmux/socket` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tmux/socket` otherwise. Do not put the link on your `PATH`: a call without `-S` and without `TMUX` goes to the real tmux. A call with `-S` that names the shim's socket always goes to the shim.
 
 For Collie, set `COLLIE_MUX=tmux`, `COLLIE_TMUX_BIN` to the link and `COLLIE_MUX_ENDPOINT_TMUX` to the socket path. Its panes show as shells, because tmux has no agent state.
 
@@ -68,8 +68,9 @@ A target names a pane by `%N`, by the TUIOS window id after a `%` (or a prefix o
 |---------|--------------------|
 | `split-window` | Opens a pane on the target pane's workspace. `-d`, `-c`, `-e` and `-P -F` work. The TUIOS layout decides where the pane goes, so `-h`, `-v`, `-b`, `-f`, `-l` and `-p` change nothing |
 | `new-window` | Opens a pane on the lowest empty workspace, or the empty one `-t` names. `-n` names the workspace |
-| `send-keys` | Types into a pane. Key names (`Enter`, `C-c`, `M-x`, `Up`, `F1`, `BSpace`) become the bytes a terminal sends. `-l` types text, `-H` takes hex bytes, `-N` repeats |
+| `send-keys` | Types into a pane. Key names (`Enter`, `C-c`, `M-x`, `S-Tab`, `C-Up`, `Up`, `F1`, `BSpace`) go to the daemon's `send-keys`, which encodes them for the pane's modes as tmux does: `Up` is `ESC O A` once the program turned on application cursor keys. Anything else is typed as text. `-l` types text, `-H` takes hex bytes, `-N` repeats |
 | `capture-pane -p` | Prints a pane. `-S` and `-E` take tmux line numbers, `-e` keeps the colours |
+| `clear-history` *(Added in v0.11.0)* | Clears the scrollback of a pane and keeps its screen. `-H` is accepted. A pane that shows a full-screen program is refused |
 | `display-message -p` | Prints a format for the target pane. Without `-p` it does nothing |
 | `list-panes`, `list-windows`, `list-sessions`, `list-clients` | List panes (`-s` of the session, `-a` of every session), workspaces that hold panes, sessions, and clients |
 | `has-session` | Succeeds for a session the shim serves |
@@ -79,8 +80,9 @@ A target names a pane by `%N`, by the TUIOS window id after a `%` (or a prefix o
 | `last-pane` | Focuses the pane that was active before, from the workspace's focus history |
 | `select-window`, `next-window`, `previous-window`, `rename-window` | Show a workspace, or the next or previous one that holds panes, and name a workspace |
 | `break-pane` | Moves a pane to the lowest empty workspace, or the empty one `-t` names |
-| `join-pane`, `move-pane` | Move the `-s` pane to the workspace of the `-t` pane. When the `-t` pane is in another session, the pane moves to that session, and its program keeps running *(Added in v0.10.0)* |
+| `join-pane`, `move-pane` | Move the `-s` pane to the workspace of the `-t` pane |
 | `rename-session` | Renames a session |
+| `detach-client` | Detaches TUIOS clients. The session continues to run. See [detach-client](#detach-client) |
 | `respawn-pane -k` | Replaces the process of a pane the shim opened. See [The pane holder](#the-pane-holder) |
 | `display-popup` | Opens a TUIOS popup and returns when its command exits |
 | `run-shell`, `if-shell` | Run a shell command as you |
@@ -98,7 +100,24 @@ A target names a pane by `%N`, by the TUIOS window id after a `%` (or a prefix o
 
 ### detach-client
 
-`detach-client` detaches TUIOS clients, as in tmux 3.7c. `-s`, `-t tuios-SESSION` and `-a` work. In the shim, `-a` acts on one session only. From a pane, it needs the `admin` grant. See [detach-client](https://tuios.dev/docs/tmux-shim#detach-client) on tuios.dev.
+`detach-client` detaches TUIOS clients, as in tmux 3.7c. The session continues to run, and each detached client exits with a message. `list-clients` names one client for each session, `tuios-SESSION`.
+
+- `-s SESSION` detaches every client of that session. `-s` wins: the shim ignores `-a` and `-t` with it, as tmux 3.7c does.
+- `-t tuios-SESSION` detaches every client of that session.
+- With neither, the client used last in the caller's session detaches.
+- `-a` keeps the client used last in the session and detaches the others. In tmux, `-a` acts on every client of the server. In the shim, `-a` acts on one session only: the session of `-t`, else the caller's session.
+- `-P` and `-E` fail with `unknown flag`.
+
+A session out of the shim's reach is not found. From a pane, the command needs the `admin` grant.
+
+> [!WARNING]
+> **A tool can detach you**
+>
+> Under `[agents.permissions]` mode `open`, the default, every pane holds `admin`. A tool in a pane can then detach your client through the shim, as a tool under tmux can. To prevent this, give the pane fewer grants or use mode `strict`.
+
+In control mode, `detach-client` with no flags ends the control client, as in tmux. With flags, it detaches TUIOS clients as above. A read-only control client cannot detach TUIOS clients.
+
+`attach-session -d` in control mode attaches the control client and detaches no TUIOS client. A control client is not a TUIOS client. To detach the other clients when you attach, use `tuios attach -d`.
 
 ### Command names and command lines
 
@@ -165,16 +184,22 @@ tuios tmux wait-for -S build-done     # in another
 
 ### Paste buffers
 
-The daemon keeps the paste buffers, as the tmux server does. They are the same buffers that a yank in copy mode adds and that `tuios list-buffers` shows. So `tmux paste-buffer` pastes your last yank. Without `-b`, `paste-buffer` and `delete-buffer` use the newest buffer that `tmux` named. A new buffer without `-b` is named `buffer0`, `buffer1` and so on. With a daemon from before the paste buffers, a buffer is a file in `tmux/buffers/` beside the daemon socket.
+The daemon keeps the [paste buffers](https://tuios.dev/docs/paste-buffers), as the tmux server does. They are the same buffers that a yank in copy mode adds and that `tuios list-buffers` shows. So `tmux paste-buffer` pastes your last yank. A buffer stays between two calls, as in tmux: `tmux load-buffer notes.txt` and then `tmux paste-buffer`.
+
+Without `-b`, `paste-buffer` and `delete-buffer` use the newest buffer that `tmux` named. A new buffer without `-b` is named `buffer0`, `buffer1` and so on. The daemon holds the caller to its pane grants: reading the buffers needs `read`, and changing them needs `write`.
+
+A daemon from before the paste buffers has no buffers of its own. With such a daemon, a buffer is a file in `tmux/buffers/` beside the daemon socket, and only you can read it.
 
 `paste-buffer` types the buffer into the target pane:
 
-- Each line feed becomes a carriage return. `-s` sets another separator, and `-r` keeps the line feeds.
-- Control characters other than tab, line feed and carriage return are removed.
+- Each line feed becomes a carriage return, as in tmux. `-s` sets another separator, and `-r` keeps the line feeds.
+- Control characters other than tab, line feed and carriage return are removed, as from every TUIOS paste. So a buffer cannot end a bracketed paste early.
 - With `-p`, the text is wrapped in bracketed paste when the program in the pane turned it on.
 - `-d` deletes the buffer after the paste.
 
-The paste goes through `send-text`, so the daemon holds it to the caller's pane grants. `save-buffer` writes the file as you. It refuses a path in the shim's own directory. See [Paste buffers](https://tuios.dev/docs/tmux-shim#paste-buffers) on tuios.dev.
+The paste goes through `send-text`, so the daemon holds it to the caller's pane grants. A pane without `write` cannot paste into another pane. When the daemon refuses the paste, nothing is typed and the buffer stays.
+
+`save-buffer` writes the file as you, from the process that called it, so it reaches only files that you could write yourself. A relative path starts from the caller's directory. Only you can read a new file. `save-buffer` refuses a path in the shim's own directory (`tmux/` beside the daemon socket), so a buffer cannot overwrite the shim's state.
 
 ### Environment
 

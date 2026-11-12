@@ -26,16 +26,39 @@ A URL that wraps onto the next row is one link. A URL whose start or end is off 
 
 *(Added in v0.10.0)*
 
-A program in a pane can print an OSC 8 link to another TUIOS window:
+A program in a pane can print a link to another TUIOS window. The address is `tuios://window/<id>`, as an OSC 8 link. `<id>` is the short id of the window from the rail or from `tuios list-windows`. TUIOS refuses an id of fewer than 8 characters.
+
+- <kbd>Ctrl</kbd>+click on `tuios://window/<id>` focuses that window. When the window is in another session of the same daemon, TUIOS switches to that session first. The hover label says so.
+- <kbd>Ctrl</kbd>+click on `tuios://window/<id>/close` opens a confirmation that names the pane. Only a click on its close row closes the pane. A click anywhere else keeps the pane.
 
 ```bash
-printf '\e]8;;tuios://window/%s\e\\go to build\e]8;;\e\\\n' 7e02c1a4
+printf '\e]8;;tuios://window/%s\e\\go to the build\e]8;;\e\\\n' 7e02c4a1
 ```
 
-- `tuios://window/<id>` goes to that window on <kbd>Ctrl</kbd>+click. `<id>` is the short id of the window from the rail or `list-windows`, at least 8 characters.
-- `tuios://window/<id>/close` asks first. The confirmation names the pane, and only a click on its close row closes it.
-- The hover label says what the click does.
-- TUIOS keeps these links out of what it sends to your terminal, so your terminal never opens them.
+TUIOS does not send a `tuios://` link to your terminal, so your terminal never opens one.
+
+## Link rules
+
+*(Unreleased)*
+
+A link rule turns text that is not a URL into a link, such as a ticket ID that opens its page in an issue tracker. It works like [WezTerm's implicit hyperlinks](https://wezterm.org/hyperlinks.html#implicit-hyperlinks).
+
+```toml
+[[links.rules]]
+regex = '\b([A-Z][A-Z0-9_]+-[1-9][0-9]*)\b'
+url = "https://jira.example.com/browse/$1"
+```
+
+- `regex` is a regular expression in Go syntax.
+- `url` is the address a match opens. `$0` is the whole match, and `$1`, `$2` and so on are its groups. A named group is `${name}`. A group followed by a letter, a digit or `_` needs braces: write `${1}_x`. TUIOS warns about a `url` that names a group the regex does not have.
+- A match is a link like a bare URL: the hover underline and label, the click, `link_opener`, and hints mode.
+- Rules apply when `links` is `all`, as bare URLs do. A real URL wins when a rule matches text inside it, and an earlier rule wins over a later one.
+- A rule that does not compile, or that matches empty text, is skipped with a warning.
+
+> [!WARNING]
+> **Keep the host fixed**
+>
+> Keep the scheme and the host fixed in `url`, and put groups in the path or the query only, as in the example. A group before the path, such as `https://example.com$1`, lets the text on screen choose the host. The address a rule builds goes through the same check as every link: one that is not `http`, `https`, `mailto`, `ftp` or `ftps`, or that holds a byte a bare URL cannot hold, makes no link.
 
 ## Where a URL ends
 
@@ -51,7 +74,6 @@ So the markdown badge `[![x](https://a.example/b.svg)](https://a.example/c)` giv
 [appearance]
 links = "all"          # off, marked (OSC 8 only), all
 link_click = "both"    # both, ctrl, shift, off
-link_hover = "safe"    # safe, always
 link_opener = ""       # for example "firefox --new-tab" or "open -a Safari %s"
 ```
 
@@ -59,10 +81,9 @@ link_opener = ""       # for example "firefox --new-tab" or "open -a Safari %s"
 |-----|---------|--------------|
 | `links` | `"all"` | The links TUIOS finds. `marked` finds only OSC 8 links. `off` finds none |
 | `link_click` | `"both"` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click. `off` turns the click off |
-| `link_hover` | `"safe"` | The hover underline and label. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
 | `link_opener` | `""` | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end |
 
-All four work with `tuios set-config` and are on the settings page.
+All three work with `tuios set-config` and are on the settings page.
 
 If `link_opener` is empty, TUIOS uses `$BROWSER`, then the system opener:
 

@@ -83,52 +83,34 @@ tuios wait-for window-output -s build --pattern 'make: \*\*\*|Build complete'
 tuios ls
 ```
 
-```text
-╭──────┬─────────┬──────────┬─────────────┬─────────────╮
-│ NAME │ WINDOWS │ STATUS   │ CREATED     │ LAST ACTIVE │
-├──────┼─────────┼──────────┼─────────────┼─────────────┤
-│ work │ 3       │ detached │ 2 hours ago │ 5 mins ago  │
-│ dev  │ 2       │ attached │ 1 day ago   │ just now    │
-╰──────┴─────────┴──────────┴─────────────┴─────────────╯
-2 sessions
-```
-
 `tuios ls --json` prints the same list for scripts. When no daemon is running, `tuios ls` lists the sessions saved on disk instead, marked `saved`, and exits with status 3.
 
 A session with a label (`tuios set-session-name`) shows in the table as `name (label)`. The label is not the session's name: scripts and `-s` keep using the real name.
+
+### Session order
+
+*(Added in v0.12.0)*
+
+The daemon keeps the order of your sessions. Move a session up or down on the rail, by key or by drag, and it moves on every client and in `tuios ls`. `tuios set-session-order work notes` puts sessions in order from a script. The order survives a daemon restart.
 
 ### Spaces
 
 *(Added in v0.10.0)*
 
-A space is a named group of related sessions. A space is only a label on its sessions. It exists while at least one session is in it.
+A space is a named group of related sessions. It is only a label on its sessions. A space exists while at least one session is in it.
 
 ```bash
-tuios new api --space payments            # make a session in the space payments
-tuios set-session-space payments -s work  # file a session that exists
-tuios set-session-space -s work           # take it out of its space
+tuios new api --space payments --detach   # make a session in the space payments
+tuios set-session-space payments -s web   # file a session that exists
+tuios set-session-space -s web            # take it out of its space
 ```
 
-When a session is in a space, `tuios ls` shows one table for each space, in name order, under the name of the space. The sessions in no space come last, with no heading. `tuios ls --json` stays one list, with `space` on each row that has one.
-
-The saved listing (`tuios ls` with no daemon) and `tuios ls --all-hosts` group sessions by space too. *(Added in v0.10.1)* With `--all-hosts`, the spaces sit inside each host, because a space is a label on one machine. The rail's sessions section shows one heading for each space. *(Added in v0.10.1)*
+When a session is in a space, `tuios ls` shows one table for each space, in name order, under the name of the space. The sessions in no space come last, with no heading. `tuios ls --json` stays one flat list, with `space` on each row that has one.
 
 - A space name follows the session name rules and is at most 64 bytes.
-- A daemon restart keeps the space of each session.
 - A global session cannot be in a space.
 - `--space` does not work with `--host`.
-
-## Moving a window to another session
-
-*(Added in v0.10.0)*
-
-`tuios move-window --to-session NAME` moves a window to another session. Its program keeps running, its scrollback stays and it keeps its id. The window goes to the workspace that the session shows, or to the workspace you name. `--follow` focuses it there.
-
-```bash
-tuios move-window --to-session review -w build-log
-```
-
-A popup, a scratch pane and a pane on another machine cannot move. The tmux shim's `join-pane` and `move-pane`, and herdr's `pane.move`, also move a pane to another session.
+- A daemon restart keeps the space of each session.
 
 ## Attaching and detaching
 
@@ -164,13 +146,15 @@ TUIOS cannot find a client behind tmux or mosh in a pane. These redraw the scree
 
 ## Switching sessions
 
-<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>S</kbd> opens the session switcher.
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>S</kbd> opens [go-to](Finding-a-Pane#go-to-anything) on the sessions: the query starts as `# `.
+
+![Go-to opened on the sessions with # typed: demo, the current session with 2 panes, then web and store with 1 pane each. Its footer names the keys: enter goes, @ # ! filter, ctrl+r renames, ctrl+d deletes. The rail lists the same three sessions.](https://tuios.dev/shots/sessions-goto.webp)
 
 | Key | Action |
 |-----|--------|
-| Type | Filter sessions by name |
+| Type | Filter the sessions by name |
 | <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd> | Move the selection |
-| <kbd>Enter</kbd> | Switch to the selected session. If nothing matches, create a session with the name you typed. |
+| <kbd>Enter</kbd> | Switch to the selected session. With `# NAME` typed and no session called NAME, create that session |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Rename the selected session. This changes its real name, not only a display label. |
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Kill the selected session, after a <kbd>y</kbd>/<kbd>n</kbd> confirmation. You cannot kill the session you are on this way. |
 | <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear the filter |
@@ -178,9 +162,9 @@ TUIOS cannot find a client behind tmux or mosh in a pane. These redraw the scree
 
 <kbd>Ctrl</kbd>+<kbd>R</kbd>, the rail's rename, and [`tuios rename-session`](CLI-Reference#rename-session) all change the session's real name in the daemon. `tuios ls`, `attach` and every client show the new name at once, and the rename clears any label set with `set-session-name`. A pane that is already running keeps the old name in `TUIOS_SESSION`, and TUIOS commands from it still reach the session, until the session closes or a new session takes that name. `attach` and `kill-session` by the old name fail and name the new one. A name that another running or saved session has is refused, and so is an empty name or one with a slash or a control character.
 
-With [remote hosts](Remote-Hosts), the switcher also lists the sessions on your other machines. A remote session shows as `name @ host`, and the filter matches that text. <kbd>Enter</kbd> switches to it, and back again, in either direction. The rail, the palette and session cycling switch across machines the same way. Rename and kill work only on sessions on the machine you are on. A rename on another machine reaches this one as that session closing and a new one appearing under the new name.
+With [remote hosts](Remote-Hosts), go-to also lists the sessions on your other machines, with the machine's name on the row. <kbd>Enter</kbd> switches to it, and back again, in either direction. The rail, the palette and session cycling switch across machines the same way. Rename and kill work only on sessions on the machine you are on. A rename on another machine reaches this one as that session closing and a new one appearing under the new name.
 
-The session you leave keeps running. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>(</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>)</kbd> step to the previous and next session without opening the switcher.
+The session you leave keeps running. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>(</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>)</kbd> step to the previous and next session without opening go-to.
 
 [`tuios switch-session`](CLI-Reference#switch-session) switches a client from the command line, also from a pane. When the target session is not arranged yet, `[startup]` applies to it, as on a first attach. For example, `startup.tiled = true` tiles a session that `tuios new --detach` made.
 
@@ -230,7 +214,7 @@ Hiding does not close a pane. Each shell keeps running with its scrollback. The 
 - A click outside the box hides it and focuses the pane under the pointer. The click does nothing else. A focus on a pane outside the box, by a key or from the sidebar, also hides it.
 - The mouse acts on the panes inside the box, as on a workspace. The box itself does not move or change size. Its size comes from `[scratch]`.
 - The key works from inside the box. TUIOS reads <kbd>Ctrl</kbd>+<kbd>B</kbd> before the shell gets it.
-- The sidebar, the window list, the window count and the workspace list do not show the panes of the scratch terminal. The `tuios list-windows` table does not show them. `tuios list-windows --json` shows each with `"scratch": true`, its `"scratch_name"`, and a workspace number of 1000 or more.
+- The sidebar, go-to, the window count and the workspace list do not show the panes of the scratch terminal. The `tuios list-windows` table does not show them. `tuios list-windows --json` shows each with `"scratch": true`, its `"scratch_name"`, and a workspace number of 1000 or more.
 - The focus is part of the session. When a client shows the scratch terminal, every client of the session shows it.
 - When you detach, the scratch terminal stays as it is. It is there when you attach again.
 - After a daemon restart, the scratch terminal comes back hidden. Each pane has a new shell in its own folder, under its saved history, in the same layout.
@@ -282,6 +266,23 @@ corner = "bottom-right"  # bottom-right, bottom-left, top-right or top-left
 
 The action is `toggle_pip`. If your config puts <kbd>p</kbd> on a different window mode action, `toggle_pip` has no key. `tuios keybinds doctor` shows this. See [Keybindings](Keybindings#windows).
 
+## Return notes
+
+*(Added in v0.12.0)*
+
+A layout comes back after a detach or a restart. It does not tell you what you wanted to do next. A return note does. It is one short line on a session, or on one pane.
+
+```bash
+tuios note set next: run the migration
+tuios note get
+tuios note set -w build waiting for CI   # a note on one pane
+tuios note clear
+```
+
+When you attach or switch to the session, the dock shows `Note: next: run the migration`. The rail shows the note after the session name, in place of the branch. Go-to shows it after the label. The focus of the agents view shows the note of the pane, else the note of its session.
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>I</kbd> edits the note of the session in the app. An agent can leave a note from its pane before it stops. A note is at most 200 bytes, and newlines become spaces. The note is saved with the session, so it survives a detach and a daemon restart. See [note](CLI-Reference#note).
+
 ## Sharing a session
 
 Several clients can attach to one session at the same time, for example two terminals on one machine, or a terminal and an SSH login.
@@ -310,13 +311,15 @@ A pane has one size, so a session has one size for all of its clients. `window_s
 
 | Value | The session uses |
 |-------|------------------|
-| `smallest` | The smallest client. This is the default. Every client shows the full session. A larger client shows empty space around it |
+| `latest` | The client that last had input. This is the default, as in tmux since 3.1 |
+| `smallest` | The smallest client. Every client shows the full session |
 | `largest` | The largest client |
-| `latest` | The client that last had input |
+
+A client that is larger than the session shows the panes at the top left of its pane area. Dots fill the rest of the area, as tmux does. A line in that area names the machine of the client that sets the size and tells you what to do. Under `latest`, type in the larger client to give it the size. The rail and the dock stay at the edges of each client's screen.
 
 ```toml
 [daemon]
-window_size = "latest"
+window_size = "smallest"
 ```
 
 For `latest`, input is a key, a paste, a click, a drag or a turn of the mouse wheel. A resize, a focus change and a reply that your terminal sends by itself are not input. So a phone that only attaches does not take the session from the person who types on a laptop. A client keeps the session for 1 second after its last input, so two people who type at the same time do not resize the session on each key. When the latest client detaches, the session goes to the client with the most recent input.
@@ -340,24 +343,50 @@ The rail is part of the session. When you show or hide it on one client, every c
 
 A new session takes the rail setting of the first client that attaches, from `appearance.sidebar.enabled`. A later client with a different setting uses the session's value. When you toggle the rail, TUIOS also keeps the new value in your config for the next new session. A reload of the config file does not change the rail of a session that is running.
 
-The width of the rail stays per client. A client too narrow to show the rail does not change it for the session. When the clients use different widths, the panes use the space next to the widest rail. A client with a narrower rail shows the difference as empty space.
+The width of the rail stays per client. A client too narrow to show the rail does not change it for the session. Under `latest`, the panes use the space next to the rail of the client that sets the size. Under `smallest` and `largest`, the panes use the space next to the widest rail, and a client with a narrower rail shows the difference as empty space.
 
 A client from an older version of TUIOS keeps its rail to itself. A new client attached to an older daemon also keeps its rail to itself.
 
 ### Detaching other clients
 
-`tuios attach -d NAME` attaches and detaches every other client of the session, as `tmux attach -d` does. `tuios detach-client` detaches clients without an attach. `single_client = true` in `[daemon]` makes every attach detach the other clients. The session continues to run, and each detached client exits with a message.
+To take a session for yourself, attach with `-d`. Each other client of the session detaches as you attach, as with `tmux attach -d`.
 
 ```bash
 tuios attach -d work
-tuios detach-client -s work --all-other   # keep the client used last in work
 ```
 
-See [Detaching other clients](https://tuios.dev/docs/sessions#detaching-other-clients) on tuios.dev.
+The session continues to run. Each detached client exits with status 0 and shows this message:
 
-### The ssh agent in panes
+```
+Another client attached to this session.
+Detached from session 'work'.
+```
 
-With `ssh_agent = "follow"` in `[daemon]`, the panes of a session use the ssh agent of the client that you attached from last. See [SSH Agent](https://tuios.dev/docs/ssh-agent) on tuios.dev.
+To detach clients without an attach, use `tuios detach-client`:
+
+```bash
+tuios detach-client -s work               # detach every client of work
+tuios detach-client -s work --all-other   # keep the client used last in work
+tuios detach-client --client client-1790941960197517900
+```
+
+`tuios list-clients` shows the client ids. With no flags, the command detaches the client used last in the session of the pane you run it in. Outside a pane, it detaches the client used last in the only session with a client. From a pane, the command needs the `admin` grant. See [detach-client](CLI-Reference#detach-client).
+
+### One client for each session
+
+Set `single_client` to keep one client for each session. Then each attach is `tuios attach -d`, and the newest attach wins.
+
+```toml
+[daemon]
+single_client = true
+```
+
+Two kinds of attach never detach other clients:
+
+- A view-only client, such as `tuios-web --read-only`.
+- The attach that TUIOS makes by itself to get a session back after a host link drops.
+
+A change in the config file applies to the next attach.
 
 ## Session resurrection
 
@@ -406,7 +435,12 @@ $ _
 
 The `in <dir>` part is left out when the directory is unknown. Restored shells also get `TUIOS_RESTORED=1` in their environment, so your shell profile can react.
 
-The session is marked too. It shows a `restored` tag in `tuios ls`, the sidebar and the session switcher, and `tuios attach` prints a notice before drawing it. The mark clears on the first attach.
+The session is marked too. It shows a `restored` tag in `tuios ls`, the sidebar and go-to, and `tuios attach` prints a notice before drawing it. The mark clears on the first attach.
+
+> [!NOTE]
+> **Start session and start pane**
+>
+> `startup.session` and `startup.window` make a plain `tuios` open one session and one pane every time. See [The startup table](Configuration#the-startup-table).
 
 ### What survives each kind of interruption
 
@@ -486,7 +520,7 @@ See the [CLI Reference](CLI-Reference) for `tuios hosts`, including `tuios hosts
 
 | What | Where |
 |------|-------|
-| Socket, Linux and macOS | `$XDG_RUNTIME_DIR/tuios/tuios.sock`. When `XDG_RUNTIME_DIR` is unset: `/run/user/<uid>/tuios/tuios.sock` on Linux if `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock` otherwise *(Added in v0.9.3)*. See [One daemon per user](#one-daemon-per-user) |
+| Socket, Linux and macOS | `$XDG_RUNTIME_DIR/tuios/tuios.sock`. When `XDG_RUNTIME_DIR` is unset: `/run/user/<uid>/tuios/tuios.sock` on Linux if `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock` otherwise. See [One daemon per user](#one-daemon-per-user) |
 | Socket, Windows | `%LOCALAPPDATA%\tuios\tuios.sock` |
 | PID file | The socket path with `.pid` appended |
 | Saved sessions | `$XDG_STATE_HOME/tuios/sessions/<name>.json`, usually `~/.local/state/tuios/sessions/`, readable only by you |
@@ -518,6 +552,8 @@ tuios daemon --log-level=messages
 ```
 
 `tuios kill-server` stops the daemon and every session. It waits until every session is saved and the socket is removed, so you can start a new daemon as soon as it returns.
+
+To move the daemon to a new tuios build, run `tuios restart-server`. It lists what stops, restarts the daemon, and your attached clients come back by themselves. See [Restarting the Daemon](https://tuios.dev/docs/daemon-restart).
 
 ### A separate daemon
 
@@ -552,7 +588,7 @@ The daemon owns the PTYs and keeps an emulator fed for each one, so output is pa
 
 ## Remote control
 
-Scripts can drive a running session through CLI commands that talk to the daemon. They all take `-s <session>` (default: the most recently active session) and most take `-w <window>`, a window name or ID (default: the focused window).
+Scripts can drive a running session through CLI commands that talk to the daemon. They all take `-s <session>` (default: the session of the pane they run in, else the most recently active session) and most take `-w <window>`, a window name or ID (default: the focused window).
 
 ### Run commands in a window
 
@@ -566,6 +602,19 @@ tuios send-keys 'ctrl+b,c'
 ```
 
 `send-text` writes its argument to the shell exactly as given. `send-keys` parses key names and splits on spaces and commas, which suits chords and control keys. Use `send-text` for anything that contains spaces.
+
+### Move a window to another session
+
+*(Added in v0.10.0)*
+
+`--to-session` moves a window to another session. The program in it keeps running, and the window keeps its id and its scrollback. Without a workspace, the window goes to the workspace that the other session shows. `--follow` focuses it there.
+
+```bash
+tuios move-window -s work -w build --to-session review
+tuios move-window 2 -w build --to-session review --follow
+```
+
+A popup, a scratch pane and a pane on another machine cannot move. The client of the old session says that the window moved. The tmux shim's `join-pane` and `move-pane`, and herdr's `pane.move`, also move a pane to another session.
 
 ### Open windows
 
@@ -640,6 +689,24 @@ WINDOW=$(tuios list-windows --json |
 
 Each CLI call opens its own connection. For a long-running program, speak the [JSON control protocol](Control-Protocol) on the daemon socket directly: structured errors, blocking waits and a live event stream. Run `tuios list-verbs` to see every verb. The [CLI Reference](CLI-Reference#remote-control-commands) documents every command and flag.
 
+## Local network access on macOS
+
+On macOS 15 and later, a program needs permission to connect to devices on your local network. The permission belongs to an app. A daemon that a terminal started gets the permission of that terminal app. When the terminal app quits, programs in your panes get `No route to host` for local addresses, such as a NAS or a router.
+
+To fix this, run the daemon as an app of its own:
+
+```bash
+tuios daemon-app install          # write and sign ~/Applications/TUIOS Daemon.app
+tuios kill-server                 # run this in a terminal outside tuios
+tuios                             # starts the daemon through the app
+```
+
+Then connect to a device on your local network from a pane. When macOS asks about TUIOS Daemon, click Allow.
+
+- Each new daemon then starts through the app. Set `TUIOS_NO_DAEMON_APP=1` to start a daemon directly for one command.
+- Do not install the app again after you allow it. Each install makes a new signature. `--force` replaces the app, and you must then allow it again.
+- `--login` also starts the daemon at login. `tuios daemon-app status` shows the app, the tuios it starts and the login item. `tuios daemon-app uninstall` removes the app and the login item.
+
 ## Troubleshooting
 
 ### "Daemon not running" or a stale socket
@@ -656,7 +723,7 @@ tuios               # starts a fresh daemon
 
 *(Added in v0.9.3)*
 
-A session that you made on one machine does not show in `tuios ls` on the same machine, or a host link shows other sessions than your desktop. Two daemons run for your user, each with its own sessions.
+A session that you made on one machine does not show in `tuios ls` on the same machine, or a host link shows other sessions than your desktop. Two daemons run for your user, each with its own sessions. Two sessions with one name, such as `session-0`, can make them look like one.
 
 The cause is an older tuios. It put the socket in `/tmp/tuios-<uid>` when a command ran without `XDG_RUNTIME_DIR`, as a command over ssh often does. The desktop used `/run/user/<uid>/tuios`. tuios now uses `/run/user/<uid>/tuios` for both. See [One daemon per user](#one-daemon-per-user).
 
@@ -672,11 +739,15 @@ When both daemons run, tuios uses the one in `/run/user`. To move the sessions o
 2. List what it saved: `tuios resurrect`.
 3. Restore each session: `tuios resurrect NAME`.
 
-A session name that both daemons used has one saved file. Rename one of the two sessions before you stop that daemon if you need both. Upgrade tuios on every machine. A machine with the older tuios still starts a daemon in `/tmp` over ssh.
+A session name that both daemons used has one saved file. Rename one of the two sessions before you stop that daemon if you need both.
+
+Upgrade tuios on every machine. A machine with the older tuios still starts a daemon in `/tmp` over ssh.
 
 ### Which `TERM` a pane gets
 
-A pane gets the `TERM` of the client that made the session, if the machine that runs the pane has a terminfo entry for it. This also holds for a session that `tuios call new-session`, `tuios switch-session --create`, an attached `tuios new`, `start-agent`, `new-worktree` or `fan` makes. *(Added in v0.10.0)* The SSH server, `tuios-web` and the GUI bridge send no `TERM`, so their sessions get `xterm-256color`. If it has none, the pane gets `xterm-256color`, so `clear`, `tput` and curses programs still work. To keep your terminal's own `TERM`, install its terminfo entry on that machine, for example with `infocmp -x xterm-kitty | ssh HOST tic -x -`.
+A pane gets the `TERM` of the client that made the session, if the machine that runs the pane has a terminfo entry for it. If it has none, the pane gets `xterm-256color`, so `clear`, `tput` and curses programs still work. To keep your terminal's own `TERM`, install its terminfo entry on that machine, for example with `infocmp -x xterm-kitty | ssh HOST tic -x -`.
+
+ *(Added in v0.10.0)* A session that a command makes also gets the `TERM` and `COLORTERM` of the terminal you ran the command in. This is true for `tuios new`, `tuios call new-session`, `tuios switch-session --create`, `start-agent`, `new-worktree` and `fan`. A caller with no terminal, such as a script or CI, gives none, and the session gets `xterm-256color` and `truecolor`. The SSH server, `tuios-web` and the GUI bridge also give none.
 
 ### "Session not found"
 
@@ -697,3 +768,4 @@ tuios new fresh
 - **[CLI Reference](CLI-Reference)**: Every command and flag
 - **[Keybindings](Keybindings)**: Keyboard shortcuts
 - **[Hooks](Hooks)**: Run commands on session and window events
+- **[SSH Agent](https://tuios.dev/docs/ssh-agent)**: Let panes use the ssh agent of the client you use

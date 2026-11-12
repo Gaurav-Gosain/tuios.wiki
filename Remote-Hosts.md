@@ -9,6 +9,58 @@ Each host needs TUIOS installed. Your daemon holds one ssh link to each host and
 
 ## Adding a host
 
+### Set up a machine in one command
+
+*(Unreleased)*
+
+`tuios hosts setup` takes a machine from nothing to linked. It reads the machine over ssh with `BatchMode` on, and changes nothing there until you agree.
+
+```bash
+# See what the setup would do, and change nothing
+tuios hosts setup gaurav@buildbox --dry-run
+
+# Copy this tuios there, start it at boot, add it both ways
+tuios hosts setup gaurav@buildbox --name build \
+  --install copy --service --both-ways --yes
+```
+
+### Test ssh
+
+A failure gets its one fix, such as `ssh-copy-id`. A fix that needs you, such as a password or a host key to check, stops the setup with the command to run.
+
+### Install tuios when it is missing
+
+`--install` picks how: `copy` (a copy of this tuios), `release` (the release of this version), `pkg` (the package manager there, with `--pkg yay|paru|brew|nix|go`), `script` (the install script) or `none`.
+
+### Start the daemon there
+
+`--service` also starts it at boot. See [Start the daemon at login](#start-the-daemon-at-login).
+
+### Add the machine here and test the link
+
+`--name` names it here. A link that does not come up is removed again, unless you pass `--keep`.
+
+### Add this machine there too
+
+With `--both-ways`, the other machine tests its way back first. Nothing is added there when it cannot connect. `--as` and `--address` say how that machine names and reaches this one.
+
+On a terminal, tuios asks for each choice the flags do not make, and <kbd>Ctrl</kbd>+<kbd>C</kbd> stops the setup at the end of the step. Without a terminal every choice comes from a flag: a missing choice stops the command before it changes anything (exit 2), and a fix that needs you stops it with the command to run (exit 3). `--json` prints the steps and the result for a script.
+
+> [!WARNING]
+> **No passwords, no changed keys**
+>
+> tuios never takes a password, and it never accepts a changed host key.
+
+`--tailnet` lists the machines on your tailnet with their state. On a terminal it is a checklist: <kbd>Space</kbd> ticks a machine, <kbd>a</kbd> ticks every machine that can be set up, and <kbd>Enter</kbd> sets them up with one set of answers. <kbd>o</kbd> gives one machine its own answers. Each machine then gets a line with its step and a bar. `--all`, or `--only` with names, skips the checklist. At most 4 machines are set up at once, and one failure does not stop the others.
+
+### From the app
+
+"Add a machine" in the palette, or the row of that name on the Hosts page of Settings, opens the same setup as a sheet in five steps: Pick, Test, Set up tuios, Both ways and Done. Pick has three tabs: an address, the machines on the tailnet, and the names in your ssh config. A step that needs you opens a pane that shows the command and runs it on <kbd>Enter</kbd>, and the sheet tests again when that pane ends. <kbd>Esc</kbd> stops it, and the config file stays as it was before the add step.
+
+When a pane logs in with ssh or mosh to a machine that no `[hosts]` entry reaches, the dock offers it: "buildbox is not a machine here. Add it?", with Add, Not now and Never. Add opens a pane that runs `tuios hosts setup` for that machine. Never is kept, and the Alerts tab of Settings lists it with a row that removes it. A tunnel, a remote command without `-t`, and the ssh that scp, rsync, git, sftp or sshfs start do not count.
+
+### Add a host by hand
+
 ```bash
 tuios hosts add build gaurav@buildbox
 ```
@@ -37,6 +89,16 @@ tuios hosts remove build     # drop it
 > **Accept the host key first**
 >
 > The daemon runs ssh with `BatchMode` on, so a link never asks for a password or about a host key. Run `ssh` to the host once by hand to accept its key, and use key-based login.
+>
+> A link can use an ssh master that is already open. A client that can ask you for a password or a code, such as tuios-gpui, keeps that connection open in `$XDG_RUNTIME_DIR/tuios/cm`, or `/tmp/tuios-<uid>/cm` when `XDG_RUNTIME_DIR` is not set. Each link and `tuios hosts test` then use the master when one is open for that machine. A machine that needs a password or a second factor works for as long as the master is open. With no master open, ssh connects as before. TUIOS stores no secret.
+>
+> A link does not use the folder in these cases:
+>
+> - Other users can open the folder or its parent, or either is a symbolic link.
+> - Your `~/.ssh/config` gives the host its own `ControlPath`. The link uses the master you open there.
+> - The host forwards the agent (`ForwardAgent`). A connection through a master gets the forwarding of the master, so the link would lose its agent.
+> - A socket path in the folder is too long. The limit is 107 characters on Linux and 103 on macOS.
+> - TUIOS runs on Windows. Win32-OpenSSH has no `ControlMaster`.
 
 ### Link states
 
@@ -50,19 +112,6 @@ tuios hosts remove build     # drop it
 | `tailscale_check` | Tailscale SSH waits for you to approve the login. The line under the table gives the link to open. See [Tailscale SSH check mode](#tailscale-ssh-check-mode) |
 | `incompatible` | The two sides speak different control protocol versions. Update one of them, or run [`tuios hosts sync`](#keeping-hosts-on-one-version) |
 | `connecting` | The first attempt has not finished |
-
-### After sleep
-
-*(Added in v0.10.0)*
-
-A link finds a dead connection on its own, for example after a laptop sleeps.
-
-- A link that carried nothing for 15 seconds sends a check to its host and waits 5 seconds. Two missed answers in a row end the link, and TUIOS dials again. A link that carries traffic sends no check.
-- After this machine wakes from sleep, one missed answer ends the link. A link that waits to dial again dials at once.
-- The first dial after a dead link runs ssh with `-o ControlPath=none`, so an ssh master that did not survive the sleep does not block it. A host that needs a password or a second factor fails that one dial, and the next dial uses the master again.
-- The `retry-host` verb, which a click on a remote session also calls, checks a link that is up at once. On a link that is down, it starts the wait between dials again from one second.
-
-On Windows the clocks do not show a sleep, so only the check applies.
 
 ### The hosts table
 
@@ -142,6 +191,19 @@ All ssh calls of one `hosts sync` run to a host use one shared connection. Thus 
 
 If the tailnet policy refuses the login, TUIOS names the user it refused. The row has `"error_kind": "tailscale_policy"`. Change the user in the `addr` of the host in `[hosts]`, for example `addr = "ubuntu@ente"`.
 
+### After sleep
+
+*(Added in v0.10.0)*
+
+After a laptop wakes from sleep, the connection under a link can be dead with no sign of it. TUIOS finds such a link and dials again:
+
+- A link that carried nothing for 15 seconds sends a check to its host and waits 5 seconds. Two missed answers end the link, and TUIOS dials again.
+- A link that carries traffic sends no check.
+- After this machine wakes, one missed answer ends the link. A link that waits to dial again dials at once.
+- The `retry-host` verb, such as `tuios call retry-host '{"host":"build"}'`, checks a link that is up at once, and ends it after one missed answer. On a link that is down, it starts the dial again from a wait of 1 second. A click on a session of that host in the rail does the same.
+
+An ssh master connection (`ControlMaster`) can outlive the network under it. The first dial after a dead link runs ssh with `-o ControlPath=none`, so it opens a connection of its own. A host that needs a password or a second factor fails that one dial. The dial after it uses the master again.
+
 ## Opening a session on a host
 
 ```bash
@@ -153,7 +215,7 @@ tuios ls --all-hosts                 # sessions on every machine
 
 The session is drawn in your client, with your theme, config and prefix key. Nothing is nested. The connection goes through your local daemon and its link to the host.
 
-In the rail, sessions are grouped by machine. Press <kbd>Enter</kbd> on a session under a host to attach it, or on the `+` beside a host to create a session there. A click opens a session in every link state *(Added in v0.10.0)*. On a host that is not up, TUIOS says "Reconnecting to HOST" and opens the session when the link comes up. The wait ends after one minute, and TUIOS says why. While you are on a host, the rail lists this machine's sessions under `local`. Press <kbd>Enter</kbd> on one to come back.
+In the rail, sessions are grouped by machine. Press <kbd>Enter</kbd> on a session under a host to attach it, or on the `+` beside a host to create a session there. While you are on a host, the rail lists this machine's sessions under `local`. Press <kbd>Enter</kbd> on one to come back.
 
 If the link drops, the session keeps running on the host. Your client keeps the pane on screen, the dock says it is reconnecting, and TUIOS dials again on its own. After three minutes it gives up, says why, and returns you to the session you left on this machine.
 
@@ -175,15 +237,37 @@ Agent detection works in such a pane: the local daemon asks the host what the pa
 
 To paste an image from your clipboard into such a pane, press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>V</kbd>. TUIOS sends the image over the link. The host saves it to a file, and TUIOS pastes the path of that file into the pane.
 
-The same works in a session attached with `tuios attach --host`. It also works in a pane of this machine that runs `ssh` to a machine in your `[hosts]` table. *(Added in v0.9.3)* TUIOS finds the entry that matches the ssh command, and writes the image on that machine. The host must allow `files` from this machine. When TUIOS cannot tell which machine the pane is on, it pastes nothing and shows a message that says why. See [Paste an image](Keybindings#a-pane-on-another-machine).
+The same works in a session attached with `tuios attach --host`. It also works *(Added in v0.9.3)* in a pane of this machine that runs `ssh` to a machine in your `[hosts]` table. TUIOS finds the entry that matches the ssh command, and writes the image on that machine. The host must allow `files` from this machine. When TUIOS cannot tell which machine the pane is on, it pastes nothing and shows a message that says why. See [Paste an image](Keybindings#a-pane-on-another-machine).
 
 **Limits:**
 
 - The pane outlives a dropped link for a while. The host keeps its process running for its `hosted_grace` (10 minutes unless the host's config says otherwise) and keeps its last 64 KB of output. The title bar reads `[reconnecting] build:deploy`, and keys are refused rather than queued. When the link comes back, the pane is reattached and what it printed meanwhile is written to it. If the grace runs out first, the pane closes.
 - Closing the pane ends its process at once.
+- Each pane on the link has its own window of data in flight. A pane that you do not read makes its program wait, and the other panes on the machine keep running. When one machine runs an older TUIOS, a pane that you do not read can stop the link for up to 30 seconds.
 - A restart of this daemon does not reattach. The processes on the host wait out their grace and end.
 - A resurrected session brings the pane back as a local shell.
 - Both machines need a TUIOS new enough to open remote panes. An older one refuses with a message that says to update.
+
+### Kitty images in the pane
+
+*(Added in v0.11.0)*
+
+A program in such a pane can show a kitty image that it names by path. `kitten icat --transfer-mode=file` and `kitten icat --transfer-mode=memory` work there:
+
+```bash
+kitten icat --transfer-mode=file diagram.png
+```
+
+The path names a file on the host, so the host reads the file and sends the bytes over the link. The image then shows here, after the output that came before it. Other panes on the link do not wait for it.
+
+The host reads only the files that the link may read:
+
+- The host must allow `files` from this machine. Without it, the host refuses the image, as an older TUIOS did.
+- The read deny list applies. Keys, credentials, shell start files, histories, browser and chat folders, and TUIOS's own state are never read.
+- `files_read_roots` on the host limits the folders it reads.
+- A file with more than one name (a hard link) is refused.
+
+See [Files over a link](Configuration#files-over-a-link) for the rules. A program that sends the image bytes in its output, such as `kitten icat --transfer-mode=stream`, works with every host. Both machines need TUIOS v0.11.0 or newer for images by path.
 
 ### Global sessions
 
@@ -214,7 +298,30 @@ tuios list-agents --host build
 tuios kill-session build:api
 ```
 
+A task card of a repository that another machine owns works the same way. The pane that holds it attaches files with `tuios task attach -s HOST:SESSION`, and a screenshot or a capture is taken there and passed on over the link, at most 3 MiB. See [Attachments](https://tuios.dev/docs/task-boards#attachments).
+
 The CLI says which host answered, and `--json` adds a `host` field. A host name is matched exactly. An unknown name fails with `unknown_host` and lists the configured names, and a host that is down fails with `host_unreachable`. A command is not queued for later.
+
+### Run one command on a host
+
+*(Unreleased)*
+
+`tuios run --host` runs one shell line on a linked machine, with no pane, and exits with its status:
+
+```bash
+tuios run --host build -- uname -a
+tuios run --host build --timeout 60000 -- fc-list : family
+tuios run --host build --cwd ~/src/api -- git status --short
+```
+
+The host's daemon runs the line under `sh -c`, with no input. tuios prints what it wrote to stdout and stderr on its own stdout and stderr.
+
+- `--cwd` sets the folder there. The default is its home.
+- `--timeout` stops the command and everything it started, and tuios exits 124. A command stopped by a signal exits 128 plus the signal's number.
+- Each stream keeps its last 1 MiB. At most 8 run at once on one machine.
+- The link needs `open` in the host's policy, as `new-window --host` does. See [What another machine may do here](#what-another-machine-may-do-here).
+
+Without `--host`, `tuios run -w PANE` types the line at a pane's shell prompt here instead. See [run](CLI-Reference#run).
 
 Messages and files cross links too. Mail to a host whose link is down waits on this machine, under Waiting to send in the Inbox, and goes when the link is back. See [Agent Messaging](Agent-Messaging#across-machines).
 
@@ -269,7 +376,7 @@ You can also start a copy with the `transfer-start` verb. The `transfer-list`, `
 
 ### What a host lets you copy
 
-The machine that receives a write decides where it may land. Each machine needs `files` in the other machine's `allow` list. A host lets a write land only in its `files_roots`: by default one receive folder, `~/Downloads/tuios`. It never lets a write reach `~/.ssh`, credentials or shell start files, and it never lets a read return keys or credentials. When a host refuses a copy, the error names the setting to change on that host. See [Files over a link](Configuration#files-over-a-link).
+The machine that receives a write decides where it may land. Each machine needs `files` in the other machine's `allow` list. A host lets a write land only in its `files_roots`: by default one receive folder, `~/Downloads/tuios`. It never lets a write reach `~/.ssh`, credentials or shell start files, and it never lets a read return keys, credentials, shell start files, or the data of browsers, mail and chat apps and crypto wallets. A folder copy leaves out the entries that the host denies. `tuios cp` then says how many items it did not copy, and exits with status 3. When a host refuses a copy, the error names the setting to change on that host. See [Files over a link](Configuration#files-over-a-link).
 
 ## Keeping hosts on one version
 
@@ -303,15 +410,38 @@ Or start it from this machine:
 To start it from this machine, add `--start`. It runs that command over ssh and tests the host again. `--dry-run` shows the command and changes nothing.
 
 ```bash
-tuios hosts test build --start    # start the daemon on build if it does not run
-tuios hosts sync build --start    # install TUIOS on build if needed, then start it
+# Start the daemon on build if it does not run
+tuios hosts test build --start
+
+# Install TUIOS on build if needed, then start it
+tuios hosts sync build --start
 ```
 
 `hosts test --start` does not install TUIOS. On a host with no TUIOS, use `hosts sync --start`.
 
+A link to a host that is up with no daemon keeps its ssh connection, and asks again over it on the same backoff. A daemon that starts there later is found with no new login. So an ssh agent that asks you for each key use, such as 1Password, asks once, not every minute. When the ssh connection drops, the link dials again as before. *(Unreleased)*
+
+### Start the daemon at login
+
+*(Unreleased)*
+
+`tuios daemon install-service` starts the daemon when you log in, with no client: a systemd user unit on Linux (at boot, with linger), a launchd agent on macOS and a Task Scheduler task on Windows.
+
+```bash
+tuios daemon install-service
+
+# The unit, and whether the running daemon is the service's
+tuios daemon service-status
+
+# Remove it, and leave the running daemon
+tuios daemon uninstall-service
+```
+
+The service runs the daemon through your login shell, so panes get the login `PATH`. A crash restarts it. A `tuios kill-server` stop does not. A live upgrade keeps the same process, so the service sees no change.
+
 ## Your ssh agent on a host
 
-With `ssh_agent = "follow"` on both machines and agent forwarding on the link, a session that you attach on a host uses the ssh agent of your client here. Use `ForwardAgent yes` in `~/.ssh/config`, or `ssh_options = ["-A"]` under `[hosts.NAME]`. TUIOS does not forward the agent by default. Forward it only to a host you trust, because root on the host can use the agent. See [SSH Agent](https://tuios.dev/docs/ssh-agent#remote-hosts) on tuios.dev.
+With `ssh_agent = "follow"` on both machines and agent forwarding on the link, a session that you attach on a host uses the ssh agent of your client here. TUIOS does not forward the agent by default. Forward it only to a host you trust. See [SSH Agent](https://tuios.dev/docs/ssh-agent#remote-hosts).
 
 ## What another machine may do here
 
@@ -334,5 +464,6 @@ Anything not allowed is refused with `forbidden`. See [What another machine may 
 - **[Sessions](Sessions-and-Daemon-Mode)**: Daemon sessions, detaching and resurrection
 - **[Session Rail](Session-Rail)**: Sessions grouped by machine
 - **[Configuration](Configuration#the-hosts-table)**: The hosts table and ProxyCommand transports
+- **[SSH Agent](https://tuios.dev/docs/ssh-agent)**: Forward your ssh agent to a host
 - **[Web Terminal](Web-Terminal)**: Reach TUIOS from a browser instead
 - **[Phones](Phones)**: Pair a phone with tuios pair

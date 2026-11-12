@@ -91,7 +91,7 @@ activity_marker = ""
 show_status = true
 ```
 
-`keybindings.repeat` has no line above, because unset uses the tuios list and an empty list turns repeat off. See [Keys of another multiplexer](Keybindings#keys-of-another-multiplexer), [Themes and Appearance](Themes-and-Appearance), [Session Rail](Session-Rail#styles) and [Configuration](Configuration).
+`keybindings.repeat` has no line above, because unset uses the tuios list and an empty list turns repeat off. See [Actions for a tmux-style keymap](Keybindings#actions-for-a-tmux-style-keymap), [Themes and Appearance](Themes-and-Appearance), [Session Rail](Session-Rail#other-options) and [Configuration](Configuration).
 
 ## For developers
 

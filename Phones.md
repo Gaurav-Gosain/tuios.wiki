@@ -1,6 +1,6 @@
 Pair a phone with tuios pair, stream panes to it, and send it Inbox items by Web Push.
 
-*(Added in v0.9.3)*
+ *(Added in v0.9.3)*
 
 The tuios daemon has the parts that a phone client needs:
 
@@ -9,10 +9,15 @@ The tuios daemon has the parts that a phone client needs:
 - `agent-transcript` gives the phone an agent's conversation as data.
 - Web Push sends Inbox items to the phone while it sleeps.
 
-> [!NOTE]
-> **A phone client**
+> [!WARNING]
+> **The phone app is not released yet**
 >
-> These are daemon features. A phone client uses them over ssh, through `tuios stdio-proxy`. This page describes what the daemon does and how you set it up.
+> The tuios phone app is not public yet. An Android app is in private testing. An iOS app comes later. `tuios pair` pairs a phone with that app. This page describes what the daemon does and how you set it up.
+
+## Use tuios on a phone today
+
+- Open tuios-web in the browser on the phone. Keep tuios-web on `localhost` and reach it over Tailscale or an ssh tunnel, or start it with a password. See [Reaching it from another device](Web-Terminal#reaching-it-from-another-device).
+- Use [Collie](https://github.com/AltanS/collie) to talk to agents. Collie has its own pairing. It does not use `tuios pair`.
 
 ## Pair a phone
 
@@ -22,9 +27,11 @@ Run `tuios pair` in a terminal on the machine:
 tuios pair --name phone
 ```
 
-1. Scan the QR code with the phone client.
-2. Compare the check code and the key fingerprint on the screen with the ones on the phone.
-3. Type `y` to accept the key.
+Scan the QR code with the tuios phone app.
+
+Compare the check code and the key fingerprint on the screen with the ones on the phone.
+
+Type `y` to accept the key.
 
 ```
 A device asks to pair.

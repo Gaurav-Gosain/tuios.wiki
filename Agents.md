@@ -17,14 +17,31 @@ To keep only the multiplexer, turn every agent feature off with `[agents] enable
 | `done` | `■` | `#` | Finished its task, and you have not looked at it yet. Once you have, it draws `○` |
 | `errored` | `×` | `x` | Stopped on an error |
 | `unknown` | `□` | `?` | An agent is there and nothing says what it is doing |
+| `limit_reached` *(Unreleased)* | `▼` | `=` | Stopped on its harness's usage or rate limit |
 
 The glyphs are different shapes, not the same shape in different colours, so they still read in a monochrome screenshot. The ASCII column is what `--ascii-only` draws.
 
 `needs_input` and `errored` are the two states where a person has to act. `get-agent-state` and `list-agents` report that as `needs_you: true`, so a script does not need to know which states mean it.
 
+### A usage limit
+
+`limit_reached` is an agent that stopped because its harness hit a usage or rate limit. It is not an error and not a finished turn, and nothing a person types moves it before the limit resets. So `needs_you` is false for it, it opens no Inbox item and it sends no error alert. It is at rest: `ready` is true, and `ask-agent` and mail to it are not held back. After the reset, a message to the agent is how a lead starts it again. A message sent before the reset gets the limit again.
+
+Three sources report it:
+
+- Claude Code's `StopFailure` hook, when its `error` is `rate_limit` or `billing_error`. The message is the error text Claude Code showed. Any other error stays `errored`, with the error in the message, such as `stopped on overloaded`.
+- A screen rule, for Claude Code and Codex, that reads the harness's limit line just above its input box while the agent is at rest. A limit line that a later answer pushed up the screen does not count.
+- `tuios set-agent-state limit_reached -m 'resets 3pm'`. The older `set-agent-state errored --kind usage_limit` lands as `limit_reached` too.
+
+`list-agents --json` gives `limit_resets`: the reset the harness named, in its own words (`11:10am (Australia/Sydney)`, `7:20 PM`, `Sep 14 at 7:20 PM`). TUIOS never turns it into a time, because a harness gives a clock time with no date or a date with no year. It is empty when the harness named none.
+
+The rail row says `limit reached`, and the agents view says `Limit reached` with the harness's line. The agent stays in the At rest group and does not move to Settled by itself. All [task dispatch](https://tuios.dev/docs/task-boards#the-switches) stops while one is in the limit, and `tuios task dispatch resume` lifts that.
+
 The state is held by the daemon, per pane. Every attached client sees it, and it survives a detach. It does not survive a daemon restart.
 
 ## Where it shows
+
+![Four agents in tiled tuios panes. Each title shows the state glyph. The agents section of the rail lists api waiting for an approval, vet errored, tests working and style done.](https://tuios.dev/shots/agents.webp)
 
 - **Title bar:** the glyph sits in each pane's title.
 - **Rail:** the agents section lists every agent pane, sorted by what each needs from you, with what it is doing or asking. Each session row carries the loudest state among its panes. See [Session Rail](Session-Rail#agent-rows).
@@ -39,11 +56,33 @@ Several sources can report on a pane. From most to least trusted:
 |--------|------------|
 | `report` | The agent reports for itself with `tuios set-agent-state` |
 | `program` | The program printed an OSC 7501 report. See [Program Status](Program-Status) |
-| `transcript` | The daemon reads the record file the agent's harness writes |
+| `transcript` | The daemon reads the record file the agent's harness writes. A pane reads only its own conversation: a new agent leaves out a file another live pane reads and a file older than its process, and a resumed agent reads the file its `--resume` id names. When a transcript says `working` and the screen shows a prompt, the screen wins |
 | `osc` | An escape sequence the agent printed: OSC 9;4 progress, or its window title |
 | `screen` | A rule matched text on the pane's screen |
 | `detect` | The daemon saw an agent CLI in the pane's foreground |
 | `stall` | The pane was `working` and then went quiet |
+
+```mermaid
+flowchart LR
+  subgraph pane["In the pane"]
+    hook["Harness hooks<br/>tuios agent-hook"]
+    osc7501["OSC 7501<br/>tuios status"]
+    osc["OSC 9;4, title"]
+    screen["The screen"]
+  end
+  transcript[("Transcript file")]
+  hook -->|report| daemon
+  osc7501 -->|program| daemon
+  transcript -->|transcript| daemon
+  osc -->|osc| daemon
+  screen -->|screen rules| daemon
+  daemon{{"Daemon<br/>one state per pane"}}
+  daemon --> title["Title glyph"]
+  daemon --> rail["Rail"]
+  daemon --> inbox["Inbox"]
+  daemon --> alerts["Alerts and hooks"]
+  daemon --> events["tuios subscribe"]
+```
 
 A source can overwrite a claim from its own rank or lower, never from a higher one. So a screen rule cannot overwrite what an agent said about itself. There is one exception: a screen rule that sees a permission prompt can mark a pane `needs_input` over a stale `working` claim, and the old claim comes back as soon as the prompt is gone.
 
@@ -60,9 +99,23 @@ tuios doctor agents                      # PATH, install state, and agent panes 
 
 You can do the same from inside TUIOS. See [The Agents tab](#the-agents-tab).
 
+A harness has an id, such as `claude-code`, and aliases, such as `claude` and `claudecode`. `tuios integration`, approval policies and the hook's `TUIOS_AGENT` take the id or any alias. `tuios agent-hook --help` lists the harnesses.
+
 The installer adds its hook entries to the harness's own settings file, keeps everything else in it, and saves the file as it was the first time as `<file>.tuios.bak`. It refuses a file it cannot parse rather than rewrite it. Each entry runs `tuios agent-hook`, which never blocks the harness for long and prints nothing a harness could read as an answer. `tuios integration uninstall <harness>` removes exactly what it wrote.
 
 Twelve integrations report the pane's state: Claude Code, Codex, Copilot, Cursor Agent, Gemini CLI, opencode, Kilo, Amp, Kimi Code CLI, Pi, oh-my-pi and Qwen Code. Seven more (Antigravity, Crush, Devin, Droid, Grok, Hermes and Qoder) report only the conversation id, so the pane can be [resumed after a restart](Inbox-and-Review#resuming-after-a-restart), and leave the state to the screen rules. The Claude Code and Codex hooks also feed the rail what the agent is doing now and the Inbox its [activity log](Inbox-and-Review#what-the-agent-has-been-doing). The Claude Code hooks also follow the subagents the agent runs, and the rail shows a row for each one. See [Subagents](#subagents). This needs version 3 of the Claude Code integration. `tuios integration status` shows an older install as out of date, and `tuios integration install claude-code` updates it. `tuios integration install claude-code --statusline` also feeds the model, context use and cost from Claude Code's status line. It never replaces a status line of your own: `--then` chains to it.
+
+### How an event reaches TUIOS
+
+A harness runs its hooks many times a turn, so a hook should cost little. TUIOS does not start a process of its own for each event where it can avoid it:
+
+- **Command hooks** (Claude Code, Codex, Gemini CLI and the others with hook commands). Where the machine has `nc -U` (macOS and OpenBSD netcat) or `socat`, `tuios integration install` writes a short line of sh instead of `tuios agent-hook`. The line sends the event to the daemon over the socket in `TUIOS_SOCKET`, and the daemon runs it as `tuios agent-hook` would. It falls back to `tuios agent-hook` when `TUIOS_SOCKET` is unset, the tool is gone, or the daemon is older and does not know the event verb. GNU netcat has no `-U`, so on a machine with only that, the hooks start `tuios agent-hook`. On Windows they always do.
+- **Plugins** (opencode, Kilo, Amp, Pi and oh-my-pi). They run inside the harness and send each event to the daemon over the socket. A plugin starts `tuios agent-hook` only when the socket cannot be reached or the daemon is older. Hermes reports once a session and still starts TUIOS.
+- **The status line.** With `--statusline`, the Claude Code status line goes the same way, then runs your own status line with the same input and ends with its output and exit status. The opencode and Kilo plugins send their model and cost the same way.
+
+The daemon finds the pane from the process that sent the event, never from what the event says. A hook that may hold an approval for the [Inbox](Inbox-and-Review#approvals-the-inbox-holds) waits up to 330 seconds for the daemon. Any other waits 2 seconds.
+
+The tool is picked when you install. `tuios integration status` shows an install whose line differs from what this machine would get as out of date. Install again after you add or remove `nc` or `socat`.
 
 The opencode integration works with opencode V1 (1.18.29 or later) and V2. On V2, the plugin runs in the opencode terminal client, so it reports the state of the session that pane shows. Events from other sessions and subagents do not change the pane. A V2 server that several panes share does not report pane state. After you update TUIOS, run `tuios integration install opencode` again and restart opencode. Headless V2 clients, such as `opencode run`, do not load the plugin.
 
@@ -75,13 +128,28 @@ tuios set-agent-state done
 tuios set-agent-state none        # clear it
 ```
 
-From inside a pane, name the pane and the harness, since the focused pane may be a different one:
+From inside a pane, the report is about that pane. Name the harness, so TUIOS knows which agent reports:
 
 ```bash
-tuios set-agent-state working -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --harness claude-code
+tuios set-agent-state working --harness claude-code
 ```
 
 A report that loses to a higher-ranked source still exits 0 and prints `Not applied: ...` on stderr.
+
+#### Agent state from another pane
+
+A pane sets the agent state of its own window only. A report about another pane needs the `respond` grant, because the state decides whether that pane waits on a prompt. This holds for `set-agent-state`, `set-agent-meta`, `set-agent-session`, `report-agent-activity`, `ask-human` and `request-approval`. A hook or another program that TUIOS starts outside every pane reports for no pane. From your own terminal outside TUIOS, you can still set the state of any pane.
+
+```
+set-agent-state failed: set-agent-state is refused for this pane: window
+target is not this pane, and a pane reports only for its own window
+a021e941. Reporting for another pane needs the respond grant.
+```
+
+> [!WARNING]
+> **Upgrading from v0.10.1**
+>
+> v0.10.1 and earlier let one pane set another pane's state, and then type into that pane's prompt without `respond` ([GHSA-78rj-pghh-vh42](https://github.com/Gaurav-Gosain/tuios/security/advisories/GHSA-78rj-pghh-vh42)). A command under `[hooks]` that calls `set-agent-state` is now refused, because TUIOS runs it outside every pane. When a report from outside a pane moves a pane off its prompt, TUIOS still treats the pane as on its prompt until the pane draws something.
 
 The old shell shim in `integrations/claude-code/` of the repository now just runs `tuios agent-hook claude-code`. Settings that still point at it keep working, but alongside an installed integration every event is reported twice. `tuios doctor agents` says so.
 
@@ -157,7 +225,7 @@ An agent that prints OSC 9;4 progress sequences needs no wiring. Setting a progr
 
 With no report at all, the daemon checks each pane's foreground process every two seconds. If it is a known agent CLI, the pane is marked `working`. It reads the process name, its executable, and for an interpreter such as `node` or `python3`, the script it runs. It also looks behind wrappers such as `sh -c`, `timeout`, `npx`, `uvx` and `mise exec`. A directory named after an agent is never counted.
 
-TUIOS ships manifests for 24 agent CLIs, including Claude Code, Codex, Gemini CLI, Cursor Agent, Aider, OpenCode, Crush, Amp and Copilot. Add your own manifest as a TOML file in `~/.config/tuios/harnesses/` (or `$TUIOS_HARNESS_DIR`). It is picked up on the next daemon start.
+TUIOS ships manifests for 25 agent CLIs, including Claude Code, Codex, Gemini CLI, Cursor Agent, Aider, OpenCode, Crush, Amp, Copilot and Letta Code. Add your own manifest as a TOML file in `~/.config/tuios/harnesses/` (or `$TUIOS_HARNESS_DIR`). It is picked up on the next daemon start.
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -178,7 +246,7 @@ Rules only run on a pane already attributed to a harness, and only when the pane
 
 If a pane reported `working` and then prints nothing for 30 seconds, the daemon looks at its screen one last time. If no rule matches, the pane becomes `unknown`. The timer only ever moves a pane out of `working`, so it never overrides `needs_input`, `done` or `errored`.
 
-Set `TUIOS_AGENT_STALL_SECONDS` in the daemon's environment to change the window. `0` or a negative value turns the timer off.
+Set `agent_stall_seconds` in `[daemon]`, or `TUIOS_AGENT_STALL_SECONDS` in the daemon's environment, which wins over the file, to change the window. A negative value turns the timer off, and `0` is the default of 30 seconds. See [Daemon timings](Configuration#daemon-timings).
 
 ## Reading the state
 
@@ -205,6 +273,26 @@ The same three commands report `evidence_age_ms`: the milliseconds since the las
 - A title or screen rule that reads the same claim again does not reset it.
 - For a state that the detector or the stall timer inferred (`source` `detect` or `stall`), new output from the pane also resets it. A pane that keeps printing reads fresh.
 - The value is `null` for a pane that never had a state.
+
+## Context size
+
+*(Unreleased)*
+
+How full an agent's context is comes from what a source states, never from a guess:
+
+| Source | Tokens in context | Window |
+|--------|-------------------|--------|
+| The transcript of a Claude Code pane TUIOS has joined | The input side of the newest response's `usage` | Not known: the transcript does not say whether the extended window is on |
+| The status line feed (`tuios agent-statusline`) | The same sum from `context_window.current_usage` | `context_window.context_window_size` |
+| A protocol pane (`start-agent --protocol`) | The usage update's `used` | Its `size` |
+
+A subagent's records are not counted. TUIOS reads only the four token counts from a transcript record and never keeps its text.
+
+`list-agents --json` gives each row a `context` object, or `null` when no source said anything: `tokens`, `window` (only when a source stated it), `percent` and `near`. `near` is true at 80 percent or more, the same line as the rail's `ctx 84%`. Without a window there is no percent and no `near`. The values live in the pane's `meta` as `context_tokens` and `context_window`.
+
+The agents view draws it muted in the focus header: `ctx 612k` from the transcript alone, `ctx 612k/1M` once the window is known, or `ctx 42%` from a status line that gave only the percent. Past 80 percent it says `ctx 851k/1M near` in the warn colour. Each row of the list shows the same, without `ctx`. A row with nothing stated draws nothing.
+
+A pane joined to the wrong transcript shows the other agent's size, as it shows that agent's turn state.
 
 ## Subagents
 
@@ -259,7 +347,7 @@ images              = "path_paste"  # or "path_text" or "none"
 images_source       = "not measured"
 ```
 
-`images` tells how the harness takes an image that you attach to a reply. The daemon writes the image to a file on the machine of the pane, then:
+`images` *(Added in v0.10.1)* tells how the harness takes an image that you attach to a reply. The daemon writes the image to a file on the machine of the pane, then:
 
 | Value | Does |
 |-------|------|
@@ -414,9 +502,11 @@ The host that receives a copy has its own rules too. See [What a host lets you c
 The daemon checks the grants on every way into a pane: the control socket, the link sockets, the tmux shim's pane holder, prompts, `send-keys`, `run-command` and typing through the client protocol.
 
 - **Prompts.** A pane without `respond` cannot type into another pane that waits on a prompt. This applies to a pane with `admin` too. To give `respond` to one pane, use `tuios set-pane-grants` or `--grants`.
+- **Typing at a prompt on purpose.** A pane with `respond` still does not type into a pane on `needs_input` by mistake. `send-text`, `send-keys`, `paste-buffer` and `ask-agent` refuse it with `agent_blocked` unless you pass `--allow-blocked`. The tmux shim refuses a tmux script the same way.
+- **Agent state.** A pane reports the agent state of its own window only. A report about another pane needs `respond`. See [Agent state from another pane](#agent-state-from-another-pane).
 - **`run-command`.** From a pane without `respond`, `run-command` cannot type or press keys. Use `send-keys` or `send-text` with `-w`.
 - **`send-keys` with `PREFIX`.** `send-keys` with `PREFIX` from a pane is refused. Use the TUIOS command for the action, such as `focus-window`, `new-window` or `split-window`.
-- **`send-keys` with no window.** From a pane, `send-keys` with no `-w` types into the focused pane. TUIOS does not read these keys as key bindings.
+- **`send-keys` and `send-text` with no window.** From a pane, both need `-w`. Without it they are refused, because the focused pane may not be the one the agent means.
 - **Link sockets.** A process inside a pane, or a process that the daemon started, cannot connect to a link socket.
 - **Other machines.** Grants do not travel over a link. A pane on another machine that types into a pane here is held to the same prompt rule. It types into a pane that waits on a prompt only when this machine's link policy allows `respond`. See [Remote Hosts](Remote-Hosts).
 
@@ -453,7 +543,41 @@ tuios start-agent codex --name tests --prompt 'Run the tests and fix what fails.
 tuios start-agent --protocol acp 'opencode acp' --name helper
 ```
 
-`start-agent` opens a pane in the session `-s` names (creating it if needed), starts the agent, and returns once the agent shows it is at its prompt. With `--prompt`, it types the first prompt then. `--protocol acp` or `--protocol codex` runs the agent headless over the Agent Client Protocol or the Codex app-server: the pane shows the conversation as a transcript you type into, and reports the agent's state itself. In that pane, <kbd>Ctrl</kbd>+<kbd>C</kbd> cancels the running turn and every permission request it still waits on. <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line quits. To start the same prompt in several agents at once, each in its own git worktree, see [Worktrees](Worktrees#fan-out-one-prompt-several-agents).
+`start-agent` opens a pane in the session `-s` names (creating it if needed), starts the agent, and returns once the agent shows it is at its prompt. With `--prompt`, it types the first prompt then. `--protocol acp` or `--protocol codex` runs the agent headless over the Agent Client Protocol (versions 1 and 2, see [ACP versions](#acp-versions)) or the Codex app-server: the pane shows the conversation as a transcript you type into, and reports the agent's state itself. In that pane, <kbd>Ctrl</kbd>+<kbd>C</kbd> cancels the running turn and every permission request it still waits on. <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line quits. To start the same prompt in several agents at once, each in its own git worktree, see [Worktrees](Worktrees#fan-out-one-prompt-several-agents).
+
+### ACP versions
+
+*(Unreleased)*
+
+TUIOS speaks versions 1 and 2 of the Agent Client Protocol. Version 2 is a [draft of the spec](https://agentclientprotocol.com/protocol/v2/overview), which asks clients not to ask for it by default until it is final. So a pane asks for version 1 unless `[agents] acp_version = 2` says otherwise:
+
+```toml
+[agents]
+acp_version = 2   # 1 (default) or 2, the draft
+```
+
+Asking for 2 is safe with an agent that has only version 1. An agent picks the highest version it speaks at or below the one asked for, and one built before version 2 answers 1, as opencode 2.2.7 does: the pane speaks 1 on the same connection. An agent that refuses 2 is started again and asked for 1. When neither fits, the pane says which versions each side speaks, and an agent of version 2 only, met with the default, gets the line to turn version 2 on. The pane's first line names the version, such as `connected to opencode 2.2.7, ACP version 1`. The daemon reads the value when it starts a protocol pane, so a change applies to the next one.
+
+In version 2 a turn ends when the agent reports its foreground work idle, not when it answers the prompt, so the last words of a reply come before `turn finished`. The rest of what the pane does with version 2:
+
+| Version 2 | The pane |
+|-----------|----------|
+| `state_update` `requires_action` with no question on screen | `needs_input`, "the agent is waiting for input". `running` takes it back to `working` |
+| `state_update` `running` or `idle` with no turn of yours | `working`, then `done`: work the agent started on its own |
+| `agent_message` that replaces a streamed message | The rest, when it only adds to what was shown. Otherwise the whole message again, under "the agent replaced its message:" |
+| `agent_message` with no content | "the agent removed the message above" |
+| `tool_call_update`, `tool_call_content_chunk` | The call, created by its first update. A field sent as null is cleared |
+| A diff with a `git_patch` | The patch. A change with no text names its operation |
+| `plan_update`, `usage_update` | As in version 1. A `cost` of null clears the cost |
+| `notice` | A note line, or an error line for severity error |
+| `compaction_update` | "compacting the context", then "context compacted" or why it failed |
+| `available_commands_update` | "commands: /init /review" once per change. Type a command as a prompt to run it |
+| `config_option_update` | The model category's value goes to `model`. A mode change is a line |
+| A permission's `title`, `description` and `command` subject | The title under the call, the description as its reason, and the command's directory |
+| `$/cancel_request` for a permission | The question leaves the pane and the Inbox, answered cancelled |
+| An update kind TUIOS does not know | One line naming the kind, once |
+
+The terminal output of a version 2 agent's own terminals is not shown yet. The call says it has one, as in version 1. `tuios agent-proto --resume ID` reattaches to a conversation the agent kept, with `session/resume`. The pane advertises no file system, no terminal and no elicitation capability to the agent.
 
 ## Letting an agent drive TUIOS
 
@@ -465,18 +589,17 @@ tuios --skill fleet        # one topic
 tuios --skill all          # everything
 ```
 
-The topics are `panes`, `state`, `mail`, `inbox`, `fleet`, `hosts`, `grants`, `events`, `mcp`, `tmux`, `config`, `errors` and `recipes`.
+The topics are `panes`, `state`, `mail`, `inbox`, `fleet`, `checkpoints`, `ship`, `files`, `tml`, `notify`, `pair`, `hosts`, `clients`, `grants`, `events`, `stream`, `mcp`, `tmux`, `herdr`, `config`, `agents-off`, `errors` and `recipes`. In v0.11.0 the skill is written as tasks, every error code has a fix in `errors`, and `recipes` has recipes for many agents that work together. `tml` teaches an agent to write valid TML.
 
-To install it, run `tuios integration install`. *(Added in v0.10.1)* It writes a short `SKILL.md` that tells the agent to run `tuios --skill`, so the text that the agent reads always matches the TUIOS you have. Claude Code gets it in `~/.claude/skills/tuios/`. Codex, opencode and Pi get it in `~/.agents/skills/tuios/`. `--no-skill` leaves it out.
+To install it, run `tuios integration install` with the harness. *(Added in v0.10.1)*
 
-At the start of a session, the SessionStart hook that TUIOS installs tells Claude Code and Codex where they run: *(Added in v0.10.1)*
-
-```text
-You run in tuios pane 3a42ab8f in session work.
-Run `tuios --skill` to learn how to drive tuios.
+```bash
+tuios integration install claude-code
 ```
 
-The hook prints these lines only inside TUIOS. You do not reinstall the hooks to get them.
+The command writes a short `SKILL.md` that tells the agent to run `tuios --skill`. The agent then reads the text of the TUIOS you have installed, so the skill does not go out of date. Claude Code gets the file in `~/.claude/skills/tuios/`. Codex, opencode and Pi get it in `~/.agents/skills/tuios/`. TUIOS does not change a `SKILL.md` that it did not write, that you changed, or that is a symlink. `--no-skill` writes no skill.
+
+Do not copy the full text into a skill file with `tuios --skill >`. The copy goes out of date when you update TUIOS.
 
 An agent can also drive TUIOS as Model Context Protocol tools. `tuios integration install claude-code --mcp` registers `tuios mcp` as a server for Claude Code, Codex, Gemini CLI or opencode.
 

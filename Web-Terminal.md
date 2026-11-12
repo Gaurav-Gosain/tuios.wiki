@@ -16,26 +16,26 @@ It is a separate binary from `tuios`, so the main binary contains no web server.
 
 ## Install
 
-### Homebrew
+**Homebrew**
 
 ```bash
 brew tap Gaurav-Gosain/tap
 brew install tuios-web
 ```
 
-### Arch (AUR)
+**Arch (AUR)**
 
 ```bash
 yay -S tuios-web-bin
 ```
 
-### Script
+**Script**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install-web.sh | bash
 ```
 
-### Go
+**Go**
 
 ```bash
 go install github.com/Gaurav-Gosain/tuios/cmd/tuios-web@latest
@@ -43,7 +43,7 @@ go install github.com/Gaurav-Gosain/tuios/cmd/tuios-web@latest
 
 ## Quick start
 
-### 1. Start the server
+### Start the server
 
 ```bash
 tuios-web
@@ -51,7 +51,7 @@ tuios-web
 
 It listens on `http://localhost:7681`, and for WebTransport on UDP port 7682 of the same host.
 
-### 2. Open it
+### Open it
 
 Go to [http://localhost:7681](http://localhost:7681). The page picks the best transport on its own.
 
@@ -60,6 +60,8 @@ By default every browser attaches to one daemon session called `web`, created th
 ## Reaching it from another device
 
 A bind to an address other than loopback needs TLS and a password. TLS encrypts the keystrokes. The password controls who connects. `tuios-web` does not start without both, and it prints the commands to use.
+
+A password from a file or from `TUIOS_WEB_PASSWORD` gets a warning at start when it is shorter than 12 characters. `tuios-web` does not slow down wrong guesses. Use `--random-password`, or a longer password.
 
 ```bash
 # HTTPS from a self-signed certificate that tuios-web makes and keeps,
@@ -70,11 +72,16 @@ tuios-web --host 0.0.0.0 --auto-tls --random-password
 tuios-web --host 0.0.0.0 --cert cert.pem --key key.pem \
   --password-file ~/.config/tuios/web-password
 
-# Plain HTTP and no password, only on a network you trust
-tuios-web --host 0.0.0.0 --insecure --no-auth
+# Plain HTTP and no password, only on a network you trust.
+# --no-auth needs the address of one interface.
+tuios-web --host 192.168.1.20 --insecure --no-auth
 ```
 
-An empty `--host` listens on every interface. `tuios-web` applies the same rules to it as to `0.0.0.0`.
+`tuios-web` refuses `--no-auth` on `0.0.0.0` and `::`. These addresses also listen on this machine. `tuios-web` checks the Host header only on a loopback address, so a web page in your browser could open a shell there (DNS rebinding). Give `--no-auth` the address of one interface, or set a password.
+
+An empty `--host` listens on `localhost`. `tuios-web` still asks for a password or `--no-auth`, and for TLS or `--insecure`.
+
+`tuios-web` finds the address of a `--host` name once and binds that address. The rules on this page apply to the address, not to the name. A name that has both loopback and other addresses is refused.
 
 With `--auto-tls`, each browser shows a certificate warning on its first visit, because the certificate is self-signed. `tuios-web cert info` explains what the warning looks like and how to make it go away. The other `cert` subcommands are `new` (replace the certificate), `path` (print its path) and `rm` (delete it and the key).
 
@@ -101,9 +108,9 @@ On phones and tablets, `tuios-web` adds a key bar with the prefix key and button
 | `--cert-host` | | Extra DNS name or IP for the `--auto-tls` certificate. Repeatable. |
 | `--insecure` | off | Allow plain HTTP on a non-loopback address |
 | `--random-password` | off | Make a new password at start and print it |
-| `--password-file` | | Read the password from the first line of this file. The file must be yours, with mode 600 or 400. |
+| `--password-file` | | Read the password from the first line of this file. The file must be yours, with mode 600 or 400. On Windows, only you, SYSTEM and Administrators may read it. |
 | `--user` | `tuios` | User name that the browser must give with the password |
-| `--no-auth` | off | Serve a non-loopback address with no password |
+| `--no-auth` | off | Serve a non-loopback address with no password. Not with `0.0.0.0` or `::` |
 | `--allow-host` | | On a loopback `--host`, also accept this host name in the Host header. Give the name with no port. Repeatable. |
 | `--read-only` | off | Ignore all input from browsers |
 | `--max-connections` | `0` | Maximum concurrent connections. `0` means no limit. |
@@ -130,11 +137,35 @@ The gear button in the corner opens the settings panel. Settings are saved in th
 | Setting | Options |
 |---------|---------|
 | Transport | Auto (prefers WebTransport), WebTransport, WebSocket |
-| Renderer | Auto (prefers WebGL), WebGL, Canvas, DOM, vtgl (experimental) |
+| Renderer | Auto (prefers WebGL), WebGL, Canvas, DOM, vtgl (experimental), Worker engine (experimental). See [The worker engine](#the-worker-engine) |
 | Font size | 10 to 28 px, default 14 |
 | Toggles | Copy on select, blinking cursor, the browser's right-click menu, and capturing <kbd>Ctrl</kbd>+<kbd>W</kbd> and similar keys (fullscreen only) |
 
 The page ships with JetBrains Mono Nerd Font, so icons render without anything installed on the client.
+
+### The worker engine
+
+The worker engine is an experimental renderer from [sip](https://github.com/Gaurav-Gosain/sip) v0.10.0. It runs the terminal and the connection in Web Workers, off the page's main thread. A flood of output then does not freeze the page. The default renderer does not change.
+
+To turn it on, do one of these:
+
+- Open the gear, and set **Renderer** to **Worker engine (experimental)**.
+- Add `?renderer=engine` to the page address, for example `http://localhost:7681/?renderer=engine`.
+
+If the browser cannot run the engine, the page uses the xterm.js client and keeps working. The browser console says why.
+
+With 50 MiB of `cat` output in a TUIOS pane:
+
+| | xterm.js client | Worker engine |
+|---|---|---|
+| Time on the page's main thread | 2,767 ms | 18 ms |
+| Longest gap between frames | about 200 ms | 16.8 ms |
+
+16.8 ms is one frame at 60 Hz.
+
+## Scroll the strip with a finger
+
+With the worker engine renderer, a finger dragged sideways scrolls the strip of the `scrolling` layout. A tap, a vertical swipe and a long press keep their meaning. `appearance.niri_scroll_snap = true` lines the strip up on the nearest column when the finger lifts. A drag that starts on the rail, or a drag in another layout, does nothing.
 
 ## Paste
 
@@ -166,7 +197,9 @@ The browser draws the cursor shape and blink that the program in the pane sets, 
 
 Inline images work, with a smaller part of the Kitty graphics protocol than a native terminal supports.
 
-**Works:** direct base64 transmission (`t=d`), placing and deleting images, RGB, RGBA and PNG data, zlib compression, chunked transmission, source-region clipping, and images moving with scrolling. Sixel images work too.
+**Works:** direct base64 transmission (`t=d`), placing and deleting images, RGB, RGBA and PNG data, zlib compression, chunked transmission, source-region clipping, and images moving with scrolling.
+
+**Sixel:** the browser client always takes sixel. It does not go through the [xterm.js check](Architecture#graphics) that turns sixel off for other xterm.js terminals. A sixel picture shows, but it does not behave like the rest of the pane yet: it leaves a grey trail when the pane scrolls, it does not scroll away with the text, and it stays after `clear`. Kitty graphics are correct. See [issue #587](https://github.com/Gaurav-Gosain/tuios/issues/587).
 
 **Does not work:** file transmission (`t=f`), temporary files (`t=t`), shared memory (`t=s`), animation frame edits (`a=f`), and Unicode placeholders (`U=1`).
 
@@ -176,12 +209,12 @@ TUIOS tells programs what the browser can do. A program that asks whether it can
 
 ### Who can connect
 
-Every browser that opens `tuios-web` gets a shell on this machine. The session switcher reaches every session. Set a password to control who connects. The browser asks for a user name and the password. The user name is `tuios`. Use `--user` to change it.
+Every browser that opens `tuios-web` gets a shell on this machine. Go-to (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>S</kbd>) reaches every session. Set a password to control who connects. The browser asks for a user name and the password. The user name is `tuios`. Use `--user` to change it.
 
 `tuios-web` reads the password from one of these:
 
 - `--random-password`: `tuios-web` makes a new password at each start. It prints the password and a URL that holds it.
-- `--password-file <path>`: `tuios-web` reads the first line of the file. The file must belong to you, with mode 600 or 400. `tuios-web` does not check the file mode on Windows.
+- `--password-file <path>`: `tuios-web` reads the first line of the file. The file must belong to you, with mode 600 or 400. On Windows, only you, SYSTEM and Administrators may read or change it.
 - `TUIOS_WEB_PASSWORD`: `tuios-web` reads this environment variable. It does not pass the variable to panes. Your own processes can still read it from `/proc`, so use `--password-file` if you can.
 
 No flag takes the password itself, because other users can see command line arguments in `ps`. Give only one password source. A password and `--no-auth` do not go together.
@@ -198,6 +231,7 @@ What `tuios-web` needs depends on the address:
 | `--host` | Password | What happens |
 |---|---|---|
 | `localhost` or another loopback address | Optional | With no password, other users on this machine can connect. `tuios-web` prints one line at start to say so. |
+| `0.0.0.0` or `::` | Required | `tuios-web` does not start without a password. `--no-auth` is refused. |
 | Any other address, or an empty `--host` | Required | `tuios-web` does not start without a password or `--no-auth`. |
 
 With a password, sessions use WebSocket. A WebTransport connection carries no password, so `tuios-web` refuses it and the browser falls back to WebSocket.
@@ -300,7 +334,7 @@ tuios.example.com {
 
 A tunnel reaches the server without opening a port. Put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/) in front of the hostname, or anyone who finds it gets a shell.
 
-### 1. Create the tunnel
+### Create the tunnel
 
 ```bash
 cloudflared tunnel login
@@ -308,7 +342,7 @@ cloudflared tunnel create tuios
 cloudflared tunnel route dns tuios tuios.example.com
 ```
 
-### 2. Configure it
+### Configure it
 
 `~/.cloudflared/config.yml`:
 
@@ -322,7 +356,7 @@ ingress:
   - service: http_status:404
 ```
 
-### 3. Run both
+### Run both
 
 ```bash
 tuios-web --host 127.0.0.1 --allow-host tuios.example.com \
@@ -345,12 +379,10 @@ services:
       - "traefik.http.routers.tuios.rule=Host(`tuios.example.com`)"
       - "traefik.http.routers.tuios.entrypoints=websecure"
       - "traefik.http.routers.tuios.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.tuios.middlewares=tuios-auth"
-      - "traefik.http.middlewares.tuios-auth.basicauth.usersfile=/etc/traefik/htpasswd"
       - "traefik.http.services.tuios.loadbalancer.server.port=7681"
 ```
 
-The `basicauth` middleware is the only access control here, because the container runs `tuios-web` with `--no-auth`. Without the middleware, this publishes a shell to the internet.
+Traefik adds TLS. `tuios-web` in the container asks for the password (see [Docker](#docker)). Do not add a Traefik `basicauth` middleware as well. The browser sends only one login.
 
 ## Running as a service
 
@@ -367,10 +399,14 @@ RUN go build -o /out/tuios-web ./cmd/tuios-web
 FROM debian:bookworm-slim
 COPY --from=build /out/tuios-web /usr/local/bin/tuios-web
 EXPOSE 7681
-# Plain HTTP and no password inside the container: a proxy in front of it
-# must add TLS and a login. Or replace --no-auth with --password-file.
-ENTRYPOINT ["tuios-web", "--host", "0.0.0.0", "--insecure", "--no-auth"]
+# Plain HTTP inside the container: a proxy in front of it must add TLS.
+# tuios-web makes a new password at each start and prints it to the log.
+ENTRYPOINT ["tuios-web", "--host", "0.0.0.0", "--insecure", "--random-password"]
 ```
+
+A published port needs `--host 0.0.0.0`, and `tuios-web` refuses `--no-auth` there. So the container always needs a password. Read the password with `docker logs`.
+
+For a fixed password, use `--password-file` with a file that you mount into the container. The file must belong to the user that the container runs as, with mode 600 or 400.
 
 ### systemd
 
@@ -492,7 +528,7 @@ In a daemon session, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>q</kbd> opens the quit me
 v0.8.1 adds passwords to `tuios-web`. Some commands that worked in v0.8.0 are refused now.
 
 - A bind to an address other than `localhost` needs a password. `--auto-tls` or `--cert` alone is not enough. Add `--random-password` or `--password-file`. On a network you trust, add `--no-auth`.
-- An empty `--host` listens on every interface, so the same rule applies to it.
+- An empty `--host` listens on `localhost`, but the same rule applies to it.
 - A reverse proxy on this machine sends its own host name. Add that name with `--allow-host`, and add a password or `--no-auth`.
 - On `localhost` with no password, `tuios-web` still starts. It prints one line to say that other users on this machine can connect.
 - The password file must belong to you, with mode 600 or 400.

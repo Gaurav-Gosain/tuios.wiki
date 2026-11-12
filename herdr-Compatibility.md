@@ -12,7 +12,7 @@ Set `HERDR_SOCKET_PATH` to the TUIOS herdr socket. It is the daemon socket with 
 export HERDR_SOCKET_PATH="$XDG_RUNTIME_DIR/tuios/tuios.sock.herdr"
 ```
 
-When `XDG_RUNTIME_DIR` is not set, the socket is `/run/user/<uid>/tuios/tuios.sock.herdr` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock.herdr` otherwise *(Added in v0.9.3)*. In a TUIOS pane, `HERDR_SOCKET_PATH` is set already.
+When `XDG_RUNTIME_DIR` is not set, the socket is `/run/user/<uid>/tuios/tuios.sock.herdr` when `/run/user/<uid>` is yours with mode `0700`, and `/tmp/tuios-<uid>/tuios.sock.herdr` otherwise. In a TUIOS pane, `HERDR_SOCKET_PATH` is set already.
 
 To run Collie against TUIOS, start its bridge with the herdr adapter:
 
@@ -36,7 +36,15 @@ A pane id has herdr's form, `w<session>:p<window>`. The ids stay the same while 
 
 A TUIOS workspace is one of a session's numbered slots. A workspace shows as a tab when it holds a window, has a name, or is the one that shows.
 
-An agent's state shows as herdr's `agent_status`: `needs_input` is `blocked`, so a tool that shows the agents that need you shows these panes. `working`, `idle` and `done` keep their names, and `errored` shows as `done`.
+An agent's state shows as herdr's `agent_status`: `needs_input` is `blocked`, so a tool that shows the agents that need you shows these panes. `working` keeps its name, and `errored` and `limit_reached` show as `done`.
+
+As in herdr, `done` is an agent at rest with a finished turn that nobody looked at yet. An idle or done agent shows as `done` until someone looks at the pane, and then shows as `idle`. A pane counts as looked at when one of these occurs:
+
+- An attached client shows the pane focused.
+- You dismiss the Inbox item of the pane.
+- A herdr tool calls `pane.focus` or `agent.focus` on the pane, with or without an attached client.
+
+**Mark unread** in the Inbox makes the pane `done` again. Each change sends `pane.agent_status_changed`. `agent.wait` and `events.wait` match this status.
 
 ## What a tool can do
 
@@ -44,17 +52,19 @@ An agent's state shows as herdr's `agent_status`: `needs_input` is `blocked`, so
 - Read a pane with `pane.read`.
 - Type into a pane with `pane.send_text` and `pane.send_keys`.
 - Rename, focus, split and close panes.
-- Move a pane to a tab of any workspace with `pane.move`. A tab of another workspace moves the pane to that TUIOS session, and its program keeps running. *(Added in v0.10.0)*
 - Create, rename, focus, move and close tabs.
 - Create, rename and close workspaces.
 - List, create, open and remove git worktrees.
 - Follow changes with `events.subscribe`.
 - Report an agent's own state with `pane.report_agent` and the other report methods.
 - Start an agent in a pane with `agent.start`, and wait for its state with `agent.wait`.
+- Send a prompt to an agent with `agent.prompt`.
 
 `agent.start` types the agent's command only into a pane that is at its shell prompt with no agent in it. Any other pane answers `agent_pane_busy`, and nothing is typed. That includes a pane whose foreground program TUIOS cannot read.
 
-Other herdr methods, such as the plugin and layout methods, answer the error `unsupported`. The full table of methods is in [AGENT_STATE.md](https://github.com/Gaurav-Gosain/tuios/blob/main/docs/AGENT_STATE.md#herdr-compatibility).
+`agent.prompt` types the prompt into the agent and submits it, as `tuios ask-agent` does. A working agent gets the prompt too, and its harness queues it for the next turn, as in herdr 0.9.5. An agent that waits on a prompt is refused with `agent_blocked`, and nothing is typed. `tuios ask-agent` still refuses a working agent.
+
+The `plugin.*` methods and `popup.close` are answered by the tuios plugin host. See [Plugins](https://tuios.dev/docs/plugins). Some other herdr methods, such as the layout methods, answer the error `unsupported`. The full table of methods is in [AGENT_STATE.md](https://github.com/Gaurav-Gosain/tuios/blob/main/docs/AGENT_STATE.md#herdr-compatibility).
 
 ## herdr's command line
 
@@ -86,4 +96,5 @@ Each herdr method runs the TUIOS command that does the same work, with the same 
 - A tool that runs outside every pane has your full rights.
 - A tool that runs in a pane holds that pane's [grants](Agents#what-a-pane-may-do). A read needs `read`. Typing needs `write`. A create, close, rename or focus needs `admin`.
 
-> **Warning:** A pane may not type into another pane that waits on a prompt, unless it holds `respond`. The keys would answer the prompt. `admin` does not give `respond`.
+> [!WARNING]
+> A pane may not type into another pane that waits on a prompt, unless it holds `respond`. The keys would answer the prompt. `admin` does not give `respond`.

@@ -50,31 +50,54 @@ sections = "files,git"
 
 Both rails read the same sessions, files and git state. Each rail has its own scroll, cursor and mouse areas. On a narrow screen the second rail closes first. Every key of the edge tables is on the [configuration page](Configuration#two-edges).
 
-### A daemon session in a rail
+## A daemon session in a rail
 
 *(Added in v0.10.0)*
 
-A rail can show the panes of a daemon session in place of its sections. Set `session` in the edge table:
+A rail can show a daemon session in place of its sections. The panes of the session, on its current workspace, stack top to bottom in the rail. Make the sessions first, then name them in `config.toml`:
+
+```bash
+tuios new side-left --detach
+tuios new side-right --detach
+```
 
 ```toml
+[appearance.sidebar]
+enabled = true
+position = "right"
+width = 36
+
+[appearance.sidebar.right]
+session = "side-right"
+
 [appearance.sidebar.left]
 enabled = true
 width = 36
 session = "side-left"
 ```
 
-The panes of that session stack top to bottom in the rail. Click a pane to type in it. With the rail focused, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> makes a new pane below the others. `session_workspace` shows the rail only on one workspace. A detach does not stop the programs. See [A daemon session in a rail](Configuration#a-daemon-session-in-a-rail).
+Settings, then Sidebar, has a session name, a width and a workspace for each edge. An empty session name shows the sections again.
+
+- Click a pane in the rail to type in it. Each pane has its own title bar, and its close and minimize buttons act on that pane.
+- With the rail focused, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>c</kbd> make a pane in that session, under the others. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>|</kbd> also stacks the new pane under the others. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>n</kbd> and <kbd>p</kbd> change the active pane. Zoom makes a pane larger inside the rail.
+- When the rail cannot give each pane six rows, it shows a group of panes around the active pane.
+- *(Added in v0.10.0)* `session_workspace = 0`, the default, shows the rail on every workspace. `session_workspace = 2` shows it only on workspace 2.
+- The rail does not change the size of the session. It cuts the panes to fit, and another client of the session keeps its size.
+- While a session is in a rail, the custom command of that rail does not run.
+
+A switch of workspace, a hidden rail or a detach does not stop the session or its programs. A daemon restart does. The name can be set before the session exists. The rail then shows an error and tries again when the session is made.
 
 ## The sections
 
 | Section | What it lists |
 |---------|---------------|
-| `sessions` | Every session, grouped by machine when you have [remote hosts](Remote-Hosts). Worktree sessions sit under their repository, labelled by branch. A `global` group appears once a second machine is reachable. Sessions in a [space](Sessions-and-Daemon-Mode#spaces) sit under one heading for each space, in the order `tuios ls` uses *(Added in v0.10.1)* |
+| `sessions` | Every session, grouped by machine when you have [remote hosts](Remote-Hosts). Worktree sessions sit under their repository, labelled by branch. A `global` group appears once a second machine is reachable |
 | `terminals` | The panes of the current session |
 | `files` | The focused pane's directory. The list updates when a file is added, removed or renamed. See [the files section](Configuration#the-files-section) |
 | `agents` | Every pane running a coding agent, with its state. See [Agents](Agents) |
 | `git` | The focused pane's repository, branch, and how far it is ahead of or behind its upstream |
 | `custom` | The output of a command you write, one row per line. See [The custom section](Configuration#the-custom-section) |
+| `pane` *(Added in v0.12.0)* | A live terminal under its own heading. See [The pane section](#the-pane-section) |
 
 `appearance.sidebar.sections` is one string that says which sections the rail draws, in what order, and the most each may take:
 
@@ -106,7 +129,7 @@ While rows are out of view, the section draws a scroll thumb on the rail's edge 
 
 - The size of the thumb shows the part of the rows that is on the screen.
 - The thumb is at the first line only at the top of the section, and at the last line only at the bottom.
-- A hover preview of the panes of another session gets a thumb too.
+- A hover preview of the panes of another session gets a thumb too. When the terminals section is above the sessions section, the preview keeps the height of the section, so the session row under the pointer does not move.
 - The collapsed strip and a section of one line have no thumb.
 
 The thumb uses the `scrollbar_thumb` glyph of the [glyph set](Configuration#glyph-sets): `┃` by default, `#` with `--ascii-only` and `█` in the `heavy` set. When the thumb and the rule have the same glyph, as with a heavy border, the thumb is `█` (`#` with `--ascii-only`). `appearance.scrollbar` and `appearance.hide_scrollbar` change only the scroll bar of a pane.
@@ -150,8 +173,130 @@ On an agent row, `[keybindings.sidebar_agents]` answers first:
 | <kbd>u</kbd> | Mark the pane's finished turn unread again, for every client |
 | <kbd>z</kbd> | Snooze the pane's Inbox item |
 | <kbd>x</kbd> | Drop the newest queued message. <kbd>u</kbd> within 10 seconds queues it again. With nothing queued, <kbd>x</kbd> opens the menu as on any row |
+| <kbd>Space</kbd> | Open or close the subagent rows of the agent. It needs a subagent heading. See [Shape the rows](#shape-the-rows) |
 
 Every key can be rebound. See [Configuration](Configuration#keybindings).
+
+### The cursor row
+
+*(Added in v0.11.0)*
+
+While the rail has the keyboard, the row under the cursor has a lighter background. At 256 colours and truecolor, its text is also bold and underlined in the accent colour. The underline starts after the state glyph, so the marks in the gutter keep their meaning. At 16 colours the cursor row is in reverse video.
+
+![The rail has the keyboard. The cursor is on a pane row in the terminals section. The row has its own background, and its name is bold and underlined.](https://tuios.dev/shots/rail-cursor.webp)
+
+*The cursor row, with cursor_background set.*
+
+`appearance.sidebar.cursor_background` sets the background of that row:
+
+```toml
+[appearance.sidebar]
+cursor_background = "#45475a"   # or a slot name, such as "blue", or a role name, such as "accent"
+```
+
+- Empty, the default, keeps the theme's background for the cursor row.
+- The value is a hex colour, a palette index from `0` to `255`, a slot name or a role name.
+- The text colour does not change. Choose a background that your text is readable on.
+- The option sets only the cursor row while the rail has the keyboard. The row under the mouse pointer and the cursor of a rail without the keyboard keep their own background.
+- At 16 colours the option has no effect.
+- The option is on the settings page, in the Sidebar section.
+
+The focused pane's row in the terminals section carries the focus mark. When the rail does not show that row, the agents row of the pane carries the mark. This occurs when `sections` has no `terminals`, when the terminals section has no room for the row, and when the terminals section shows the panes of another session.
+
+## Quick look
+
+*(Added in v0.12.0)*
+
+Put the rail cursor on a row of the files section and press <kbd>Space</kbd>. The preview opens over the panes. Right-click a row and pick **Preview** to look at that row.
+
+The preview shows:
+
+- code with syntax colours and line numbers,
+- Markdown as formatted text,
+- a picture, a page of a PDF or a frame of a film,
+- JSON laid out for reading, and CSV and TSV as a table,
+- the files in an archive,
+- the names in a folder.
+
+A binary file shows its first 16 KiB in hex. A long text opens at once, and tuios reads more of it as you move. Line numbers after a jump to the end are estimates, and the preview says so. A search or a count stops after 5 seconds and says how far it went. Press <kbd>n</kbd> to go on.
+
+- **A PDF** shows one page and a bar with the page number. Click the bar to go to a page. At 16 colours the preview shows the words of the page.
+- **A film** shows one frame and a bar with the time. Click or drag the bar to move to a time. There is no playback. Press <kbd>t</kbd> to show 7 small frames from across the film. At 16 colours the preview shows the facts of the film.
+- **A GIF**: <kbd>J</kbd> and <kbd>K</kbd> step through its frames.
+- **A picture** uses Kitty graphics when the terminal supports them. Other terminals get block characters. At 16 colours the preview names the picture and does not draw it.
+
+A PDF page needs `pdftoppm`, and a film frame needs `ffmpeg`, on the machine that has the file. For a listing on another machine, that machine reads the file and sends the preview. Its host policy must allow `files`.
+
+<kbd>↑</kbd> and <kbd>↓</kbd> (or <kbd>j</kbd> and <kbd>k</kbd>) move the cursor to the next row, and the preview shows that row. <kbd>Space</kbd> or <kbd>Esc</kbd> closes the preview. A click outside it closes it too. When the rail loses the keyboard, the preview closes.
+
+These keys work while the cursor is in the list. The preview shows the keys that work now. Every other key goes to the rail.
+
+| Key | Action |
+| --- | --- |
+| <kbd>J</kbd> <kbd>K</kbd> | Move half a page, one page of a PDF, or 5 percent of a film |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> <kbd>Ctrl</kbd>+<kbd>U</kbd> | Move half a page |
+| Mouse wheel over the preview | Move 3 lines, one page of a PDF, or 1 percent of a film |
+| <kbd>t</kbd> | Show or hide the small frames of a film |
+| <kbd>v</kbd> | Show the next view: the diff of a changed file, then the details |
+| <kbd>Tab</kbd> | Move the keyboard into the file |
+| <kbd>f</kbd> | Fill the area of the panes, or go back |
+
+Inside the file, every key acts on the preview:
+
+| Key | Action |
+| --- | --- |
+| <kbd>j</kbd> <kbd>k</kbd> | Move one line, one page of a PDF, or 1 second of a film |
+| <kbd>h</kbd> <kbd>l</kbd> | Move 1 second of a film, or one column of a table |
+| <kbd>v</kbd> | Show the next view: the diff of a changed file, then the details |
+| <kbd>t</kbd> | Show or hide the small frames of a film |
+| <kbd>d</kbd> <kbd>u</kbd> | Move half a page |
+| <kbd>g</kbd> <kbd>G</kbd> | Go to the start or the end, or the first or last page |
+| <kbd>/</kbd> | Search in a text. Lower case ignores case |
+| <kbd>n</kbd> <kbd>N</kbd> | Go to the next match, or the one before |
+| <kbd>:</kbd> | Go to a line number, or a page of a PDF |
+| <kbd>w</kbd> | Wrap long lines, or cut them |
+| <kbd>f</kbd> | Fill the area of the panes, or go back |
+| <kbd>Esc</kbd> or <kbd>Tab</kbd> | Move the keyboard back to the list |
+| <kbd>Space</kbd> | Close the preview |
+
+Change these keys in `[keybindings.quick_look]` *(Unreleased)* and `[keybindings.quick_look_inside]`.
+
+## Drag a file into a pane
+
+*(Added in v0.12.0)*
+
+Press a row of the files section, move the pointer out of the rail, and release the button over a pane. The pane gets the path. <kbd>I</kbd> on a row does the same for the focused pane. A drag never copies or moves the file.
+
+- While you drag, a heavy frame in the accent colour shows the pane under the pointer. A pane that does not take the path gets the frame in the warning colour.
+- A label at the pointer shows the name, the pane and the program in the pane.
+- <kbd>Esc</kbd> cancels the drag. A release over the rail, the dock or an empty area does nothing.
+- After the drop, the pane has the focus and the mode does not change.
+
+tuios quotes the path for the program in the pane. It knows sh, bash, rbash, zsh, dash, ksh, ksh93, mksh, lksh, oksh, loksh, pdksh, posh, yash, ash, hush, fish, nu, csh, PowerShell, elvish and cmd. Other programs get POSIX single quotes. A name with a backslash before a quote or another backslash, or a name that ends in a backslash, gets its quotes and backslashes outside the single quotes. Then fish behind tmux or `script` reads the path as a POSIX shell does. A folder path ends in `/`, and a space follows the path. Hold <kbd>Alt</kbd> when you release a folder to type a `cd` to it.
+
+tuios does not paste the path in these cases. The label and a dock note say why:
+
+- The pane is on another machine.
+- The pane runs ssh or mosh, or its shell reports a folder on another machine.
+- The file is in a listing from another machine.
+- The name holds a line break or a control character.
+- The pane is in copy mode.
+
+To turn the drag off, set `appearance.sidebar.file_drag = false`.
+
+## The pane section
+
+*(Added in v0.12.0)*
+
+The rail can run a program in a real terminal under its own heading. Put `pane` in `sections` and describe the program in `[appearance.sidebar.pane]`. See [the keys](Configuration#the-pane-section).
+
+- The program runs in the session, so it survives a detach. Tiling, layouts, the terminals section and `tuios list-windows` leave the pane out. `tuios list-windows --rail` lists it.
+- The pane is as wide as the rail's content and as tall as the lines the section gets. When the rail is hidden, folded, narrower than 10 columns or gives the section no lines, the program keeps running at its last size.
+- Click the pane, or press <kbd>P</kbd> in window mode (`focus_rail_pane` *(Added in v0.12.0)*), to type into it. <kbd>Alt</kbd>+<kbd>Esc</kbd>, a click outside the pane or the leader key gives the keyboard back. <kbd>Esc</kbd> goes to the program.
+- A program that asks for the mouse gets clicks, motion and the wheel.
+- The pane shows text only. Kitty images are not drawn in the rail.
+- When the program exits, the pane closes and the section says so. Click the line to start it again.
+- A session has one rail pane, and only the main rail draws it. If two clients name different commands, the last one to ask replaces the pane.
 
 ## Edit and search files
 
@@ -164,8 +309,7 @@ The search stops after about 2.5 seconds and skips `.git`, `node_modules`, `.ven
 ## Using it with the mouse
 
 - Click a session to switch to it, or a pane to focus it.
-- Click a session on another machine to open it, also when its link is down. *(Added in v0.10.0)* On a machine that is up, the dock says "Connecting to HOST". On a machine that is not up, tuios says "Reconnecting to HOST" and opens the session when the link comes up. The wait ends after one minute, or at once when the machine has no daemon or needs a sign-in, and tuios says why.
-- When the `terminals` section is above the `sessions` section, a hover on a session row shows its panes and keeps the height of the section, so the row under the pointer does not move. *(Added in v0.10.0)*
+- *(Added in v0.10.0)* Click a session of another machine to open it. When the link to that machine is up, the dock says `Connecting to HOST`. When the link is down, TUIOS says `Reconnecting to HOST` and opens the session when the link comes up. The wait ends after one minute, and TUIOS says why. See [Remote Hosts](Remote-Hosts#after-sleep).
 - Click the `+` on a section header to make a session or a terminal. The `+` beside a machine makes a session on that machine.
 - Right-click a row for its menu. A folder's menu has **Copy path**, which copies its absolute path.
 - Right-click the header of a repository, or the row of a worktree session, and select **New worktree...** to make a worktree session. See [Worktrees](Worktrees#from-the-rail).
@@ -181,9 +325,9 @@ Each row shows the pane's state glyph and its name. A row says how long it has b
 - **Working:** what the agent is doing now, such as `Bash: go test ./...`, when its hooks report it.
 - **Needs you:** a word for what it needs (`approval`, `question`, `risky`, `plan`) and what the pane asks.
 - **Finished, not yet seen:** the first line of what the agent last said.
-- **At rest:** nothing.
+- **At rest:** nothing, or `limit reached` for an agent that stopped on its harness's [usage limit](Agents#a-usage-limit).
 
-`ctx 84%` appears once the agent's context is 80% full or more, and `1 queued` at the right edge while messages wait in its [queue](Inbox-and-Review#replying-and-the-queue).
+`ctx 84%` appears once the agent's context is 80% full or more (see [Context size](Agents#context-size)), and `1 queued` at the right edge while messages wait in its [queue](Inbox-and-Review#replying-and-the-queue).
 
 ```
 │ agents      2 need you
@@ -247,11 +391,25 @@ subagent_max_rows = 4
 subagent_hide_finished = "20s"
 ```
 
+With `subagent_rows = "tree"`, the rows look like this:
+
+```
+ agents
+ ◊ lead
+    claude · 4 of 4 run
+ ├─ ● Research tmux
+ │    Bash: go test ./…
+ ├─ ● Audit the rail
+ │    Read: internal/a…
+ └─ ● Check CI
+      Bash: gh run list
+```
+
 - A click on the heading, or <kbd>Enter</kbd> on it, opens or closes the rows. <kbd>Space</kbd> does the same with the cursor on the agent row or on its heading. The action is `agent_subagents`, in `[keybindings.sidebar_agents]`. It does nothing without a visible heading.
-- A closed heading shows `▸`. The rail keeps the state of each pane until the client stops.
+- A closed heading shows `▸`. On a tall section, its second line names the subagents. The rail keeps the state of each pane until the client stops.
 - The daemon keeps a finished subagent for 60 seconds, or 5 minutes when it failed. `subagent_hide_finished` can remove a row earlier. It cannot keep a row longer than the daemon does.
-- Each of the five `subagent_*` options can be set again in `[appearance.sidebar.left]` or `[appearance.sidebar.right]`, for the rail on that edge.
-- `tuios set-config` and the settings page refuse a bad `subagent_fields`, `subagent_hide_finished` or `agent_rest_fold` value.
+- Each of the five `subagent_*` options can be set again in `[appearance.sidebar.left]` or `[appearance.sidebar.right]`, for the rail on that edge. A key that the edge table does not set uses the value from `[appearance.sidebar]`.
+- `tuios set-config` and the settings page refuse a bad `subagent_fields`, `subagent_hide_finished` or `agent_rest_fold` value. A `subagent_fields` list that names no field gives a warning when the config loads.
 
 On a rail 30 columns wide or narrower, a pane running an agent is listed once, in the agents section, and the terminals section keeps the panes that run no agent. Rows that have rested longer than `agent_rest_fold` (an hour by default) fold into one `+N at rest` line. <kbd>Enter</kbd> or a click on it shows them again. A row that needs you, a working agent, the focused pane, a pane with messages queued and a pane whose agent has subagents at work never fold.
 
@@ -289,27 +447,6 @@ A machine that does not answer keeps its header row. The right end of the row sa
 
 When messages wait for the machine, the count comes first, as in `3 queued, offline`. On a narrow rail, the row shows `3 queued`, and then the count in place of part of the name. With no messages waiting, a narrow row shows `✕` (`x` with ASCII glyphs), so a down machine does not look like one that is up. A machine that is connecting gets no mark.
 
-## Styles
-
-*(Added in v0.10.1)*
-
-Three keys under `[appearance.sidebar]` set the look of the rail:
-
-| Key | Values | What it does |
-|-----|--------|--------------|
-| `row_style` | `bar` (default), `marker`, `underline`, `pill` | How the rail marks the session you are on and the focused pane. `marker` draws `›` in the gutter (`>` with ASCII glyphs). `underline` underlines the name in the session's colour. `pill` puts the name on a fill of the session's colour |
-| `header_style` | `auto` (default), `plain`, `rule`, `pill`, `icon` | How a section header is drawn. `auto` draws a rule after an uppercase header. `pill` puts the label on a quiet fill. `icon` puts the section's icon before the label |
-| `density` | `normal` (default), `roomy` | `roomy` puts a blank row before each section header after the first. The panes do not move |
-
-```toml
-[appearance.sidebar]
-row_style = "pill"
-header_style = "icon"
-density = "roomy"
-```
-
-A row that waits for a person keeps its attention mark in the gutter. The section icons are glyph roles: `section_sessions`, `section_terminals`, `section_agents`, `section_files` and `section_git`. With no icon, the header is plain. All three keys are on the settings page, in the Sidebar section.
-
 ## Other options
 
 | Key | Default | Meaning |
@@ -324,6 +461,9 @@ A row that waits for a person keeps its attention mark in the gutter. The sectio
 | `folder_click` | `"navigate"` | `navigate`, `cd` (send the focused pane there) or `both`. TUIOS types a `cd` only into a shell at its prompt |
 | `file_actions` | `true` | Allow create, rename, delete, copy, cut and paste |
 | `file_delete` | `"trash"` | `trash` or `permanent` |
+| `file_drag` *(Added in v0.12.0)* | `true` | Drag a file row onto a pane. See [Drag a file into a pane](#drag-a-file-into-a-pane) |
+| `group_main` *(Added in v0.12.0)* | `false` | Put a repository's main checkout under the repository row. See [Group the main checkout](Configuration#group-the-main-checkout) |
+| `peek` *(Added in v0.12.0)* | `true` | Show the panes of the session under the pointer or the cursor. See [Session peek](Configuration#session-peek) |
 | `agent_rest_fold` | `"1h"` | How long an agent row rests before it folds. A duration, or `off` |
 | `subagent_rows` *(Added in v0.9.3)* | `"rows"` | `rows`, `tree` or `count`. How an agent row shows its subagents |
 | `subagent_collapse` *(Added in v0.9.3)* | `"off"` | `off`, `expanded` or `collapsed`. A heading over the subagent rows |
@@ -332,6 +472,7 @@ A row that waits for a person keeps its attention mark in the gutter. The sectio
 | `subagent_hide_finished` *(Added in v0.9.3)* | `"off"` | A duration after which a finished subagent leaves the rail, or `off` |
 | `header_case` *(Added in v0.9.3)* | `"lowercase"` | `lowercase` or `uppercase`. Applies to every rail header |
 | `background` | `""` | The rail's background: `off`, `theme` or `#RRGGBB`. Empty follows `appearance.background` |
+| `cursor_background` *(Added in v0.11.0)* | `""` | The background of the cursor row while the rail has the keyboard. See [The cursor row](#the-cursor-row) |
 
 "cd here" types a `cd` only into a pane whose shell is at its prompt. In daemon mode, the daemon does this check. TUIOS types no `cd` for a folder whose name holds a quote, a backslash or a control character. The dock says when it did not type.
 

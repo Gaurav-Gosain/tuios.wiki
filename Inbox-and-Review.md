@@ -1,4 +1,4 @@
-One list of everything your agents are waiting on, a view of every agent and its conversation, answers from wherever you are, safer approvals, replies queued for a busy agent, and a review of what an agent changed.
+One list of everything your agents are waiting on, a view of every agent with its conversation and the forms it showed you, answers from wherever you are, safer approvals, replies queued for a busy agent, and a review of what an agent changed.
 
 The Inbox is one list of everything waiting for you, in every session and on every linked machine: approvals and questions an agent is blocked on, questions an agent put to you, mail, agents that errored, conversations to resume after a restart, and finished turns you have not looked at. From it you answer prompts, reply to agents and review what they changed.
 
@@ -21,19 +21,18 @@ A person who never runs an agent is not shown any of this. Until an agent has be
 
 | Key | Does |
 |-----|------|
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> | Open the Inbox |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> | Open the [agents view](#the-agents-view). The Inbox is its Needs you group |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>o</kbd> | Go to the oldest item that needs you, switching session and workspace. <kbd>o</kbd> again goes to the next |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>O</kbd> | Go to the newest finished turn you have not seen. <kbd>O</kbd> again goes to the next older one |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>M</kbd> | Open the Inbox on its mail. <kbd>m</kbd> there opens the whole mailbox |
-| <kbd>Tab</kbd> in the Inbox | Show every agent in one list, with its conversation. See [The agents view](#the-agents-view) |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>M</kbd> | Open the agents view on the mail for you. <kbd>m</kbd> there opens the whole mailbox |
 
 The palette has them too: type `agent`.
 
-Rows are grouped under Approvals, Plans, Questions, Mail, Errored, Resume and Done, oldest first in each group. Mail to another machine whose link is down waits under Waiting to send. A row shows its kind's glyph, the pane's name, what it said, its session and how long it has waited. The footer offers only the keys that act on the row under the cursor, the one that answers it first. An item closes by itself when what opened it stops being true: the agent leaves `needs_input`, the mail is read, or someone looks at the pane that finished.
+The Inbox items are the Needs you group at the top of the agents view: approvals, questions, plans, mail for you, errors and conversations to resume. Mail to another machine whose link is down waits under Waiting to send. A row shows the pane's name, what it asks, its session and how long it has waited. The footer offers only the keys that act on the row under the cursor. An item closes by itself when what opened it stops being true: the agent leaves `needs_input`, the mail is read, or someone looks at the pane that finished.
 
-<kbd>f</kbd> shows one kind at a time. <kbd>/</kbd> narrows the list with a selector, such as `harness:codex needs:you` or `session:api-fan-*`. See [Selectors](#selectors).
+<kbd>f</kbd> shows only the items, then one kind at a time, then every agent again. <kbd>/</kbd> narrows the list with a selector, such as `harness:codex needs:you` or `session:api-fan-*`. See [Selectors](#selectors).
 
-Every key in the Inbox is rebindable. The full list is on the [Keybindings](Keybindings#inbox-and-mailbox) page.
+Every key in the agents view is rebindable. The full list is on the [Keybindings](Keybindings#inbox-and-mailbox) page.
 
 From a shell:
 
@@ -51,7 +50,7 @@ Approvals
 Questions
    46s  #1     docs/claude  which retry policy?
 
-2 waiting. Open the Inbox with the prefix key then i, or jump to the oldest with the prefix key then o.
+2 waiting. Open the agents view with the prefix key then i, or jump to the oldest with the prefix key then o.
 ```
 
 Only a person at an attached client can dismiss, snooze or answer an item. An agent cannot empty the list you read to find out what the agents want.
@@ -65,7 +64,7 @@ Only a person at an attached client can dismiss, snooze or answer an item. An ag
 | <kbd>1</kbd> to <kbd>9</kbd> | Choose that option |
 | <kbd>a</kbd> | Approve |
 | <kbd>A</kbd> | Approve and do not ask again, when the menu offers it |
-| <kbd>d</kbd> | Deny |
+| <kbd>d</kbd> | Reject |
 | <kbd>Tab</kbd> | Type an answer |
 | <kbd>r</kbd> | Read the prompt again |
 | <kbd>Enter</kbd> | Go to the pane instead |
@@ -110,14 +109,14 @@ hold_seconds = 120
 
 Then run `tuios integration install claude-code` (or `opencode`, `kilo`, `qwen`) again, so its hook is the version that waits.
 
-While a prompt is held, the harness shows nothing in its pane. The Approvals row shows the request, such as `approve Bash: go test ./...`, and the whole line is under the list:
+While a prompt is held, the harness shows nothing in its pane. The row under Needs you shows the request, such as `approve Bash: go test ./...`, and its card beside the list shows the whole line:
 
 | Key | Does |
 |-----|------|
-| <kbd>1</kbd> | Allow once |
-| <kbd>2</kbd> | Always allow. Offered only when every rule it adds can be shown, and the rules are shown |
-| <kbd>3</kbd> | Deny |
-| <kbd>n</kbd> | Deny with a reason you type, which the model reads |
+| <kbd>a</kbd>, <kbd>1</kbd> | Allow once |
+| <kbd>A</kbd>, <kbd>2</kbd> | Always allow. Offered only when every rule it adds can be shown, and the rules are shown |
+| <kbd>r</kbd>, <kbd>3</kbd> | Reject |
+| <kbd>R</kbd> | Reject with a reason you type, which the model reads |
 
 A key answers only what you have read: the digits do nothing until the item has been on screen, unchanged, for 0.4 seconds. Only a request that fits on one line whole is held, such as a shell command or a file read. An edit, an MCP tool call or a long command is answered in the pane as before.
 
@@ -125,7 +124,7 @@ The hold ends with no answer, and the harness asks in its own pane, when `hold_s
 
 ### Risk rules
 
-An approval whose command matches a risk rule is marked risky: its row reads `risky:`, the rail's word for it is `risky`, and the detail names each rule. <kbd>1</kbd> and <kbd>2</kbd> then allow it only on a second press of the same key within 3 seconds. The first press sends nothing and says when it lapses. <kbd>3</kbd> denies with one press. The daemon enforces this too: an allow of a risky call that does not name the rules it matched is refused.
+An approval whose command matches a risk rule is marked risky: its row reads `risky:`, the rail's word for it is `risky`, and the card names each rule. <kbd>1</kbd> and <kbd>2</kbd> then allow it only on a second press of the same key within 3 seconds. The first press sends nothing and says when it lapses. <kbd>3</kbd> rejects with one press. The daemon enforces this too: an allow of a risky call that does not name the rules it matched is refused.
 
 The shipped rules are matched against every command of a shell line, after `sudo`, `env` and similar wrappers, and inside `sh -c`, `$( )`, backticks and `eval`:
 
@@ -163,14 +162,14 @@ pattern = '\bkubectl\s+(apply|delete)\b'
 
 ### Plans
 
-With approvals on for Claude Code, a plan it asks you to approve when it leaves plan mode is held too, under Plans. The row is the plan's title and length, and the whole plan is under the list. <kbd>J</kbd> and <kbd>K</kbd> scroll it.
+With approvals on for Claude Code, a plan it asks you to approve when it leaves plan mode is held too. The row is the plan's title and length, and its card beside the list shows the whole plan. <kbd>J</kbd> and <kbd>K</kbd> scroll it.
 
 | Key | Does |
 |-----|------|
 | <kbd>1</kbd> | Approve. Claude Code leaves plan mode and still asks before each edit |
 | <kbd>2</kbd> | Approve and accept edits for this session, when Claude Code offers that |
 | <kbd>3</kbd> | Keep planning |
-| <kbd>n</kbd> | Keep planning, with a reason you type |
+| <kbd>R</kbd> | Keep planning, with a reason you type |
 
 <kbd>1</kbd> and <kbd>2</kbd> work only once the plan's last line has been on screen. <kbd>1</kbd> is the safest answer, which differs from Claude Code's own menu on purpose. Set `hold_plans = false` under `[agents.approvals]` to answer plans in the pane.
 
@@ -184,6 +183,31 @@ tuios ask-human 'Deploy the branch to staging?' -o yes -o no -o later
 
 The question waits in the Inbox under Questions. When your client shows the pane that asked, the Inbox opens on it at once, and a digit picks the answer. From any other pane it raises the usual alert and waits. The command prints your answer and exits `0`. If its `--timeout` runs out first it exits `2`, the question stays, and your answer is mailed to the asking pane when you give it. Only you can answer: an agent calling it gets `not_human`.
 
+While the question waits, the pane that asked shows `needs_input`, with the question as its note. The rail, `list-agents` and `wait-for agent-state` see it. When the call returns, the pane shows its earlier state again. A pane that is already on `needs_input` keeps its own prompt. A question from outside every pane changes no pane's state.
+
+```bash
+tuios list-agents -s work
+```
+
+```
+╭───────────┬────────┬────────────────────────┬─────────┬────────┬──────┬───────────────────────────────╮
+│ ID        │ NAME   │ STATE                  │ HARNESS │ SOURCE │ MAIL │ NOTE                          │
+├───────────┼────────┼────────────────────────┼─────────┼────────┼──────┼───────────────────────────────┤
+│ *a021e941 │ caller │ needs_input (question) │ (none)  │ report │      │ Deploy the branch to staging? │
+╰───────────┴────────┴────────────────────────┴─────────┴────────┴──────┴───────────────────────────────╯
+```
+
+A script that waits for `needs_input` now also wakes on such a question. To tell the two apart, read `list-attention`: the question is an item of kind `ask`.
+
+The question is one line of at most 160 bytes, and each answer at most 60 bytes. A longer question is refused, and the error names the next step:
+
+```
+ask-human failed: the question is 200 bytes, and the limit is 160 bytes.
+Most likely cause: Nothing was asked. Send the details to the person in a
+message, then ask a short question.
+Fix: run 'tuios send-agent-message -s work -w human "<the details>"'.
+```
+
 ## Snoozing, undo and unread
 
 Some of what lands in the Inbox is for later.
@@ -191,6 +215,7 @@ Some of what lands in the Inbox is for later.
 - <kbd>z</kbd> snoozes the item, then <kbd>1</kbd> for 15 minutes, <kbd>2</kbd> for an hour, <kbd>3</kbd> until 9:00 tomorrow, or <kbd>4</kbd> until it changes. A snoozed item leaves the list and the counts, and comes back early when the pane reports something new.
 - <kbd>S</kbd> shows the snoozed items under a Snoozed heading. <kbd>z</kbd> on one wakes it now.
 - <kbd>d</kbd> dismisses. <kbd>u</kbd> undoes the last dismiss or snooze for 10 seconds.
+- A card that asks nothing, such as a finished turn in Ready for review, has a cross at the right of its head. A click on it dismisses the item, as <kbd>d</kbd> does. The agent's row stays, and its next turn brings a new card.
 - On the rail, <kbd>u</kbd> on an agent row marks its finished turn unread again, for every client, and <kbd>z</kbd> opens the Inbox on it to snooze.
 
 An approval the Inbox holds, a plan, and a question from `ask-human` cannot be snoozed, because an agent is waiting on them.
@@ -202,49 +227,227 @@ Try the keys on a pretend Inbox. Focus the list, then allow the risky command, s
 
 ## The agents view
 
-<kbd>Tab</kbd> in the Inbox shows every agent in one list: the agents of this session, of the other sessions, and of linked machines. <kbd>Tab</kbd> again goes back to the attention list. The Inbox opens on the view you used last. *(Added in v0.10.1)*
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> opens one full-screen view of every agent: the agents of this session, of the other sessions, and of linked machines. The agents are grouped by what each one needs from you:
 
-Each row shows the agent's state mark, its name, its session, what it does and how long it has done it. The row also shows what waits for the agent: queued replies, unread mail and subagents. An agent on another machine has the machine's name before its session. The rows come from the rail's agents section, so the two lists always agree.
+| Group | Holds |
+|-------|-------|
+| Needs you | The Inbox items: approvals, questions, plans, mail for you, errors and conversations to resume |
+| Ready for review | A finished turn you have not looked at |
+| Working | Agents in the middle of a turn |
+| Idle | Agents at rest, and agents stopped on a [usage limit](Agents#a-usage-limit) |
+| Settled *(Added in v0.12.0)* | Agents you put away, and agents at rest for more than an hour. See [Settling an agent](#settling-an-agent) |
+| Snoozed | The items you snoozed, when <kbd>S</kbd> shows them |
+
+![The agents view. Agents are grouped under Needs you, Working and Idle. Beside the list, the thread of the Claude Code agent api shows its answer, an edit to retry.go as a diff with line numbers, a test run and its last answer. The reply area is at the foot.](https://tuios.dev/shots/agents-view.webp)
+
+On a wide screen each row has two lines. The first has the state mark, the name, the harness, the session (or the machine, for an agent on another one) and how long the agent has been in its state. The second says the one thing worth reading: what a Needs you row asks, what a working agent does now, or the branch of one ready for review, with its pull request and checks. Subagents hang under their agent. The attempts of a [fan](#fans-compare-and-judge) sit under one row with the fan's task. The rows come from the rail's agents section, so the two lists always agree.
+
+Beside the list, the focus shows the selected agent: its name, harness and state, its branch, machine and folder, how full its context is (`ctx 612k/1M`, and `near` past 80 percent; see [Context size](Agents#context-size)), then a row of tabs, and at the bottom the card of what it asks. A held approval's card shows the whole command, where it runs, and the buttons that answer it. The card stays under every tab. <kbd>[</kbd> and <kbd>]</kbd> switch the tab:
+
+| Tab | Shows |
+|-----|-------|
+| Thread | The agent's conversation. See [The thread](#the-thread) |
+| Changes | Every edit of the last turn, whole. It shows once tuios reads the agent's transcript |
+| Artifacts *(Added in v0.11.0)* | The forms, dashboards and screenshots the agent showed you. It shows once the agent has shown something. See [Artifacts](#artifacts) |
+| Checkpoints | The agent's [checkpoints](Checkpoints), newest first |
+| Pane | The agent's live pane |
+
+A tab with items shows the count, such as `Artifacts 3`. At 170 columns and wider, a side column beside the focus also shows the live pane, the files the last turn changed, and the checkpoints.
 
 | Key | Does |
 |-----|------|
 | <kbd>j</kbd>, <kbd>k</kbd> | Move |
-| <kbd>f</kbd> | Show one group: all, needs you, working, done, error |
-| <kbd>s</kbd> | Sort: needs you first, name, most recent change, session |
+| <kbd>Enter</kbd> | Go to the agent's pane and close the view. On mail, open the thread |
+| <kbd>a</kbd> <kbd>A</kbd> <kbd>r</kbd> <kbd>R</kbd> | On a held approval: allow once, always allow, reject, reject and say why. <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> still work |
+| <kbd>r</kbd>, <kbd>i</kbd> | With no approval waiting: write a reply. See [Replying and the queue](#replying-and-the-queue) |
+| <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> *(Unreleased)* | Give the keys to the next or previous region: the list, the focus, the reply, the side column. See [Regions](#regions) |
+| <kbd>N</kbd> *(Unreleased)* | Go to the next agent that needs you, and from the top again after the last |
+| <kbd>g</kbd>, <kbd>G</kbd> | Go to the first or last agent. When the thread is scrolled up, <kbd>G</kbd> first shows its newest lines and follows it again |
+| <kbd>Space</kbd> | Read an approval's or a question's prompt and answer it here |
+| <kbd>n</kbd> *(Added in v0.11.0)* | Start a new agent. See [Starting an Agent](https://tuios.dev/docs/new-agent) |
+| <kbd>c</kbd> *(Added in v0.11.0)* | On an attempt of a fan: compare the attempts. See [Fans, compare and judge](#fans-compare-and-judge) |
+| <kbd>o</kbd> *(Added in v0.11.0)* | Open what the agent showed you, such as a form, on its Artifacts tab, and use it. <kbd>Esc</kbd> goes back to the list |
+| <kbd>x</kbd>, <kbd>\*</kbd> | Mark the agent, or every agent shown, for a bulk answer. See [Many agents at once](#many-agents-at-once) |
+| <kbd>f</kbd> | Show only what needs you, then each kind of item, then every agent |
+| <kbd>s</kbd> | Open the Group menu under the header: <kbd>1</kbd> groups by state, <kbd>2</kbd> by session, <kbd>3</kbd> by machine, <kbd>4</kbd> by project, and <kbd>s</kbd> steps the order inside each group. The arrows and <kbd>Enter</kbd> pick too, and <kbd>Esc</kbd> closes it. Needs you stays on top in every grouping. A click on Group opens the same menu. The header's Board and machine controls open menus of their own: Agents or Board, and All machines or one machine |
+| <kbd>\\</kbd> *(Unreleased)* | Show the agents as a column beside the focus, or as a strip of chips above it |
+| <kbd>&lt;</kbd>, <kbd>&gt;</kbd> *(Unreleased)* | Make the list narrower or wider. A drag on its edge does the same |
+| <kbd>Z</kbd> *(Unreleased)* | Show the region that has the keys alone, or the whole view again |
+| <kbd>w</kbd> *(Unreleased)* | Hide the side column, or show it again |
 | <kbd>/</kbd> | Search. A `key:value` term is a [selector](#selectors). Other words match the name, the session and the agent's last message |
-| <kbd>Enter</kbd> | Go to the agent's pane |
-| <kbd>r</kbd> | Reply to the agent. See [Replying and the queue](#replying-and-the-queue) |
+| <kbd>v</kbd> | Review the agent's changes |
+| <kbd>[</kbd>, <kbd>]</kbd> | Switch the tab: Thread, Changes, Artifacts, Checkpoints and Pane |
+| <kbd>J</kbd>, <kbd>K</kbd> | Scroll the thread. On the Artifacts tab, move between the artifacts |
+| <kbd>e</kbd> | Show every line of every card in the thread |
+| <kbd>&#123;</kbd>, <kbd>&#125;</kbd> *(Unreleased)* | Show the thread's previous or next prompt at the top. The ruler at the right of the thread marks each prompt |
+| <kbd>.</kbd> *(Unreleased)* | Select the next child agent a card in the thread started. <kbd>Enter</kbd> opens its thread |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>[</kbd>, <kbd>y</kbd> in the focus | Copy mode over the thread. See [Copy from the thread](#copy-from-the-thread) |
 | <kbd>Ctrl</kbd>+<kbd>]</kbd> | Look at the agent's own screen. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> comes back |
-| <kbd>Tab</kbd> | Go back to the attention list |
-| <kbd>Esc</kbd> | Close |
+| <kbd>?</kbd> | All keys |
+| <kbd>Esc</kbd> *(Unreleased)* | Go back one step: from the focus to the list on a narrow screen, then out of a region, then clear the search and the filter, then close the view. The key bar says what the next <kbd>Esc</kbd> does |
+| <kbd>q</kbd> | Close |
+
+The mouse works too. A click on a row selects it, and a double-click goes to its pane. A click on a group heading folds the group. The buttons on an approval card answer it, and `+ New agent` opens the [New agent sheet](https://tuios.dev/docs/new-agent).
+
+The layout follows the screen. From 120 columns the rows have two lines. From 80 columns they have one. Under 80 columns the list fills the screen, and <kbd>Enter</kbd>, <kbd>→</kbd> or a click opens the focus in its place. `agents.list_width` *(Unreleased)* sets the width of the list, as a number of cells such as `52` or a share such as `30%`, and `agents.view_list` *(Unreleased)* picks a column, a strip of chips, or `auto` (a strip for two agents or fewer). <kbd>&lt;</kbd>, <kbd>&gt;</kbd> and <kbd>\\</kbd> change them, and the view keeps your choice.
+
+The header counts the agents by state. A click on a count filters the list to that state. An agent on another machine has a chip with the machine's name on its row.
+
+### Regions
+
+*(Unreleased)*
+
+The view has up to four regions: the list, the focus, the reply and the side column. One of them has the keys. <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> move the keys to the next or previous region, and a region the screen does not show is skipped. <kbd>Z</kbd> shows the region that has the keys alone. <kbd>Esc</kbd> steps back out, one step at a time, and the key bar at the foot shows the keys you can press there.
+
+> [!NOTE]
+> **Upgrading from v0.10.1**
+>
+> The agents view replaces the Inbox panel. The Inbox items are its Needs you group. Some keys moved:
+>
+> - <kbd>n</kbd> opens the New agent sheet. Reject with a reason is now <kbd>R</kbd>.
+> - <kbd>x</kbd> marks an agent for a bulk answer. Before, this key was <kbd>Space</kbd>, which now reads the prompt.
+> - <kbd>f</kbd> steps through the items, then each kind, then every agent.
+> - The tab Live is now Pane.
+>
+> Every key is a binding in `[keybindings.inbox]`.
+
+<kbd>F</kbd> *(Added in v0.12.0)* folds the group of the row under the cursor. A folded group shows its title, its count and the state mark of each row. <kbd>F</kbd> or <kbd>Enter</kbd> on the heading opens it again. A row that changes group leaves the folded group. The folds stay when you close the view. `[agents] fold_working = true` folds Working until you open it.
+
+### Settling an agent
+
+*(Added in v0.12.0)*
+
+When you are done with an agent's work and want it out of view, settle it. <kbd>D</kbd> puts the agent under the cursor on the Settled shelf, or every marked agent. The **Settle** button in the focus header does the same. Its finished turn closes. The agent keeps running in its pane.
+
+![The agents view with the groups Needs you, Working, Idle and Settled. The agents web and cache are under Settled. The selected agent, api, shows its thread and a Settle button with the key D.](https://tuios.dev/shots/release-0120-settled.webp)
+
+A settled agent comes back by itself in five cases: it asks a question or waits on an approval, reports an error, finishes a turn, sends you mail, or leaves the pane. It then goes to the group its state gives it. <kbd>D</kbd> on a settled agent takes it off the shelf, and <kbd>u</kbd> undoes a settle for 10 seconds. An agent that needs you now is not settled: answer it or dismiss its item first.
+
+An agent at rest for more than an hour goes to Settled too. Every client draws the same shelf, a second terminal, `tuios-web` and the agents view of a linked machine too. The rail folds a settled agent into its `+N at rest` line. Only a person can settle an agent. The [`after-settle` hook](Hooks#worktree-and-settle-hooks) runs a command for each settle.
+
+### The task board
+
+*(Added in v0.12.0)*
+
+<kbd>b</kbd>, or the word in the header, turns the list into the task board: the task cards of every session, grouped by stage, one column for each stage. <kbd>B</kbd> shows the stages as a list, as in the picture below.
+
+![The task board in the agents view. Cards are in the groups Todo, Doing, Verify, Review and Done. One card under Todo is blocked. The selected card, write the changelog, is free. Its Card tab shows its prompt and its history.](https://tuios.dev/shots/release-0120-board.webp)
+
+- Inside a stage, the blocked cards come first, then the cards whose holder needs you, then the oldest.
+- A held card wears the mark of its holder. A free card says `free`. The Card tab shows the card's prompt and history.
+- On the columns, <kbd>Space</kbd> shows the card whole beside them, with its attachments. See [The card preview](https://tuios.dev/docs/task-boards#the-card-preview).
+- <kbd>Enter</kbd> goes to the holder's pane. <kbd>t</kbd> takes the card for the pane behind the agents view, when the card is in that pane's session.
+- The board lists this machine's cards.
+
+[Task Boards](https://tuios.dev/docs/task-boards) has the rest: the columns and their keys, the stages and the moves tuios makes on its own, verify, Ready to merge, cards for a repository across machines, and dispatch.
+
+### Agents that stop reporting
+
+*(Added in v0.12.0)*
+
+A harness with hooks reports at each prompt and each tool call. When the harness hangs, the reports stop. A pane that reported `working` through a hook, and then sends no report for `silent_after`, shows as `unknown` with the reason `silent`. The default is 10 minutes.
+
+- `get-agent-state` and `list-agents` report `state: unknown` and `reason: silent`.
+- The rail and the agents view draw the `unknown` mark. The row reads "No report for N min".
+- The state the agent reported stays `working` underneath. `ask-agent`, `fan`, the queue and mail do not type into the pane. The next report shows the agent's state again.
+
+Set a longer time if your agents run long tool calls that send no hooks. See [Agents that stop reporting](Configuration#agents-that-stop-reporting).
 
 ### The thread
 
-On a screen 110 columns wide or more, the thread of the selected agent is next to the list. On a narrower screen, <kbd>Enter</kbd> opens the thread in place of the list. <kbd>Enter</kbd> there goes to the pane, and <kbd>Esc</kbd> goes back.
+*(Added in v0.10.1)*
 
-For Claude Code, the thread is the conversation from its transcript: your prompts, its answers, its tool calls and their result, plans and todo lists. The thread grows while the agent works. For other agents, the thread shows the recap of their turns, their last message and their last mail. A gutter mark is in front of all text that an agent wrote. Nothing in that text is a link or a key.
+The thread shows what the agent said and did, read from its own transcript. It works for Claude Code, Codex, Gemini CLI, Qwen Code, Copilot CLI, Amp, opencode and Cursor Agent. For other agents, the thread shows the recap of their turns, their last message and their last mail.
 
-When the agent waits on an approval that the Inbox holds, the whole approval is at the bottom of the thread. <kbd>1</kbd> allows it once, <kbd>2</kbd> always allows it, and <kbd>3</kbd> denies it. The [same rules](#approvals-the-inbox-holds) apply as in the attention list. <kbd>r</kbd> or <kbd>i</kbd> opens the reply editor under the thread.
+- Your prompts sit in a panel with an accent bar. The agent's answers are drawn as Markdown: headings, lists, tables, links and highlighted code.
+- Reads and searches fold to one line.
+- An edit shows its diff, with line numbers and the changed part of each line lit. <kbd>e</kbd> shows every line of every card.
+- A command that failed shows the end of its output and a `failed` mark.
+- A todo list is a plan: done rows struck through, the running row bold, and a rule that fills as rows are done. While the agent works, its newest todo list is pinned above the thread, whole.
+- Each turn starts with one line that says how long it worked and what it did, such as `Worked for 45s · ran 1 command and read 1 file`. A finished turn with nothing failed folds to that line, and a click opens it. The turn at work says `Working for 3m`.
+- An image is a card: one you pasted under your prompt, and one a tool gave back under its call. A click on the card opens the image view. The picture is drawn with kitty graphics where the terminal has them, and with block characters where it does not.
+- A code block in an answer shows 12 lines and a line such as `10 more lines`. A click on it, or <kbd>e</kbd>, shows all of it.
 
-<kbd>Ctrl</kbd>+<kbd>]</kbd> closes the Inbox, focuses the agent's pane and zooms it. The dock shows `Press ctrl+b i to go back to the agents.` The Inbox then opens on the same agent, at the same scroll, with every draft kept. The key also works while the reply editor is open.
+The newest card is at the bottom. The wheel, or <kbd>J</kbd> and <kbd>K</kbd>, scrolls the thread. The thread grows while the agent works. A gutter mark is in front of all text that an agent wrote. Nothing in that text is a link or a key.
 
-The view does not poll. The list changes when the state of an agent changes. The times move on once a minute while the view is on the screen.
+<kbd>Ctrl</kbd>+<kbd>]</kbd> closes the view, focuses the agent's pane and zooms it. The dock shows `Press ctrl+b i to go back to the agents.` The view then opens on the same agent, with every draft kept.
+
+The view does not poll. The list changes when the state of an agent changes.
+
+### Copy from the thread
+
+*(Unreleased)*
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>[</kbd> starts copy mode over the thread, and so does <kbd>y</kbd> when the focus has the keys. It has the keys of a pane's copy mode: the motions, <kbd>/</kbd> and <kbd>?</kbd> to search, <kbd>v</kbd>, <kbd>V</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> to select, and <kbd>y</kbd> to copy. A copy is the text as the agent wrote it: a paragraph the thread wraps is one line, and the card edges and marks are left out. <kbd>Y</kbd> copies the selected entries as Markdown.
+
+### Artifacts
+
+*(Added in v0.11.0)*
+
+The Artifacts tab lists what the agent showed you, newest first: each [TML document](https://tuios.dev/docs/libraries/tml#show-a-document-in-tuios) its pane opened with `tuios tml show`, open or closed, and each screenshot it took. The selected one shows under the list.
+
+![The agents view on the Artifacts tab of the release agent. The list holds an open release note form, a screenshot named retry.png and a test run dashboard that the agent closed. Under the list, the form is live, and its Note field holds the text the person pasted.](https://tuios.dev/shots/agents-artifacts.webp)
+
+- An open document is live. It is the same document as its popup or pane, with the same state, so what you choose in one place shows in the other. <kbd>o</kbd> or a click gives it the keys. <kbd>Esc</kbd> gives them back to the view.
+- A text field takes typed and pasted text. <kbd>Tab</kbd> or a click goes into a field, and <kbd>Enter</kbd> submits the form. The agent gets your answer.
+- A closed document shows what it showed last, and your answer. Its row says `answered`, `closed by the agent` or `dismissed`.
+- A screenshot shows its path and its format.
+- A document from another session is read-only here. Attach to that session to use it.
+
+A TML popup and the agents view do not show at the same time:
+
+- Open the view while an agent's popup floats, and the view selects that agent and shows the document, with the keys.
+- A document that opens while the view is open shows in the focus when it is from the selected agent. From another agent, its row gets a `● new artifact` chip, and a popup moves the row to Needs you. A click on the chip opens it.
+- Close the view while the Artifacts tab shows an open document, and its window gets the focus and floats again.
+
+The daemon keeps the last 20 artifacts of each pane in memory, so a client that attaches again sees the same list. A daemon restart clears it.
+
+### Fans, compare and judge
+
+*(Added in v0.11.0)*
+
+The attempts of a [fan](Worktrees#fan-out-one-prompt-several-agents) sit under one row with the fan's task. A row that is ready for review shows its branch, its pull request and the checks of the pull request.
+
+<kbd>c</kbd> on an attempt compares all the attempts side by side. Each column shows the attempt's agent, how long it took, its diff, its check from `tuios fan verify`, its cost, its first changed lines and its files.
+
+| Key | Does |
+|-----|------|
+| <kbd>j</kbd> | Start a judge: an agent that reads the attempts and records which one to keep, and why |
+| <kbd>1</kbd> to <kbd>9</kbd>, arrows | Pick an attempt |
+| <kbd>k</kbd> twice | Keep the picked attempt and remove the others |
+| <kbd>Enter</kbd> | Go to the attempt's pane |
+| <kbd>r</kbd> | Read the attempts again |
+| <kbd>Esc</kbd> | Back to the list |
+
+The judge works in a session of its own, with the `read` grant only. Through tuios it can only read the attempts (their diffs, screens and scrollback) and record a verdict with [`tuios fan verdict`](CLI-Reference#fan). The verdict shows on top of the comparison, with its reasons. The judge's pick is marked recommended, and the fan's row names it.
+
+A keep removes the other worktrees. Their changes go to `git stash`, and their branches stay. The first <kbd>k</kbd> lists every file that git ignores in the other worktrees, such as `.env`. A keep deletes these files, and `git stash` does not keep them. <kbd>↑</kbd> and <kbd>↓</kbd> scroll that list. The second <kbd>k</kbd> reads the attempts again, and keeps only when nothing changed. When the list grew, or tuios could not read it, it says so and keeps nothing.
+
+### Machines
+
+With [linked hosts](Remote-Hosts), every agent on every machine has a row, and each row names its machine. The Machines block at the foot of the list shows each machine with its agent count, its load and the state of its link. A click on a machine shows only its agents. When the link to a machine is down, its rows are dim, say `link down`, and show the last state tuios knew.
 
 ### Many agents at once
 
-<kbd>Space</kbd> marks the selected agent. <kbd>\*</kbd> marks every agent in the list, or clears the marks when all are marked. The title shows how many agents have a mark. With marks:
+*(Added in v0.10.1)*
+
+<kbd>x</kbd> marks the selected agent. <kbd>\*</kbd> marks every agent shown, or clears the marks when all are marked. The title shows how many agents have a mark. With marks:
 
 | Key | Does |
 |-----|------|
 | <kbd>r</kbd> | Write one reply. <kbd>Enter</kbd> queues it for each marked agent, at most 32. An agent that waits on a prompt, or that runs on another machine, does not get it. The dock names those agents |
 | <kbd>1</kbd> | List each approval that the marked agents wait on. <kbd>Enter</kbd> allows all of them |
-| <kbd>3</kbd> | Deny each approval that the marked agents wait on |
-| <kbd>d</kbd> | Dismiss the Inbox items of the marked agents |
-| <kbd>z</kbd> | Snooze the Inbox items of the marked agents. Then select the time |
+| <kbd>3</kbd> | Reject each approval that the marked agents wait on |
+| <kbd>d</kbd> | Dismiss what the marked agents have in Needs you |
+| <kbd>z</kbd> | Snooze what the marked agents have in Needs you. Then select the time |
+
+A bulk key acts only on the marked agents the list shows. An agent in a folded group, or one the search hides, is left out. Closing the view clears the marks.
 
 The list that <kbd>1</kbd> opens shows each approval whole. <kbd>Enter</kbd> does nothing until the list has been on the screen for a moment. A risky approval, a plan, and an approval that the screen cannot show whole are not in the list. The list says `2 need a second look. Allow them one by one.` An approval that changed after the list showed it is not allowed. <kbd>2</kbd>, always allow, does not work on many agents at once.
 
 <kbd>Esc</kbd> and <kbd>Ctrl</kbd>+<kbd>]</kbd> close a reply to many agents and keep the draft. A key that `send-keys` typed does none of these actions.
+
+After a restart, each agent to resume is a Resume row. <kbd>*</kbd> then <kbd>y</kbd> resumes them all. To resume some, mark each with <kbd>x</kbd> and press <kbd>y</kbd>. <kbd>y</kbd> alone resumes the row under the cursor. The view stays open, and each row says `Resuming` until the agent is back. A Resume row on another machine is left out.
 
 ## Replying and the queue
 
@@ -256,24 +459,39 @@ On a pane that waits on a prompt, <kbd>r</kbd> opens nothing and says `api is wa
 
 ### The reply editor
 
-The reply editor keeps line breaks. It grows to 8 rows, then scrolls. *(Added in v0.10.1)*
+*(Added in v0.10.1)*
+
+The reply editor keeps line breaks. It grows to 8 rows, then scrolls. [`[agents] reply_rows`](Configuration#editor-height) sets how tall it grows, and <kbd>Alt</kbd>+<kbd>M</kbd> makes it as tall as its area and back.
+
+![The reply editor under the thread of the api agent. The draft holds text, a block for a pasted 23-line test log, and an image block. A preview of the image, a latency graph, is above the draft.](https://tuios.dev/shots/composer.webp)
 
 | Key | Does |
 |-----|------|
 | <kbd>Enter</kbd> | Queue the reply |
-| <kbd>Ctrl</kbd>+<kbd>J</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd>, <kbd>Alt</kbd>+<kbd>Enter</kbd>, <kbd>\\</kbd> then <kbd>Enter</kbd> | Add a new line |
+| <kbd>Alt</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | While the agent works: send the reply now, typed into its pane, instead of queueing it. For one agent on this machine, with text only. See the note under this table |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd>, <kbd>\\</kbd> then <kbd>Enter</kbd> | Add a new line |
+| <kbd>Alt</kbd>+<kbd>M</kbd> | Make the editor as tall as its area, and back |
 | <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd>, <kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>→</kbd> | Move by word |
 | <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>E</kbd> | Go to the start or end of the line |
 | <kbd>Ctrl</kbd>+<kbd>W</kbd>, <kbd>Alt</kbd>+<kbd>Backspace</kbd> | Delete a word |
 | <kbd>Ctrl</kbd>+<kbd>U</kbd>, <kbd>Ctrl</kbd>+<kbd>K</kbd> | Delete to the start or end of the line |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Alt</kbd>+<kbd>Z</kbd> | Undo, redo |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Clear the draft |
+| <kbd>Shift</kbd> with the arrows, <kbd>Home</kbd>, <kbd>End</kbd> or a word jump | Select text |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>, <kbd>Cmd</kbd>+<kbd>A</kbd> | Select all. <kbd>Ctrl</kbd>+<kbd>A</kbd> stays the start of the line |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Cmd</kbd>+<kbd>C</kbd> | Copy the selection. With no selection, <kbd>Ctrl</kbd>+<kbd>C</kbd> clears the draft |
+| <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Cmd</kbd>+<kbd>X</kbd> | Cut the selection |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste from the clipboard: its text, or its image when it holds an image and no text |
 | <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>R</kbd> | Bring back an earlier reply. See [History and your editor](#history-and-your-editor) |
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> | Edit the draft in `$VISUAL` or `$EDITOR` |
 | <kbd>Esc</kbd> | Close the editor and keep the draft. <kbd>r</kbd> on the same pane opens it again |
 
-The deny reason, the answer to a prompt and the selector line use the same editing keys, on one line.
+The reject reason, the answer to a prompt and the selector line use the same editing keys, on one line.
+
+**Send now on a Mac.** <kbd>Option</kbd>+<kbd>Enter</kbd> reaches TUIOS as <kbd>Alt</kbd>+<kbd>Enter</kbd> only from a terminal that uses Option as Alt (`macos-option-as-alt` in Ghostty, `macos_option_as_alt` in kitty, Esc+ in iTerm2, Use Option as Meta in Terminal.app). Otherwise it is a plain <kbd>Enter</kbd>, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> is the key to use, in a terminal that speaks the kitty keyboard protocol. The hint under the editor names the key your terminal can send.
+
+**The mouse** *(Unreleased)*. A click places the cursor, two clicks select a word, three select a line, <kbd>Shift</kbd>+click extends the selection, and a drag selects. This works in every editor that takes your keys: the reply, the reject reason, the New agent sheet's task, the task capture sheet and a new message in the mailbox. A copy goes to the clipboard and to the [paste buffers](https://tuios.dev/docs/paste-buffers).
+
+**Your reply in the thread.** The thread shows your reply at its end from the moment you send it, with a line under it that says where it is: `Sending`, `Queued, typed when it rests` with `cancel`, `Sent, waiting for api` once it is typed, or `Not sent: <why>` with `retry`. The line goes when the agent's transcript logs the reply, so the reply never shows twice. A queued reply also shows when the view opens again, and in another client. For an agent on a linked machine, the thread shows that machine's queue, and `cancel` drops the reply there.
 
 **Paste blocks.** A paste of more than 800 characters or 3 lines shows as one block, such as `[Pasted text #1 · 42 lines]`. The cursor steps over a block in one move, and <kbd>Backspace</kbd> deletes all of it. When the cursor is right after a block, the block is selected and the footer shows its keys:
 
@@ -288,6 +506,8 @@ Undo brings back a block that you removed or expanded.
 Before it sends, the editor removes invisible characters, such as Unicode tags, bidi controls and zero-width spaces. When it removes any, it does not send and says `Removed 3 invisible characters. Read the message and press enter to send.` Text from a web page can hide instructions in these characters.
 
 ### Naming a pane, an agent or a file
+
+*(Added in v0.10.1)*
 
 Type `@` at the start of the reply or after a space. A list opens under the editor: the agents and panes of every session on this machine, and the files in the folder of the pane that gets the reply. Type more to narrow the list.
 
@@ -308,6 +528,8 @@ The list shows no files for a pane whose folder TUIOS does not know, or whose sh
 
 ### Images
 
+*(Added in v0.10.1)*
+
 An image in the reply shows as one block, such as `[Image #1 · 1280×720 png]`. These three actions attach an image:
 
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> when the clipboard holds an image and no text. TUIOS reads it with `wl-paste`, `xclip`, `osascript` or PowerShell.
@@ -318,15 +540,17 @@ While the draft holds an image, a strip above the draft shows a preview of each 
 
 <kbd>Ctrl</kbd>+<kbd>O</kbd> on a selected image shows it larger in place of the draft. There, <kbd>o</kbd> opens the image in the image viewer of your desktop, from a private copy. TUIOS removes the copy when you close the view. <kbd>Esc</kbd> goes back to the draft.
 
-A reply takes 8 images, each at most 8 MB, and 8 MB in total. The same image twice is refused: `Image #1 is already in the message.` A client that runs on another machine, such as `tuios ssh` or the browser, cannot read your clipboard image. There, <kbd>Ctrl</kbd>+<kbd>V</kbd> pastes the text.
+A reply takes 8 images, each at most 8 MB, and 8 MB in total. The editor refuses the same image twice: `Image #1 is already in the message.` A client that runs on another machine, such as `tuios ssh` or the browser, cannot read your clipboard image. There, <kbd>Ctrl</kbd>+<kbd>V</kbd> pastes the text.
 
 When TUIOS types the reply, the daemon writes each image to a file on the machine of the pane. The harness manifest tells where the path goes. Claude Code, Codex, OpenCode, Kilo and Crush get the path in a paste of its own, where the image was, so the agent attaches the image. See [How a reply is typed](Agents#how-a-reply-is-typed). An agent that takes no images refuses the reply: `This agent cannot take images. Remove the image to send.`
 
 ### Large pastes
 
+*(Added in v0.10.1)*
+
 The daemon on the machine of the pane decides how each block gets to the agent when it types the reply:
 
-- A reply of 12 KB or less goes in one paste, with the text of each block in its place.
+- A reply of 12 KB or less, to a pane that takes a bracketed paste, goes in one paste, with the text of each block in its place.
 - In a larger reply, each block goes into a file, and a label in its place names the file.
 
 ```
@@ -336,15 +560,17 @@ make the backoff jitter configurable. The failing run:
 
 The agent reads the file with its own tools. The file is yours only, in the paste folder next to the daemon's socket. The daemon writes the file when it types the reply, so a reply that waits in the queue never names a file that is gone. The daemon keeps the file for 24 hours, and removes it when the daemon stops.
 
-The typed words without the blocks must fit in 16 KB, and the whole reply in 8 MB. A larger reply stays open and says why: `The message is larger than 16 KB. Make it shorter to send.` or `The message is larger than 8 MB. Remove a paste to send.`
+The typed text must fit in 16 KB. This count includes a label for each block. The whole reply must fit in 8 MB. A larger reply stays open and says why: `The typed text is larger than 16 KB. Make it shorter to send.` or `The message is larger than 8 MB. Remove a paste or an image to send.`
 
-A daemon from v0.10.0 or earlier takes a reply with blocks only when all of it fits in 16 KB. For a larger reply, the editor keeps the draft and tells you to restart the daemon with `tuios kill-server`.
+A daemon from v0.10.0 or earlier takes a reply with blocks only when all of it fits in 16 KB. For a larger reply, the editor keeps the draft and tells you to [restart the daemon](https://tuios.dev/docs/daemon-restart).
 
 ### History and your editor
 
+*(Added in v0.10.1)*
+
 <kbd>↑</kbd> on the first row of the draft brings back what you sent to this agent before, newest first. <kbd>↓</kbd> on the last row goes the other way, back to your draft. <kbd>Ctrl</kbd>+<kbd>R</kbd> searches what you sent: type to narrow the list, select with the arrows, and press <kbd>Enter</kbd> to load the message. A draft that <kbd>Ctrl</kbd>+<kbd>C</kbd> cleared is in the history too.
 
-The daemon keeps the history in memory only, for each harness and folder. A pane that opens again in the same folder keeps its history. The history ends when the daemon stops. Only your attached client can read it. Each message keeps at most 256 KB of pastes and images. A larger block is not kept, and the editor tells you when the message comes back.
+The daemon keeps the history in memory only, for each harness and folder. A pane that opens again in the same folder keeps its history. The history ends when the daemon stops. Only you can read it, from a client outside every pane. Each message keeps at most 256 KB of pastes and images. The daemon does not keep a larger block, and the editor tells you when the message comes back.
 
 <kbd>Ctrl</kbd>+<kbd>G</kbd> opens the draft in `$VISUAL` or `$EDITOR`, with the text of each block in its place. When you save and quit, the file becomes the draft. An image is in the file as its label, such as `[Image #1 · 640×480 png]`. Keep the label to keep the image in its place. Remove the label to remove the image. TUIOS refuses a file that is too large for a draft, and the draft does not change. The file is yours only, and TUIOS removes it when the editor closes.
 
@@ -352,7 +578,13 @@ When the daemon refuses a reply, the draft stays. Drafts stay in the memory of t
 
 ### Replying to an agent on another machine
 
+*(Added in v0.10.1)*
+
 A reply to an agent on a linked machine goes to the daemon on this machine, which sends it over the link. The other machine queues it, writes the paste and image files there, and types the reply when the agent comes to rest. The `[hosts]` policy of that machine for this machine must allow `write`, and `files` for a paste block or an image. See [Remote Hosts](Remote-Hosts).
+
+### Your draft comes first
+
+A message waits while you write to the agent. tuios does not type a queued message or a mail wake when you typed into the pane less than 3 seconds ago. For Claude Code and Codex, it also waits while the input box holds text. The row shows "Waits: your draft is in the prompt box", and `get-agent-state` reports `draft_held`. A draft that holds a message for 10 minutes opens a question in the Inbox. Nothing is dropped.
 
 ### The queue
 
@@ -372,6 +604,7 @@ q1  waiting  shell  just now  build  make the backoff jitter configurable
 - A message is typed once the agent has been at rest for a second, one message per rest.
 - It is never typed over a prompt the agent waits on, so a queued message cannot answer an approval.
 - The daemon watches for the agent to take it. A message it does not take within 5 seconds is marked `stalled`, is never typed again, and opens a question in the Inbox asking you to look at the pane.
+- A stalled message holds the messages behind it until the agent next works, shows on its screen that it took the message, or you drop it. When the pane shows within ten minutes that it took the message, the question closes and the message leaves the queue.
 - A pane holds at most 8 messages (`[agents.queue] max`), each at most 16 KiB of typed text. A reply with paste blocks can carry up to 8 MiB of pasted text. The queues hold at most 32 MiB for each pane and 128 MiB in total.
 - The queue lives in memory: a daemon restart, the pane closing, or the agent leaving the pane drops it.
 
@@ -383,7 +616,7 @@ When an agent finishes, read what it changed, leave notes on the lines you want 
 
 ```
 │ Review  api-fan-demo-2  Terminal f40d4b17  2 files  +2 -0  vs main  1 note
-├──────────────────┬──────────────────────────────────────
+├──────────────────┬────────────────────────────────────────────────────────
 │  M a.txt   +1 -0 │ › @@ -1 +1,2 @@
 │  U b.txt   +1 -0 │    1   1   hi
 │                  │        2 + change
@@ -391,6 +624,8 @@ When an agent finishes, read what it changed, leave notes on the lines you want 
 ```
 
 <kbd>c</kbd> adds a note on the line under the cursor and <kbd>C</kbd> one on the whole hunk. <kbd>S</kbd> sends every unsent note to the agent as one message, through the queue, so it is typed when the agent is at rest. Every key is on the [Keybindings](Keybindings#the-review-overlay) page.
+
+The review runs git with no hooks. A filter, textconv or diff program that only the repository's own config names does not run, so the review shows such a file as it is on disk. A filter from your global git config, such as Git LFS, still runs.
 
 To read or undo what one turn changed, see [Checkpoints](Checkpoints). When the work is good, [ship it](Ship): commit, merge, push and open a pull request. A push that an agent asks for waits for your yes under Questions.
 
@@ -409,7 +644,7 @@ M  a.txt  +1 -0
 U  b.txt  +1 -0
 ```
 
-**What is diffed.** The pane's repository, from its base: the base the worktree was made from (by `fan` or `worktree new`), else the merge base with the branch's upstream, else `HEAD`. Committed and uncommitted work show together, untracked files included. `--base` names another base, `--uncommitted` shows only what is not committed, and `--against` diffs two attempts of a fan. The diff is made through a temporary git index, so the repository, its index and its files are never changed. It stops at 400 files, 2 MiB of text or 5000 lines in one file.
+**What is diffed.** The pane's repository, from its base: the base the worktree was made from (by `fan` or `worktree new`), else the merge base with the branch's upstream, else `HEAD`. Committed and uncommitted work show together, untracked files included. `--base` names another base, `--uncommitted` shows only what is not committed, and `--against` diffs two attempts of a fan. To open every review on the uncommitted changes, set [`[review] scope`](Configuration#the-review-table) to `uncommitted`. The diff is made through a temporary git index, so the repository, its index and its files are never changed. It stops at 400 files, 2 MiB of text or 5000 lines in one file.
 
 **Notes.** A note keeps the text of its line, so it follows the line when the file changes. A note whose line is gone is marked `outdated`. The daemon holds the notes, so every client and the CLI see the same ones. A daemon restart keeps the notes of panes that come back. Closing the pane, or removing its worktree, drops them. The message the agent receives names who wrote each note: it says "from the person" only for notes written in your attached client.
 
@@ -420,16 +655,22 @@ Step through a review, from opening it to sending the notes and keeping one atte
 > [!TIP]
 > This part is interactive on the docs site. [Open it on tuios.dev](https://tuios.dev/docs/agent-inbox).
 
+### Stage from the review
+
+*(Added in v0.12.0)*
+
+You can keep the good hunks of a change and leave the rest. <kbd>a</kbd> stages the hunk under the cursor and <kbd>d</kbd> unstages it. <kbd>A</kbd> and <kbd>D</kbd> do the same for the whole file, and <kbd>z</kbd> undoes the last of them. Only the index of the pane's worktree changes. The working files stay as the agent left them. A key from `send-keys` or a tape cannot stage. See [The review overlay](Keybindings#the-review-overlay).
+
 ### Comparing the attempts of a fan
 
 For a pane in a [fan](Worktrees#fan-out-one-prompt-several-agents), <kbd>w</kbd> in the review shows every attempt side by side, with what each changed against the fan's base and its last check:
 
 ```
-╭ Compare  fan/demo in api, 2 attempts vs main ─────────────────────────
+╭ Compare  fan/demo in api, 2 attempts vs main ────────────────────────────────────────
 │    session        agent   state      files  +/-          check
 │    api-fan-demo   bash    none           0  +0 -0        test -f b.txt failed, exit 1
 │ ›  api-fan-demo-2 bash    idle           2  +2 -0        test -f b.txt passed
-├───────────────────────────────────────────────────────────────────────
+├──────────────────────────────────────────────────────────────────────────────────────
 │ ↵ review  m mark  V verify  K keep  esc back
 ```
 
@@ -468,6 +709,12 @@ A daemon restart ends every program in every pane. The restore brings back the l
 
 `tuios resume-agent -w <pane>` types the same command at any time, and `--dry-run` prints it. It needs the harness's hook to have reported the conversation id, which the integrations do.
 
+### Kept flags
+
+A resumed agent keeps the flags you started it with, for Claude Code, Codex, Copilot, opencode and pi. Start Claude Code with `claude --permission-mode plan --model opus`, and the resume command is `claude --resume <id> --permission-mode plan --model opus`. A prompt and a one-shot flag such as `-p` are never kept. tuios reads the flags on Linux and macOS.
+
+A kept flag that turns approvals off shows a warning. The Resume row says `Resumes with approvals off (--dangerously-skip-permissions)`. Its card has the `risky` badge. With `daemon.resume_agents = "auto"`, tuios does not resume such an agent. It stays a Resume row until you press <kbd>y</kbd>.
+
 ## Selectors
 
 A selector addresses every agent pane that fits a description. It is one line of `key:value` terms, all of which must match. A comma in a value gives alternatives.
@@ -497,3 +744,4 @@ The Inbox's <kbd>/</kbd>, `list-agents --select`, `list-attention --select` and 
 - **[Push Notifications](Push-Notifications)**: Inbox items on your phone
 - **[Session Rail](Session-Rail#agent-rows)**: The agents section and what its rows say
 - **[Keybindings](Keybindings#inbox-and-mailbox)**: Every Inbox, review and rail agent key
+- **[Program Status](Program-Status)**: Items and rows from any program that reports with OSC 7501

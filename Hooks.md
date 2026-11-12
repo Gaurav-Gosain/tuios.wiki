@@ -23,6 +23,8 @@ after-workspace-switch = "echo \"$TUIOS_PREV_WORKSPACE -> $TUIOS_WORKSPACE\" >> 
 | `after-workspace-switch` | The session switches to a different workspace | daemon |
 | `after-agent-state` | An agent in a pane changes state, filtered by the `[notifications.agent]` policy | daemon |
 | `after-command-finished` | A pane's shell reports, through its OSC 133 marks, that a command finished | daemon |
+| `after-new-worktree` | tuios makes a worktree session, before the first window starts. tuios waits for it | daemon |
+| `after-settle` | An agent is put on the Settled shelf | daemon |
 | `after-attach` | A client attaches to a session, including a switch between sessions | client |
 | `after-detach` | A client detaches from a session | client |
 | `after-layout-change` | The tiling layout changes | client |
@@ -87,6 +89,8 @@ Which variables carry data for each event:
 | `after-resize` | `TUIOS_WINDOW_ID`, `TUIOS_WINDOW_NAME`, `TUIOS_WIDTH`, `TUIOS_HEIGHT`, `TUIOS_WORKSPACE`, `TUIOS_SESSION_ID` |
 | `after-agent-state` | `TUIOS_WINDOW_ID`, `TUIOS_WINDOW_NAME`, `TUIOS_AGENT_STATE`, `TUIOS_AGENT_PREV_STATE`, `TUIOS_AGENT_HARNESS`, `TUIOS_AGENT_MESSAGE`, `TUIOS_SESSION_ID` |
 | `after-command-finished` | `TUIOS_WINDOW_ID`, `TUIOS_COMMAND`, `TUIOS_EXIT_CODE`, `TUIOS_DURATION_MS`, `TUIOS_SESSION_ID` |
+| `after-new-worktree` | `TUIOS_SESSION_ID`, `TUIOS_WORKTREE_PATH`, `TUIOS_WORKTREE_BRANCH`, `TUIOS_WORKTREE_REPO_ROOT`, `TUIOS_WORKTREE_CREATED_BRANCH` |
+| `after-settle` | `TUIOS_SESSION_ID`, `TUIOS_WINDOW_ID`, `TUIOS_WINDOW_NAME`, `TUIOS_WORKSPACE`, `TUIOS_SETTLE_REASON`, and for an agent in a worktree session `TUIOS_WORKTREE_PATH`, `TUIOS_WORKTREE_BRANCH`, `TUIOS_WORKTREE_REPO_ROOT` |
 
 A hook the daemon runs gets the daemon's environment, not your current shell's. A daemon started by `tuios new` keeps the environment of the shell that started it. Use full paths when in doubt.
 
@@ -108,13 +112,14 @@ The daemon also logs a warning for every failing hook. Run `tuios daemon --log-l
 
 ## Limits
 
-- **Hooks load at startup.** Editing `[hooks]` does not reload them. Restart the client for client hooks, and run `tuios kill-server` so the daemon restarts for daemon hooks. This stops every session and the processes in them. The next `tuios` restores the saved layouts, but not the running programs.
+- **Hooks load at startup.** Editing `[hooks]` does not reload them. Restart the client for client hooks, and run `tuios restart-server` for daemon hooks. A restart ends the programs in your panes, and lists them first. Each session comes back with its layout and new shells. See [Restarting the Daemon](https://tuios.dev/docs/daemon-restart).
 - **No timeout.** A hook that never exits keeps running. On detach, and when the daemon shuts down, TUIOS waits at most 2 seconds for running hooks.
 - **Stdout is discarded.** Only the tail of stderr (1 KiB) and the exit code are kept, for `list-hooks`. Redirect to a file if you need the output.
 - **No ordering between hooks.** Each command runs in its own goroutine, so do not rely on the order of two events that happen together.
 - **Restored windows count as new.** When the daemon restores a saved session, `after-new-window` fires for each window it brings back.
 - **`after-detach` needs a daemon session.** A standalone TUIOS has nothing to detach from.
 - **Wrong types are ignored.** A number or a boolean where a string or array belongs is dropped without a message.
+- **A hook reports for no pane.** TUIOS runs a hook command outside every pane. Since v0.11.0, a hook that calls `set-agent-state`, `set-agent-meta` or another agent report about a pane is refused. A pane sets the agent state of its own window only. See [Agent state from another pane](Agents#agent-state-from-another-pane).
 
 ## Examples
 
@@ -148,6 +153,17 @@ after-agent-state = "[ \"$TUIOS_AGENT_STATE\" = needs_input ] && notify-send \"$
 To reach your phone without a script, use the `[notify]` table. It sends Inbox items through ntfy, Pushover or a webhook, with a link to the item on `tuios-web`. See [Push notifications](Push-Notifications).
 
 With `[agents] enabled = false`, agent hooks such as `after-agent-state` do not run. See [Turn off agent features](Turn-Off-Agent-Features).
+
+## Worktree and settle hooks
+
+`after-new-worktree` fires for `tuios worktree new`, for "New worktree..." on the rail and for each session of `tuios fan`. It starts in the worktree's directory. Each command has 60 seconds. When a command fails or runs out of time, tuios keeps the worktree and the session and opens the first window. The caller shows the exit code and the last lines of stderr.
+
+`after-settle` fires once for each settle, also with nobody attached. It does not fire when the agent comes back, or for an agent that moves to Settled after an hour at rest. tuios does not stop the agent or close its pane. The command starts in the session's worktree when tuios made one, else in the folder the pane started in.
+
+```toml
+[hooks]
+after-settle = '[ -n "$TUIOS_WORKTREE_PATH" ] && cargo clean'
+```
 
 ## Related
 

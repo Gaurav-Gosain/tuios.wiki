@@ -1,17 +1,4 @@
 Every default key in TUIOS for window mode, terminal mode, prefix commands, copy mode and the mouse, grouped by the config section that owns it.
-**Open a project.** This popup runs `fzf` over the folders in `~/dev` and
-switches to the session of the folder you pick. When the session does not
-exist, [`tuios switch-session`](CLI-Reference#switch-session) makes it in
-that folder. See [Sessionizer](Sessions-and-Daemon-Mode#sessionizer).
-
-```toml
-[[keybindings.command]]
-key = "prefix+alt+s"
-type = "popup"
-command = 'dir=$(find ~/dev -mindepth 1 -maxdepth 1 -type d | fzf) && tuios switch-session --create --cwd "$dir" "$(basename "$dir")"'
-description = "Open a project"
-```
-
 
 TUIOS has two modes. **Window mode** is for managing panes. **Terminal mode** sends your keys to the focused pane. A new session starts in window mode.
 
@@ -28,40 +15,10 @@ Every table on this page names the config section that holds the binding and the
 >
 > This page lists the defaults. `tuios keybinds list`, `tuios keybinds explain <key>` and the keybind manager (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>k</kbd>) show what is bound on your machine.
 
-Search every default binding, or read the tables by section below:
+Search every default binding, or read the tables by section below. **Compare with my config** takes your `config.toml`, shows your keys over the defaults, and names a table or action that TUIOS does not know. It stays in your browser:
 
 > [!TIP]
 > This part is interactive on the docs site. [Open it on tuios.dev](https://tuios.dev/docs/keybindings).
-
-## Keys of another multiplexer
-
-*(Added in v0.10.1)*
-
-`keybindings.preset` gives the keys of tmux, GNU screen or zellij after the leader:
-
-```toml
-[keybindings]
-preset = "tmux"
-```
-
-Or press <kbd>U</kbd> in window mode, or pick **Keybind preset** in the command palette. The picker shows each preset with three of its keys, and the keys that the program in your pane would lose to it. Press <kbd>Enter</kbd> to use the preset. Or run `tuios keybinds preset tmux`.
-
-The welcome screen offers a preset when it finds a `~/.tmux.conf` (or `~/.config/tmux/tmux.conf`), a `~/.screenrc` or a `~/.config/zellij` folder. When your tmux.conf sets another prefix, such as `set -g prefix C-a`, the offer uses that leader. The offer changes nothing until you accept it.
-
-| Preset | Leader | What it does |
-|---|---|---|
-| `tuios` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | The TUIOS keys. This is the default |
-| `tmux` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | The tmux keys after the leader: <kbd>%</kbd> and <kbd>"</kbd> split, <kbd>z</kbd> zooms, <kbd>c</kbd>, <kbd>n</kbd> and <kbd>p</kbd> work on workspaces |
-| `screen` | <kbd>Ctrl</kbd>+<kbd>A</kbd> | The GNU screen keys after the leader, also on the control variant (<kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>). <kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>Ctrl</kbd>+<kbd>A</kbd> goes to the last workspace. <kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>a</kbd> sends <kbd>Ctrl</kbd>+<kbd>A</kbd> to the pane |
-| `zellij` | <kbd>Ctrl</kbd>+<kbd>G</kbd> | The zellij unlock-first keys. After <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>p</kbd> opens pane mode, <kbd>t</kbd> tab mode, <kbd>s</kbd> copy mode and <kbd>o</kbd> the session switcher. The next key runs one action |
-
-- A tmux window is a workspace here. A tmux pane is a window here.
-- A preset changes the leader, the keys after the leader and the terminal-mode keys. Window mode, the rail, copy mode and the Inbox keep the TUIOS keys.
-- A TUIOS feature whose key the preset uses moves to the TUIOS menu. Press the leader, then <kbd>Ctrl</kbd>+<kbd>T</kbd>, then the key it had. For example, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Ctrl</kbd>+<kbd>T</kbd> <kbd>m</kbd> opens the minimize menu.
-- Your own bindings win. An action that you bind keeps your keys. A key that you bind keeps your action. `tuios keybinds doctor` lists each preset key that your bindings take.
-- `keybindings.leader_twice` sets what the leader pressed two times does: `send` sends it to the pane (the default), and `last_workspace` goes back to the last workspace. The screen preset sets `last_workspace`.
-
-`tuios keybinds cheatsheet tmux` shows the keys that work as in tmux, the TUIOS keys that moved, and what tmux has that TUIOS does not.
 
 ## Modes
 
@@ -69,12 +26,12 @@ Section: `[keybindings.mode_control]`. These keys work in window mode.
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>i</kbd>, <kbd>Enter</kbd> | `enter_terminal_mode` | Enter terminal mode |
-| <kbd>Esc</kbd> | `enter_window_mode` | Enter window mode |
-| <kbd>?</kbd> | `toggle_help` | Toggle the help overlay |
-| <kbd>,</kbd> | `open_settings` | Open the settings page |
-| <kbd>q</kbd> | `quit` | Quit. In a daemon session it opens the quit menu |
-| none | `hold_window_mode` | Window mode while the key is held. Unbound by default |
+| <kbd>i</kbd>, <kbd>Enter</kbd> | `enter_terminal_mode`  | Enter terminal mode |
+| <kbd>Esc</kbd> | `enter_window_mode`  | Enter window mode |
+| <kbd>?</kbd> | `toggle_help`  | Toggle the help overlay |
+| <kbd>,</kbd> | `open_settings` *(Added in v0.8.0)* | Open the settings page |
+| <kbd>q</kbd> | `quit`  | Quit. In a daemon session it opens the quit menu |
+| none | `hold_window_mode` *(Added in v0.8.0)* | Window mode while the key is held. Unbound by default |
 
 To leave terminal mode, press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Esc</kbd>, or the direct key from [Terminal mode](#terminal-mode).
 
@@ -88,23 +45,23 @@ Section: `[keybindings.window_management]`.
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>n</kbd> | `new_window` | New window |
-| <kbd>N</kbd> | `new_session` | New session. Asks which machine when there is more than one |
-| <kbd>w</kbd>, <kbd>x</kbd> | `close_window` | Close the focused window |
-| <kbd>r</kbd> | `rename_window` | Rename the focused window |
-| <kbd>m</kbd> | `minimize_window` | Minimize the focused window |
-| <kbd>M</kbd> | `restore_all` | Restore all minimized windows |
-| <kbd>z</kbd> | `toggle_zoom` | Zoom the focused window, or unzoom it |
-| <kbd>p</kbd> | `toggle_pip` | Pin the focused window as the [picture-in-picture view](Sessions-and-Daemon-Mode#picture-in-picture), or unpin the pinned one |
-| <kbd>Tab</kbd> | `next_window` | Focus the next window |
-| <kbd>Shift</kbd>+<kbd>Tab</kbd> | `prev_window` | Focus the previous window |
-| <kbd>;</kbd> | `last_pane` | Go back to the pane that had focus before. Press it again to return |
+| <kbd>n</kbd> | `new_window`  | New window |
+| <kbd>N</kbd> | `new_session` *(Added in v0.8.0)* | New session. Asks which machine when there is more than one |
+| <kbd>w</kbd>, <kbd>x</kbd> | `close_window`  | Close the focused window |
+| <kbd>r</kbd> | `rename_window`  | Rename the focused window |
+| <kbd>m</kbd> | `minimize_window`  | Minimize the focused window |
+| <kbd>M</kbd> | `restore_all`  | Restore all minimized windows |
+| <kbd>z</kbd> | `toggle_zoom`  | Zoom the focused window, or unzoom it |
+| <kbd>p</kbd> | `toggle_pip` *(Added in v0.8.3)* | Pin the focused window as the [picture-in-picture view](Sessions-and-Daemon-Mode#picture-in-picture), or unpin the pinned one |
+| <kbd>Tab</kbd> | `next_window`  | Focus the next window |
+| <kbd>Shift</kbd>+<kbd>Tab</kbd> | `prev_window`  | Focus the previous window |
+| <kbd>;</kbd> | `last_pane` *(Added in v0.9.0)* | Go back to the pane that had focus before. Press it again to return |
 | <kbd>1</kbd> to <kbd>9</kbd> | `select_window_1` to `select_window_9` | Focus a window by number |
-| <kbd>c</kbd> | `copy_selection` | Copy the mouse selection |
-| <kbd>s</kbd> | `focus_sidebar` | Give the keyboard to the session rail |
-| <kbd>S</kbd> | `start_screensaver` | Start the screen saver now |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | `next_session` | Next session |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | `prev_session` | Previous session |
+| <kbd>c</kbd> | `copy_selection` *(Added in v0.8.0)* | Copy the mouse selection |
+| <kbd>s</kbd> | `focus_sidebar` *(Added in v0.8.0)* | Give the keyboard to the session rail |
+| <kbd>S</kbd> | `start_screensaver` *(Added in v0.8.0)* | Start the screen saver now |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | `next_session` *(Added in v0.8.0)* | Next session |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | `prev_session` *(Added in v0.8.0)* | Previous session |
 | none | `switch_session_1` to `switch_session_9` | Attach the session at that position in the rail. Unbound by default. A position with no session shows a message |
 
 Section `[keybindings.restore_minimized]` restores one minimized window by position:
@@ -126,31 +83,43 @@ Section: `[keybindings.workspaces]`. There are nine workspaces. The modifier is 
 
 `rename_workspace` opens the rename editor on the current workspace. It has no default key. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>w</kbd> <kbd>r</kbd> does the same from the prefix.
 
+### Cycle through workspaces
+
+*(Added in v0.9.3)*
+
+The `next_workspace` and `prev_workspace` actions go to the next or the previous workspace that has panes, and wrap at the end. They skip a workspace with no panes, so with `workspaces.new_window_when_empty` on they do not open a pane on each empty workspace. When no other workspace has panes, they do nothing. The actions have no default key. The command palette has the entries "Next workspace" and "Previous workspace". To bind them:
+
+```toml
+[keybindings.workspaces]
+next_workspace = ["alt+y"]
+prev_workspace = ["alt+u"]
+```
+
 ### Layout and snapping
 
 Section: `[keybindings.layout]`.
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>t</kbd> | `toggle_tiling` | Turn tiling on or off |
-| <kbd>h</kbd> | `snap_left` | Snap to the left half. In tiling, focus left |
-| <kbd>l</kbd> | `snap_right` | Snap to the right half. In tiling, focus right |
-| <kbd>j</kbd> | `focus_down` | Focus the window below |
-| <kbd>k</kbd> | `focus_up` | Focus the window above |
-| <kbd>f</kbd> | `snap_fullscreen` | Fill the screen |
-| <kbd>u</kbd> | `unsnap` | Restore the size before the snap |
-| <kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>←</kbd> | `swap_left` | Swap with the window to the left |
-| <kbd>L</kbd>, <kbd>Ctrl</kbd>+<kbd>→</kbd> | `swap_right` | Swap with the window to the right |
-| <kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd> | `swap_up` | Swap with the window above |
-| <kbd>J</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd> | `swap_down` | Swap with the window below |
-| <kbd>&lt;</kbd> | `resize_master_shrink` | Narrow the master area |
-| <kbd>&gt;</kbd> | `resize_master_grow` | Widen the master area |
-| <kbd>&#123;</kbd> | `resize_height_shrink` | Shorten the focused window from the bottom edge |
-| <kbd>&#125;</kbd> | `resize_height_grow` | Lengthen the focused window from the bottom edge |
-| <kbd>.</kbd> | `resize_master_grow_left` | Widen the master area from the left edge |
-| <kbd>[</kbd> | `resize_height_shrink_top` | Shorten the focused window from the top edge |
-| <kbd>]</kbd> | `resize_height_grow_top` | Lengthen the focused window from the top edge |
-| none | `resize_master_shrink_left` | Narrow the master area from the left edge. Unbound by default |
+| <kbd>t</kbd> | `toggle_tiling`  | Turn tiling on or off |
+| <kbd>h</kbd> | `snap_left`  | Snap to the left half. In tiling, focus left |
+| <kbd>l</kbd> | `snap_right`  | Snap to the right half. In tiling, focus right |
+| <kbd>j</kbd> | `focus_down` *(Added in v0.8.1)* | Focus the window below |
+| <kbd>k</kbd> | `focus_up` *(Added in v0.8.1)* | Focus the window above |
+| <kbd>f</kbd> | `snap_fullscreen`  | Fill the screen |
+| <kbd>u</kbd> | `unsnap`  | Restore the size before the snap |
+| <kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>←</kbd> | `swap_left`  | Swap with the window to the left |
+| <kbd>L</kbd>, <kbd>Ctrl</kbd>+<kbd>→</kbd> | `swap_right`  | Swap with the window to the right |
+| <kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd> | `swap_up`  | Swap with the window above |
+| <kbd>J</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd> | `swap_down`  | Swap with the window below |
+| <kbd>&lt;</kbd> | `resize_master_shrink`  | Narrow the master area |
+| <kbd>&gt;</kbd> | `resize_master_grow`  | Widen the master area |
+| <kbd>&#123;</kbd> | `resize_height_shrink`  | Shorten the focused window from the bottom edge |
+| <kbd>&#125;</kbd> | `resize_height_grow`  | Lengthen the focused window from the bottom edge |
+| <kbd>.</kbd> | `resize_master_grow_left`  | Widen the master area from the left edge |
+| <kbd>[</kbd> | `resize_height_shrink_top`  | Shorten the focused window from the top edge |
+| <kbd>]</kbd> | `resize_height_grow_top`  | Lengthen the focused window from the top edge |
+| none | `resize_master_shrink_left`  | Narrow the master area from the left edge. Unbound by default |
 
 `resize_master_shrink_left` has no default because <kbd>,</kbd> opens settings. Bind it to a free key if you want it.
 
@@ -167,11 +136,13 @@ Four keys move focus to the window in a direction. Each direction has a key in w
 | Up | <kbd>k</kbd> | <kbd>Alt</kbd>+<kbd>↑</kbd> | <kbd>↑</kbd> |
 | Right | <kbd>l</kbd> | <kbd>Alt</kbd>+<kbd>→</kbd> | <kbd>→</kbd> |
 
-Focus goes to the nearest window in that direction that faces the focused window. At the edge of a tiled layout, focus stays where it is. With tiling off, a window that does not face the focused window can also get focus.
+Focus goes to the nearest window in that direction that faces the focused window. At the edge of a tiled layout, focus stays where it is, unless `appearance.focus_wrap` *(Added in v0.12.0)* is on. Then focus goes to the window on the far side that faces the focused window. With tiling off, a window that does not face the focused window can also get focus.
 
 With tiling off, <kbd>h</kbd> and <kbd>l</kbd> snap the focused window to the left or right half of the screen. <kbd>j</kbd> and <kbd>k</kbd> always move focus.
 
 In the [scrolling layout](Layout-Modes#scrolling), left and right move between columns. Up and down move between the windows in one column.
+
+The terminal mode keys and the prefix keys go on into the rail. When no window is in that direction and the rail is on that edge, the rail gets the keyboard. The key in the opposite direction gives the keyboard back. A hidden rail stays hidden.
 
 If your config already binds <kbd>j</kbd> or <kbd>k</kbd> in a window mode section, TUIOS keeps your binding and gives `focus_down` or `focus_up` no key. `tuios keybinds doctor` tells you when this happens.
 
@@ -196,16 +167,18 @@ OSC 7777 ; tuios-nvim-navigator ; focus ; <direction> BEL
 
 `<direction>` is `left`, `down`, `up` or `right`. Another Neovim integration can send the same messages. TUIOS accepts a focus request only from the focused pane in terminal mode, and only just after it sent the matching focus key to that pane. Window mode always keeps the focus keys for TUIOS.
 
+See also: the [Neovim page](https://tuios.dev/docs/neovim).
+
 ### BSP splits
 
 Also in `[keybindings.layout]`. See [BSP Tiling](BSP-Tiling).
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>-</kbd> | `split_horizontal` | Split the focused pane top and bottom |
-| <kbd>&#124;</kbd>, <kbd>&#92;</kbd> | `split_vertical` | Split the focused pane left and right |
-| <kbd>R</kbd> | `rotate_split` | Flip the split direction |
-| <kbd>=</kbd> | `equalize_splits` | Make every split equal. In master-stack, also put the master back at `master_ratio` |
+| <kbd>-</kbd> | `split_horizontal`  | Split the focused pane top and bottom |
+| <kbd>&#124;</kbd>, <kbd>&#92;</kbd> | `split_vertical`  | Split the focused pane left and right |
+| <kbd>R</kbd> | `rotate_split`  | Flip the split direction |
+| <kbd>=</kbd> | `equalize_splits`  | Make every split equal. In master-stack, also put the master back at `master_ratio` |
 | <kbd>Alt</kbd>+<kbd>h</kbd> / <kbd>j</kbd> / <kbd>k</kbd> / <kbd>l</kbd> | `preselect_left`, `preselect_down`, `preselect_up`, `preselect_right` | Choose where the next window opens |
 
 The preselect keys use <kbd>Option</kbd> on macOS. The prefix menu has its own copies of the four split actions, and rebinding one set does not change the other.
@@ -214,33 +187,35 @@ The preselect keys use <kbd>Option</kbd> on macOS. The prefix menu has its own c
 
 Section: `[keybindings.terminal_mode]`. These keys work in terminal mode with no prefix. Everything else goes to the pane.
 
-### Linux, others
+**Linux, others**
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>Alt</kbd>+<kbd>n</kbd> | `terminal_next_window` | Focus the next window |
-| <kbd>Alt</kbd>+<kbd>p</kbd> | `terminal_prev_window` | Focus the previous window |
-| <kbd>Alt</kbd>+<kbd>Esc</kbd> | `terminal_exit_mode` | Go to window mode |
+| <kbd>Alt</kbd>+<kbd>n</kbd> | `terminal_next_window`  | Focus the next window |
+| <kbd>Alt</kbd>+<kbd>p</kbd> | `terminal_prev_window`  | Focus the previous window |
+| <kbd>Alt</kbd>+<kbd>Esc</kbd> | `terminal_exit_mode`  | Go to window mode |
 | <kbd>Alt</kbd>+arrows | `terminal_focus_left`, `_right`, `_up`, `_down` | Focus the pane in that direction |
-| <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` | Scroll into the pane's scrollback |
-| <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` | Scroll back toward live output |
-| <kbd>Shift</kbd>+<kbd>PgUp</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_up` | Scroll one page into the pane's scrollback |
-| <kbd>Shift</kbd>+<kbd>PgDn</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_down` | Scroll one page back toward live output |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click *(Added in v0.10.0)* | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` *(Added in v0.8.0)* | Scroll into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` *(Added in v0.8.0)* | Scroll back toward live output |
+| <kbd>Shift</kbd>+<kbd>PgUp</kbd> | `terminal_scroll_page_up` *(Added in v0.10.0)* | Scroll one page into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>PgDn</kbd> | `terminal_scroll_page_down` *(Added in v0.10.0)* | Scroll one page back toward live output |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click | `terminal_paste_host` *(Added in v0.8.0)* | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Alt</kbd>+<kbd>;</kbd> | `pick_path` *(Added in v0.12.0)* | Open the path picker. See [Pick a path](#pick-a-path) |
 
-### macOS
+**macOS**
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>Option</kbd>+<kbd>Tab</kbd>, <kbd>Alt</kbd>+<kbd>n</kbd> | `terminal_next_window` | Focus the next window |
-| <kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>Alt</kbd>+<kbd>p</kbd> | `terminal_prev_window` | Focus the previous window |
-| <kbd>Option</kbd>+<kbd>Esc</kbd> | `terminal_exit_mode` | Go to window mode |
+| <kbd>Option</kbd>+<kbd>Tab</kbd>, <kbd>Alt</kbd>+<kbd>n</kbd> | `terminal_next_window`  | Focus the next window |
+| <kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>Alt</kbd>+<kbd>p</kbd> | `terminal_prev_window`  | Focus the previous window |
+| <kbd>Option</kbd>+<kbd>Esc</kbd> | `terminal_exit_mode`  | Go to window mode |
 | <kbd>Alt</kbd>+arrows | `terminal_focus_left`, `_right`, `_up`, `_down` | Focus the pane in that direction |
-| <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` | Scroll into the pane's scrollback |
-| <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` | Scroll back toward live output |
-| <kbd>Shift</kbd>+<kbd>PgUp</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_up` | Scroll one page into the pane's scrollback |
-| <kbd>Shift</kbd>+<kbd>PgDn</kbd> *(Added in v0.10.0)* | `terminal_scroll_page_down` | Scroll one page back toward live output |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click *(Added in v0.10.0)* | `terminal_paste_host` | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> | `terminal_scroll_up` *(Added in v0.8.0)* | Scroll into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>↓</kbd> | `terminal_scroll_down` *(Added in v0.8.0)* | Scroll back toward live output |
+| <kbd>Shift</kbd>+<kbd>PgUp</kbd> | `terminal_scroll_page_up` *(Added in v0.10.0)* | Scroll one page into the pane's scrollback |
+| <kbd>Shift</kbd>+<kbd>PgDn</kbd> | `terminal_scroll_page_down` *(Added in v0.10.0)* | Scroll one page back toward live output |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Super</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Super</kbd>+<kbd>V</kbd>, middle click | `terminal_paste_host` *(Added in v0.8.0)* | Paste from the host clipboard. An image is pasted as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>Option</kbd>+<kbd>;</kbd> | `pick_path` *(Added in v0.12.0)* | Open the path picker. See [Pick a path](#pick-a-path) |
 
 > [!WARNING]
 > **Alt+Left and Alt+Right cost you word motions**
@@ -249,26 +224,19 @@ Section: `[keybindings.terminal_mode]`. These keys work in terminal mode with no
 
 Plain <kbd>Ctrl</kbd>+<kbd>V</kbd> is not bound. It reaches the pane, so vim's visual block mode works.
 
-<kbd>Shift</kbd>+<kbd>↑</kbd> and <kbd>Shift</kbd>+<kbd>↓</kbd> scroll the pane into its history only when the program is on the main screen and did not turn on a mouse mode. In other panes, TUIOS sends the keys to the program, so nvim, less and htop get them. In copy mode the keys scroll. This is the same rule as for the mouse wheel, and the same rule as in kitty. <kbd>Shift</kbd>+<kbd>PgUp</kbd> and <kbd>Shift</kbd>+<kbd>PgDn</kbd> follow the same rule, and scroll one page at a time. *(Added in v0.10.0)*
+<kbd>Shift</kbd>+<kbd>↑</kbd> and <kbd>Shift</kbd>+<kbd>↓</kbd> scroll the pane into its history only when the program is on the main screen and did not turn on a mouse mode. In other panes, TUIOS sends the keys to the program, so nvim, less and htop get them. In copy mode the keys scroll. This is the same rule as for the mouse wheel, and the same rule as in kitty. <kbd>Shift</kbd>+<kbd>PgUp</kbd> and <kbd>Shift</kbd>+<kbd>PgDn</kbd> follow the same rule, and scroll one page of the pane at a time.
 
-### The middle mouse button
+### Middle-click paste
 
 *(Added in v0.10.0)*
 
-In `[keybindings.terminal_mode]`, `middle` names a press of the middle mouse button. It takes `ctrl`, `alt` and `shift`, such as `ctrl+middle`. Other sections do not accept it. By default the middle button runs `terminal_paste_host`, which pastes from the clipboard, not from the primary selection. A program that uses the mouse, such as vim with `mouse=a`, lazygit or tmux, gets a plain middle press. A binding with a modifier runs over such a program too.
-
-To give the middle button and the page keys back to every program:
+In terminal mode, a middle click pastes from the clipboard. It does not paste the primary selection. A program that uses the mouse, such as vim with `mouse=a`, lazygit or tmux, gets a plain middle press. In `[keybindings.terminal_mode]`, `middle` names the middle button. It takes `ctrl`, `alt` and `shift`, such as `ctrl+middle`. A binding with a modifier works over a program that uses the mouse too. Other tables do not accept `middle`.
 
 ```toml
 [keybindings.terminal_mode]
-terminal_scroll_page_up = []
-terminal_scroll_page_down = []
-terminal_paste_host = ["ctrl+shift+v", "super+v", "shift+super+v"]
+# Paste only on ctrl+middle, and give the plain middle click to every program
+terminal_paste_host = ["ctrl+shift+v", "super+v", "shift+super+v", "ctrl+middle"]
 ```
-
-Keys sent to the pane are encoded the way a real terminal encodes them. When the program in the pane turns on application cursor keys (DECCKM), as zsh's line editor does, the arrows, <kbd>Home</kbd> and <kbd>End</kbd> are sent in their SS3 form (`ESC O H` for <kbd>Home</kbd>) instead of the CSI form (`ESC [ H`), so the program's bindings for them work. `tuios send-keys` follows the same rule.
-
-`tuios send-keys` also encodes a named key or a chord in the keyboard mode the program asked for. A program that asked for the kitty keyboard protocol or modifyOtherKeys gets that encoding, the same as for a key you press. Vim then reads <kbd>Ctrl</kbd>+<kbd>H</kbd> as <kbd>Ctrl</kbd>+<kbd>H</kbd>, not as <kbd>Backspace</kbd>.
 
 ### Paste an image
 
@@ -316,6 +284,10 @@ An ssh tunnel (`ssh -N`, or `-f`, `-n` or `-W` without `-t`) does not read what 
 
 TUIOS does not read the clipboard when the client runs in a browser, when it runs on another machine through `tuios ssh`, or when the paste comes from `send-keys`. Inside ssh, TUIOS reads only an X display that `ssh -X` forwards. Any other clipboard there is the other machine's.
 
+Keys sent to the pane are encoded the way a real terminal encodes them. When the program in the pane turns on application cursor keys (DECCKM), as zsh's line editor does, the arrows, <kbd>Home</kbd> and <kbd>End</kbd> are sent in their SS3 form (`ESC O H` for <kbd>Home</kbd>) instead of the CSI form (`ESC [ H`), so the program's bindings for them work. `tuios send-keys` follows the same rule.
+
+`tuios send-keys` also encodes a named key or a chord in the keyboard mode the program asked for. A program that asked for the kitty keyboard protocol or modifyOtherKeys gets that encoding, the same as for a key you press. Vim then reads <kbd>Ctrl</kbd>+<kbd>H</kbd> as <kbd>Ctrl</kbd>+<kbd>H</kbd>, not as <kbd>Backspace</kbd>.
+
 ## Copies between machines
 
 *(Added in v0.9.3)*
@@ -345,16 +317,68 @@ A copy waits for an answer when a file is there on the other machine and the cop
 
 See [`tuios cp`](CLI-Reference#cp) and [Copy files between machines](Remote-Hosts#copy-files-between-machines).
 
+## Lock mode
+
+*(Added in v0.11.0)*
+
+Lock mode gives every key to the program in the pane. It is the locked mode of zellij. Turn it on in `config.toml`:
+
+```toml
+[keybindings]
+lock = true
+```
+
+The `zellij` [preset](#keybind-presets) turns it on, with <kbd>Ctrl</kbd>+<kbd>G</kbd> as the leader. Set `lock = false` to turn it off under that preset.
+
+- In terminal mode, TUIOS takes only the leader. Every other key goes to the pane, also the keys that TUIOS binds. <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>Alt</kbd>+<kbd>9</kbd>, <kbd>Alt</kbd>+<kbd>n</kbd>, <kbd>Alt</kbd>+<kbd>Esc</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd>, the arrow keys with <kbd>Alt</kbd>, <kbd>Shift</kbd>+<kbd>↑</kbd> and the hold key all go to the pane.
+- The leader unlocks. Press the leader, then the keys of one action. The action runs and TUIOS locks again.
+- A repeatable action keeps its menu open. These are the actions in `keybindings.repeat`, such as focus moves and resize steps. Press the key again to move again. You do not press the leader again.
+- The open menu then takes only repeatable keys. Any other key closes the menu, goes to the pane, and TUIOS locks again. For example, <kbd>x</kbd> after <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>←</kbd> <kbd>→</kbd> goes to the pane. It does not close a pane. The which-key panel of the open menu shows only the repeatable keys and <kbd>Esc</kbd>.
+- Press <kbd>Esc</kbd> to close the menu and lock again. <kbd>Ctrl</kbd>+<kbd>C</kbd> also closes it.
+- Press the leader to close the menu and open a new leader menu.
+- To go to window mode, press the leader, then <kbd>Esc</kbd>.
+- To send the leader to the pane, press the leader two times.
+- Window mode, overlays, copy mode and the mouse do not change.
+
+The mode pill in the dock shows a lock while TUIOS is locked. It shows an open lock while the leader or a menu waits for a key. Without Nerd Fonts, the pill shows `LOCK` and `UNLOCK`. When the dock is hidden, or `appearance.dock_prefix_indicator` is `"badge"`, the floating badge shows `PREFIX` and the open lock while a menu waits for a key.
+
+![tuios in lock mode. The mode pill at the left of the dock shows the terminal icon and a closed lock.](https://tuios.dev/shots/lock-mode.webp)
+
+*Locked: every key but the leader goes to the pane.*
+
+![The same screen after the leader. The mode pill shows the leader icon and an open lock, and the which-key panel lists the keys of the leader menu.](https://tuios.dev/shots/lock-mode-unlocked.webp)
+
+*After the leader: the lock is open for one action.*
+
+## Nest mode
+
+*(Added in v0.12.0)*
+
+Nest mode gives every key to the program in the pane, the leader too, until you press one key to end it. Use it for a tmux, or a tuios on another machine, that uses the same leader. The `nest` action turns it on. Its default key is <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Enter</kbd>, in every preset.
+
+```toml
+[keybindings.terminal_mode]
+nest = ["alt+shift+enter"]
+```
+
+- In terminal mode, every key goes to the focused pane: the leader, the keys tuios binds and the hold key.
+- <kbd>F12</kbd> ends nest mode and does not go to the pane. `keybindings.nest_exit_key` *(Added in v0.12.0)* sets another key. A key tuios cannot read goes back to <kbd>F12</kbd>, and the log viewer reports a key that programs type, such as a letter.
+- Overlays that you open with the mouse, copy mode and the mouse do not change.
+- While the rail has the keyboard, the rail takes the keys. Press <kbd>Esc</kbd> to give them back to the pane.
+- Nest mode belongs to the client. It ends when the client leaves terminal mode, and on detach.
+
+The mode pill in the dock shows `NEST F12`, and the focused pane's border takes the same colour.
+
 ## Global keys
 
 Section: `[keybindings.global]`. These keys work in window mode and terminal mode.
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>Ctrl</kbd>+<kbd>P</kbd> | `command_palette` | Open the command palette |
-| <kbd>Alt</kbd>+<kbd>Space</kbd> | `launcher` | Open the app launcher |
+| <kbd>Ctrl</kbd>+<kbd>P</kbd> | `command_palette` *(Added in v0.8.0)* | Open the command palette |
+| <kbd>Alt</kbd>+<kbd>Space</kbd> | `launcher` *(Added in v0.8.0)* | Open the app launcher |
 
-The **command palette** searches commands, sessions and windows. Start the query with `@` to filter panes by agent state (`@n` for needs input), or with `#` to search actions to rebind. Each row shows the key you bound to its action, such as `prefix+a`, and no key when the action has none. A change to the config shows the next time you open the palette. *(Added in v0.9.3)*
+The **command palette** searches commands, sessions and windows. Start the query with `@` to filter panes by agent state (`@n` for needs input), or with `#` to search actions to rebind. Each row shows the key you bound to its action, such as `prefix+a`, and no key when the action has none. A change to the config shows the next time you open the palette.
 
 The **app launcher** lists every executable on `$PATH`, ranked by use. <kbd>Enter</kbd> runs the selection in a new pane with no shell in between. <kbd>Tab</kbd> types the command into the focused shell instead, so you can add arguments.
 
@@ -364,66 +388,71 @@ These two keys take <kbd>Ctrl</kbd>+<kbd>P</kbd> from fish and vim and <kbd>Alt<
 
 Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, then the key. Section: `[keybindings.prefix_mode]`.
 
-While the leader waits for a key, the mode pill in the dock shows a keyboard icon on the warning colour. With ASCII glyphs the icon is `P`. *(Added in v0.10.1)* Before, a `PREFIX` badge showed in the corner. To get the badge back, set `appearance.dock_prefix_indicator = "badge"`. The badge still shows when the dock is hidden or has no mode pill.
-
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>c</kbd> | `prefix_new_window` | New window |
-| <kbd>x</kbd> | `prefix_close_window` | Close the focused window |
-| <kbd>r</kbd> | `prefix_rename_window` | Rename the focused window |
-| <kbd>n</kbd>, <kbd>Tab</kbd> | `prefix_next_window` | Next window |
-| <kbd>p</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | `prefix_prev_window` | Previous window |
+| <kbd>c</kbd> | `new_window`  | New window |
+| <kbd>x</kbd> | `close_window`  | Close the focused window |
+| <kbd>r</kbd> | `prefix_rename_window`  | Rename the focused window |
+| <kbd>n</kbd>, <kbd>Tab</kbd> | `prefix_next_window`  | Next window |
+| <kbd>p</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | `prefix_prev_window`  | Previous window |
 | <kbd>0</kbd> to <kbd>9</kbd> | `prefix_select_0` to `prefix_select_9` | Jump to a window |
 | arrows | `terminal_focus_left`, `_right`, `_up`, `_down` | Focus the pane in that direction |
-| <kbd>)</kbd> | `next_session` | Next session |
-| <kbd>(</kbd> | `prev_session` | Previous session |
-| <kbd>Space</kbd> | `prefix_toggle_tiling` | Turn tiling on or off |
-| <kbd>z</kbd> | `prefix_fullscreen` | Zoom the focused window |
-| <kbd>-</kbd> | `prefix_split_horizontal` | Split top and bottom |
-| <kbd>&#124;</kbd>, <kbd>&#92;</kbd> | `prefix_split_vertical` | Split left and right |
-| <kbd>R</kbd> | `prefix_rotate_split` | Flip the split direction |
-| <kbd>=</kbd> | `prefix_equalize_splits` | Make every split equal. In master-stack, also put the master back at `master_ratio` |
-| <kbd>[</kbd> | `prefix_selection` | Enter [copy mode](#copy-mode) |
-| <kbd>F</kbd> | `hints` | Label the text on the pane to copy it. See [Hints](Hints) |
-| none | `hints_all_panes` | Label the text on every pane of the workspace. See [All panes](Hints#all-panes) |
-| <kbd>Q</kbd> | `display_panes` | Put a label on each pane and focus one by its label. See [Pane labels](Finding-a-Pane#pane-labels) |
-| <kbd>/</kbd> | `choose_tree` | Find a pane in every session and go to it. See [The pane navigator](Finding-a-Pane#the-pane-navigator) |
-| <kbd>s</kbd> | `prefix_scrollback` | Open the scrollback browser |
-| <kbd>C</kbd> | `prefix_screenshot` | Take a screenshot |
-| <kbd>P</kbd> | `prefix_command_palette` | Open the command palette |
-| <kbd>a</kbd> | `launcher` | Open the app launcher |
-| <kbd>,</kbd> | `prefix_settings` | Open the settings page |
-| <kbd>k</kbd> | `prefix_keybinds` | Open the keybind manager |
-| <kbd>b</kbd> | `prefix_toggle_sidebar` | Show or hide the session rail |
+| <kbd>)</kbd> | `next_session` *(Added in v0.8.0)* | Next session |
+| <kbd>(</kbd> | `prev_session` *(Added in v0.8.0)* | Previous session |
+| <kbd>Space</kbd> | `prefix_toggle_tiling`  | Turn tiling on or off |
+| <kbd>z</kbd> | `prefix_fullscreen`  | Zoom the focused window |
+| <kbd>-</kbd> | `split_horizontal`  | Split top and bottom |
+| <kbd>&#124;</kbd>, <kbd>&#92;</kbd> | `split_vertical`  | Split left and right |
+| <kbd>R</kbd> | `rotate_split`  | Flip the split direction |
+| <kbd>=</kbd> | `equalize_splits`  | Make every split equal. In master-stack, also put the master back at `master_ratio` |
+| <kbd>[</kbd> | `prefix_selection`  | Enter [copy mode](#copy-mode) |
+| <kbd>F</kbd> | `hints` *(Added in v0.8.1)* | Label the text on the pane to copy it. See [Hints](Hints) |
+| none | `hints_all_panes` *(Added in v0.8.2)* | Label the text on every pane of the workspace. See [All panes](Hints#all-panes) |
+| <kbd>Q</kbd> | `display_panes` *(Added in v0.9.0)* | Put a label on each pane and focus one by its label. See [Pane labels](Finding-a-Pane#pane-labels) |
+| <kbd>/</kbd> | `choose_tree` *(Added in v0.9.0)* | Find a pane in every session and go to it. See [The pane navigator](Finding-a-Pane#the-pane-navigator) |
+| <kbd>s</kbd> | `prefix_scrollback`  | Open the scrollback browser |
+| <kbd>C</kbd> | `prefix_screenshot` *(Added in v0.8.0)* | Take a screenshot |
+| <kbd>P</kbd> | `command_palette` *(Added in v0.8.0)* | Open the command palette |
+| <kbd>a</kbd> | `launcher` *(Added in v0.8.0)* | Open the app launcher |
+| <kbd>,</kbd> | `open_settings` *(Added in v0.8.0)* | Open the settings page |
+| <kbd>k</kbd> | `prefix_keybinds` *(Added in v0.8.0)* | Open the keybind manager |
+| <kbd>b</kbd> | `prefix_toggle_sidebar` *(Added in v0.8.0)* | Show or hide the session rail |
 | <kbd>H</kbd> | `prefix_toggle_other_rail` *(Added in v0.9.3)* | Show or hide the second rail, on the other edge. See [Both edges](Session-Rail#both-edges) |
-| <kbd>B</kbd> | `prefix_toggle_spotlight` | Turn the [spotlight](#spotlight) on or off |
-| <kbd>]</kbd> | `paste_buffer` | Paste the newest [paste buffer](#paste-buffers) into the focused pane |
-| <kbd>#</kbd> | `choose_buffer` | Show the paste buffers to choose one |
-| <kbd>V</kbd> | `paste_image` | Paste the clipboard image as a file path. See [Paste an image](#paste-an-image) |
-| <kbd>g</kbd> | `toggle_scratch` | Show or hide the [scratch terminal](Sessions-and-Daemon-Mode#scratch-terminal) |
-| <kbd>e</kbd> | `prefix_explore` | Move the keyboard to the rail, or back |
-| <kbd>S</kbd> | `prefix_session_switcher` | Open the session switcher |
-| <kbd>W</kbd> | `prefix_workspace_switcher` | Open the workspace switcher |
-| <kbd>j</kbd> | `prefix_jump_notif` | Jump to the pane of the newest message |
-| <kbd>N</kbd> | `prefix_last_message` | Show the last message in full. See [Messages](#messages) |
+| <kbd>B</kbd> | `toggle_spotlight` *(Added in v0.8.0)* | Turn the [spotlight](#spotlight) on or off |
+| <kbd>]</kbd> | `paste_buffer` *(Added in v0.9.0)* | Paste the newest [paste buffer](https://tuios.dev/docs/paste-buffers) into the focused pane |
+| <kbd>#</kbd> | `choose_buffer` *(Added in v0.9.0)* | Show the [paste buffers](https://tuios.dev/docs/paste-buffers#the-buffer-list) to choose one |
+| <kbd>V</kbd> | `paste_image` *(Added in v0.8.3)* | Paste the clipboard image as a file path. See [Paste an image](#paste-an-image) |
+| <kbd>g</kbd> | `toggle_scratch` *(Added in v0.8.2)* | Show or hide the [scratch terminal](Sessions-and-Daemon-Mode#scratch-terminal) |
+| <kbd>U</kbd> | `new_worktree` *(Added in v0.11.1)* | Make a worktree of the focused pane's repository, and a session in it. See [New worktree](#new-worktree) |
+| <kbd>Enter</kbd> | `nest` *(Added in v0.12.0)* | Send every key to the pane until <kbd>F12</kbd>. See [Nest mode](#nest-mode) |
+| <kbd>.</kbd> | `pick_path` *(Added in v0.12.0)* | Open the path picker. See [Pick a path](#pick-a-path) |
+| <kbd>I</kbd> | `set_note` *(Added in v0.12.0)* | Write the session's note. See [Session note](#session-note) |
+| <kbd>Z</kbd> | `toggle_calm` *(Added in v0.12.0)* | Turn calm mode on or off. See [Calm mode](#calm-mode) |
+| <kbd>J</kbd> / <kbd>K</kbd> | `next_agent`, `prev_agent` *(Added in v0.12.0)* | Go to the next or previous agent pane. See [Next and previous agent](#next-and-previous-agent) |
+| <kbd>e</kbd> | `prefix_explore` *(Added in v0.8.0)* | Move the keyboard to the rail, or back |
+| <kbd>S</kbd> | `prefix_session_switcher` *(Added in v0.8.0)* | Go to a session: [go-to](Finding-a-Pane#go-to-anything) with `# ` typed |
+| <kbd>W</kbd> | `prefix_workspace_switcher` *(Added in v0.8.0)* | Go to a workspace of this session: go-to with `! session:NAME` typed |
+| <kbd>G</kbd> | `goto_picker` *(Added in v0.11.0)* | Go to an agent, session, workspace or pane |
+| <kbd>j</kbd> | `prefix_jump_notif` *(Added in v0.8.0)* | Jump to the pane of the newest message |
+| <kbd>N</kbd> | `prefix_last_message` *(Added in v0.9.0)* | Show the last message in full. See [Messages](#messages) |
 | <kbd>u</kbd> | `prefix_transfers` *(Added in v0.9.3)* | Open the [Copies panel](#copies-between-machines) |
-| <kbd>i</kbd> | `prefix_inbox` | Open the [Inbox](Inbox-and-Review) |
-| <kbd>o</kbd> | `prefix_next_attention` | Go to the oldest Inbox item that needs you. <kbd>o</kbd> again goes to the next |
-| <kbd>O</kbd> | `prefix_next_finished` | Go to the newest finished turn nobody has seen. <kbd>O</kbd> again goes to the next older one |
-| <kbd>v</kbd> | `prefix_review` | [Review](Inbox-and-Review#reviewing-an-agents-changes) the focused pane's changes |
-| <kbd>A</kbd> | `prefix_agents_settings` | Open the [Agents tab](Agents#the-agents-tab) of the settings page |
-| <kbd>M</kbd> | `prefix_mail` | Open the Inbox on its mail. <kbd>m</kbd> there opens the whole mailbox |
-| <kbd>t</kbd> | `prefix_window` | [Window prefix](#window-prefix) |
-| <kbd>m</kbd> | `prefix_minimize` | [Minimize prefix](#minimize-prefix) |
-| <kbd>w</kbd> | `prefix_workspace` | [Workspace prefix](#workspace-prefix) |
-| <kbd>L</kbd> | `prefix_layout` | [Layout prefix](#layout-prefix) |
-| <kbd>T</kbd> | `prefix_tape` | [Tape prefix](#tape-prefix) |
-| <kbd>D</kbd> | `prefix_debug` | [Debug prefix](#debug-prefix) |
-| <kbd>d</kbd> | `prefix_detach` | Detach. The session keeps running |
-| <kbd>X</kbd> | `prefix_close_session` | Close the session and its panes |
-| <kbd>Esc</kbd> | `prefix_exit_mode` | Leave terminal mode. Never detaches |
-| <kbd>q</kbd> | `prefix_quit` | Quit. In a daemon session it opens the quit menu: detach, switch session, or kill the session |
-| <kbd>?</kbd> | `prefix_help` | Toggle help |
+| <kbd>i</kbd> | `prefix_inbox` *(Added in v0.8.0)* | Open the [Inbox](Inbox-and-Review) |
+| <kbd>o</kbd> | `prefix_next_attention` *(Added in v0.8.0)* | Go to the oldest Inbox item that needs you. <kbd>o</kbd> again goes to the next |
+| <kbd>O</kbd> | `prefix_next_finished` *(Added in v0.8.0)* | Go to the newest finished turn nobody has seen. <kbd>O</kbd> again goes to the next older one |
+| <kbd>v</kbd> | `prefix_review` *(Added in v0.8.0)* | [Review](Inbox-and-Review#reviewing-an-agents-changes) the focused pane's changes |
+| <kbd>A</kbd> | `prefix_agents_settings` *(Added in v0.9.0)* | Open the [Agents tab](Agents#the-agents-tab) of the settings page |
+| <kbd>M</kbd> | `prefix_mail` *(Added in v0.8.0)* | Open the Inbox on its mail. <kbd>m</kbd> there opens the whole mailbox |
+| <kbd>t</kbd> | `prefix_window`  | [Window prefix](#window-prefix) |
+| <kbd>m</kbd> | `prefix_minimize`  | [Minimize prefix](#minimize-prefix) |
+| <kbd>w</kbd> | `prefix_workspace`  | [Workspace prefix](#workspace-prefix) |
+| <kbd>L</kbd> | `prefix_layout` *(Added in v0.8.0)* | [Layout prefix](#layout-prefix) |
+| <kbd>T</kbd> | `prefix_tape`  | [Tape prefix](#tape-prefix) |
+| <kbd>D</kbd> | `prefix_debug`  | [Debug prefix](#debug-prefix) |
+| <kbd>d</kbd> | `prefix_detach`  | Detach. The session keeps running |
+| <kbd>X</kbd> | `prefix_close_session` *(Added in v0.8.0)* | Close the session and its panes |
+| <kbd>Esc</kbd> | `prefix_exit_mode` *(Added in v0.8.0)* | Leave terminal mode. Never detaches |
+| <kbd>q</kbd> | `prefix_quit`  | Quit. In a daemon session it opens the quit menu: detach, switch session, or kill the session |
+| <kbd>?</kbd> | `toggle_help`  | Toggle help |
 
 In terminal mode, pressing the leader twice sends one literal <kbd>Ctrl</kbd>+<kbd>B</kbd> to the pane.
 
@@ -431,24 +460,62 @@ The which-key popup that opens after the leader shows the keys of your config. A
 
 After a command worth repeating, such as an arrow, <kbd>o</kbd> or <kbd>O</kbd>, the prefix stays armed for 500 ms. <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>←</kbd> <kbd>←</kbd> <kbd>←</kbd> moves three panes. Change this with `appearance.prefix_repeat_time`. `0` turns it off.
 
-These actions repeat when you bind them under the leader: the focus moves, `next_window`, `prev_window`, `next_workspace`, `prev_workspace`, the `resize_pane_*` steps, the `resize_master_*` and `resize_height_*` steps, and the `scroll_*` moves and width cycle. Other actions run once.
-
-`keybindings.repeat` sets your own list, as tmux `bind -r` does. *(Added in v0.10.1)* The list replaces the default list. An empty list turns repeat off. For example:
-
-```toml
-[keybindings]
-# n and p switch workspaces once, so the next n or p you type reaches the shell
-repeat = ["terminal_focus_left", "terminal_focus_right", "terminal_focus_up",
-          "terminal_focus_down"]
-
-[keybindings.prefix_mode]
-next_workspace = ["n"]
-prev_workspace = ["p"]
-```
-
 ### Scratch terminal
 
 <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows the scratch terminal, a small layout of panes in a box over the current layout. Press it again, also from inside the box, to hide it. The shells keep running between shows. Inside the box the window keys act on its panes: split, move the focus, resize, swap, zoom and close. `[scratch]` sets the size of the box. See [Scratch terminal](Sessions-and-Daemon-Mode#scratch-terminal).
+
+### New worktree
+
+*(Added in v0.11.1)*
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>U</kbd> makes a worktree of the repository of the focused pane's folder.
+
+1. A small dialog asks for the branch name.
+2. Optionally, press <kbd>Tab</kbd> and type a session name. With no name, TUIOS uses the name the dialog shows.
+3. Press <kbd>Enter</kbd>. TUIOS makes a new branch in a new worktree, and a session in it. The rail groups the session under its repository, and TUIOS switches to it.
+
+<kbd>Esc</kbd> closes the dialog. If the focused pane is not in a git repository, a message says so. This is what `tuios worktree new` does. The command palette has the action too. See [Worktrees](Worktrees#from-a-pane).
+
+### Session note
+
+*(Added in v0.12.0)*
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>I</kbd> opens a one-line editor with the note of the session. A note says what the session is for or what comes next. <kbd>Enter</kbd> saves the note. An empty note removes it. <kbd>Esc</kbd> closes the editor. The command palette and the menu of a session row in the rail have it too. See [Return notes](Sessions-and-Daemon-Mode#return-notes).
+
+### Pick a path
+
+*(Added in v0.12.0)*
+
+<kbd>Alt</kbd>+<kbd>;</kbd> in terminal mode (<kbd>Option</kbd>+<kbd>;</kbd> on macOS), or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>.</kbd>, opens the path picker at the cursor of the focused pane. The picker lists the folder that the shell in the pane is in. Folders come first, then files. Type to filter the names, and press <kbd>Enter</kbd> to type the path of the selected name at the cursor.
+
+| Key | Does |
+|-----|------|
+| Text | Filter the names |
+| <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd> | Move the selection |
+| <kbd>Tab</kbd> | Open the selected folder. On a file, complete the name |
+| <kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>Backspace</kbd> with no filter text | Go up one folder |
+| <kbd>/</kbd> at the start | Start an absolute path |
+| `~/` at the start | Start a path in the home folder |
+| <kbd>Enter</kbd> | Type the path and close the picker |
+| <kbd>Alt</kbd>+<kbd>H</kbd> | Show or hide the hidden files |
+| <kbd>Esc</kbd> | Close the picker and type nothing |
+
+The path is relative to the folder of the pane. A path that starts with `/` or `~/` stays absolute. tuios quotes the path for the shell in the pane. A click on a name types its path, and the wheel moves the selection.
+
+The picker works in a pane on another machine: the daemon there lists the folder, with the same read rules as the files section. When the shell in the pane runs ssh to another machine, the picker does not open. `path_picker.show_hidden` *(Added in v0.12.0)* shows the hidden files when the picker opens.
+
+### Calm mode
+
+*(Added in v0.12.0)*
+
+<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Z</kbd> turns calm mode on and off. While calm mode is on:
+
+- Nothing moves. Window slides, panel fades, the shimmer of a working agent and the copy sweep stop. Your `appearance.motion` level does not change.
+- Nothing blinks. The cursor is steady.
+- Messages from panes, agents and mail do not show in the dock. The log keeps them. An agent that needs you still shows its message, and so do warnings and errors.
+- The dock tabs do not mark output on other workspaces. The bell mark stays.
+
+The dock shows `calm` while it is on. `calm 3` means that 3 messages are in the log. When you turn calm mode off, tuios tells you how many messages came in. To keep calm mode on after a restart, set `appearance.calm = true`. See [Calm mode](Configuration#calm-mode).
 
 ### Window prefix
 
@@ -456,13 +523,14 @@ prev_workspace = ["p"]
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>n</kbd> | `window_prefix_new` | New window |
-| <kbd>x</kbd> | `window_prefix_close` | Close the focused window |
-| <kbd>r</kbd> | `window_prefix_rename` | Rename the focused window |
-| <kbd>Tab</kbd> | `window_prefix_next` | Next window |
-| <kbd>Shift</kbd>+<kbd>Tab</kbd> | `window_prefix_prev` | Previous window |
-| <kbd>t</kbd> | `window_prefix_tiling` | Turn tiling on or off |
-| <kbd>Esc</kbd> | `window_prefix_cancel` | Cancel |
+| <kbd>n</kbd> | `new_window`  | New window |
+| <kbd>x</kbd> | `close_window`  | Close the focused window |
+| <kbd>r</kbd> | `window_prefix_rename`  | Rename the focused window |
+| <kbd>Tab</kbd> | `prefix_next_window`  | Next window |
+| <kbd>Shift</kbd>+<kbd>Tab</kbd> | `prefix_prev_window`  | Previous window |
+| <kbd>t</kbd> | `toggle_tiling`  | Turn tiling on or off |
+| <kbd>f</kbd> | `window_prefix_float` *(Added in v0.11.0)* | Float the pane or tile it. A TML popup becomes a pane, and a TML pane a popup |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 ### Minimize prefix
 
@@ -470,10 +538,11 @@ prev_workspace = ["p"]
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>m</kbd> | `minimize_prefix_focused` | Minimize the focused window |
+| <kbd>m</kbd> | `minimize_prefix_focused`  | Minimize the focused window |
 | <kbd>1</kbd> to <kbd>9</kbd> | `minimize_prefix_restore_1` to `minimize_prefix_restore_9` | Restore a minimized window by position |
-| <kbd>M</kbd> | `minimize_prefix_restore_all` | Restore all minimized windows |
-| <kbd>Esc</kbd> | `minimize_prefix_cancel` | Cancel |
+| <kbd>M</kbd> | `restore_all`  | Restore all minimized windows |
+| <kbd>f</kbd> | `minimize_prefix_focus_only` *(Unreleased)* | Focus only: minimize every other pane on the workspace and keep the focused one. Press it again to restore the panes it minimized, and only those. Scratch panes and popups are left alone |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 ### Workspace prefix
 
@@ -483,8 +552,8 @@ prev_workspace = ["p"]
 |-----|--------|------|
 | <kbd>1</kbd> to <kbd>9</kbd> | `workspace_prefix_switch_1` to `workspace_prefix_switch_9` | Show a workspace |
 | <kbd>!</kbd> <kbd>@</kbd> <kbd>#</kbd> <kbd>$</kbd> <kbd>%</kbd> <kbd>^</kbd> <kbd>&</kbd> <kbd>*</kbd> <kbd>(</kbd> | `workspace_prefix_move_1` to `workspace_prefix_move_9` | Move the focused window there and follow it |
-| <kbd>r</kbd> | `workspace_prefix_rename` | Rename the current workspace |
-| <kbd>Esc</kbd> | `workspace_prefix_cancel` | Cancel |
+| <kbd>r</kbd> | `workspace_prefix_rename` *(Added in v0.8.0)* | Rename the current workspace |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 ### Layout prefix
 
@@ -492,12 +561,12 @@ prev_workspace = ["p"]
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>l</kbd> | `layout_prefix_load` | Open the layout picker |
-| <kbd>s</kbd> | `layout_prefix_save` | Save the current layout as a template |
+| <kbd>l</kbd> | `layout_prefix_load` *(Added in v0.8.0)* | Open the layout picker |
+| <kbd>s</kbd> | `layout_prefix_save` *(Added in v0.8.0)* | Save the current layout as a template |
 | <kbd>1</kbd> to <kbd>4</kbd> | `snap_corner_1` to `snap_corner_4` | Snap to the top-left, top-right, bottom-left or bottom-right quarter. Floating mode only |
 | <kbd>5</kbd> to <kbd>9</kbd> | `resize_width_50` to `resize_width_90` | Set the focused window's width to 50% to 90% |
 | <kbd>Shift</kbd>+<kbd>5</kbd> to <kbd>Shift</kbd>+<kbd>9</kbd> | `resize_height_50` to `resize_height_90` | Set its height to 50% to 90% |
-| <kbd>Esc</kbd> | `layout_prefix_cancel` | Cancel |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 Actions `resize_width_10` to `resize_width_40` and `resize_height_10` to `resize_height_40` also exist, with no default key.
 
@@ -509,11 +578,11 @@ Loading a layout moves the existing windows into place. It does not close any. E
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>m</kbd> | `tape_prefix_manager` | Open the tape manager |
-| <kbd>r</kbd> | `tape_prefix_record` | Start recording |
-| <kbd>s</kbd> | `tape_prefix_stop` | Stop recording |
-| <kbd>t</kbd> | `tape_prefix_review` | Review the project tape found in this directory |
-| <kbd>Esc</kbd> | `tape_prefix_cancel` | Cancel |
+| <kbd>m</kbd> | `toggle_tape_manager`  | Open the tape manager |
+| <kbd>r</kbd> | `tape_prefix_record`  | Start recording |
+| <kbd>s</kbd> | `tape_prefix_stop`  | Stop recording |
+| <kbd>t</kbd> | `tape_prefix_review` *(Added in v0.8.0)* | Review the project tape found in this directory |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 While a tape plays, section `[keybindings.script]` is active: <kbd>Ctrl</kbd>+<kbd>P</kbd> is `script_pause` and pauses or resumes playback.
 
@@ -523,11 +592,11 @@ While a tape plays, section `[keybindings.script]` is active: <kbd>Ctrl</kbd>+<k
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>l</kbd> | `debug_prefix_logs` | Toggle the log viewer |
-| <kbd>c</kbd> | `debug_prefix_cache` | Toggle style cache statistics |
-| <kbd>k</kbd> | `debug_prefix_showkeys` | Toggle the [showkeys](Showkeys-Overlay) overlay |
-| <kbd>a</kbd> | `debug_prefix_animations` | Toggle animations |
-| <kbd>Esc</kbd> | `debug_prefix_cancel` | Cancel |
+| <kbd>l</kbd> | `debug_prefix_logs`  | Toggle the log viewer |
+| <kbd>c</kbd> | `debug_prefix_cache`  | Toggle style cache statistics |
+| <kbd>k</kbd> | `debug_prefix_showkeys` *(Added in v0.8.0)* | Toggle the [showkeys](Showkeys-Overlay) overlay |
+| <kbd>a</kbd> | `debug_prefix_animations`  | Toggle animations |
+| <kbd>Esc</kbd> | `prefix_cancel` *(Unreleased)* | Cancel |
 
 ## Session rail
 
@@ -535,46 +604,48 @@ Section: `[keybindings.sidebar]`. Active while the rail has the keyboard: press 
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>j</kbd>, <kbd>↓</kbd> | `cursor_down` | Move down |
-| <kbd>k</kbd>, <kbd>↑</kbd> | `cursor_up` | Move up |
-| <kbd>g</kbd>, <kbd>Home</kbd> | `first` | First row |
-| <kbd>G</kbd>, <kbd>End</kbd> | `last` | Last row |
-| <kbd>l</kbd>, <kbd>→</kbd> | `expand` | Go to the next section |
-| <kbd>h</kbd>, <kbd>←</kbd> | `collapse` | Go to the previous section |
-| <kbd>Enter</kbd> | `activate` | Open the row |
-| <kbd>J</kbd>, <kbd>Shift</kbd>+<kbd>↓</kbd> | `reorder_down` | Move the session or machine down |
-| <kbd>K</kbd>, <kbd>Shift</kbd>+<kbd>↑</kbd> | `reorder_up` | Move the session or machine up |
-| <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | `section` | Cycle the sessions, terminals and agents sections |
+| <kbd>j</kbd>, <kbd>↓</kbd> | `cursor_down` *(Added in v0.8.0)* | Move down |
+| <kbd>k</kbd>, <kbd>↑</kbd> | `cursor_up` *(Added in v0.8.0)* | Move up |
+| <kbd>g</kbd>, <kbd>Home</kbd> | `first` *(Added in v0.8.0)* | First row |
+| <kbd>G</kbd>, <kbd>End</kbd> | `last` *(Added in v0.8.0)* | Last row |
+| <kbd>l</kbd>, <kbd>→</kbd> | `expand` *(Added in v0.8.0)* | Go to the next section |
+| <kbd>h</kbd>, <kbd>←</kbd> | `collapse` *(Added in v0.8.0)* | Go to the previous section |
+| <kbd>Enter</kbd> | `activate` *(Added in v0.8.0)* | Open the row |
+| <kbd>J</kbd>, <kbd>Shift</kbd>+<kbd>↓</kbd> | `reorder_down` *(Added in v0.8.0)* | Move the session or machine down |
+| <kbd>K</kbd>, <kbd>Shift</kbd>+<kbd>↑</kbd> | `reorder_up` *(Added in v0.8.0)* | Move the session or machine up |
+| <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | `section` *(Added in v0.8.0)* | Cycle the sessions, terminals and agents sections |
 | <kbd>1</kbd> to <kbd>9</kbd> | `jump_1` to `jump_9` | Jump to a row by number |
-| <kbd>n</kbd> | `new_session` | New session |
-| <kbd>t</kbd> | `new_window` | New window |
-| <kbd>r</kbd> | `rename` | Rename the pane or session |
-| <kbd>c</kbd> | `accent` | Set the session's accent colour |
-| <kbd>x</kbd> | `kill` | Open the row's close menu |
-| <kbd>m</kbd> | `menu` | Open the row's menu |
-| <kbd>i</kbd> | `mail` | Open the mailbox for the pane under the cursor |
-| <kbd>f</kbd> | `agents_filter` | Agents section: every session, or only this one |
-| <kbd>o</kbd> | `agents_sort` | Agents section: sort by what needs you, by priority, or by recency |
-| <kbd>/</kbd> | `palette` | Open the command palette |
-| <kbd>&lt;</kbd> | `narrow` | Narrow the rail |
-| <kbd>&gt;</kbd> | `widen` | Widen the rail |
-| <kbd>?</kbd> | `help` | Show the rail's help |
+| <kbd>n</kbd> | `new_session` *(Added in v0.8.0)* | New session |
+| <kbd>t</kbd> | `new_window`  | New window |
+| <kbd>r</kbd> | `rename` *(Added in v0.8.0)* | Rename the pane or session |
+| <kbd>c</kbd> | `accent` *(Added in v0.8.0)* | Set the session's accent colour |
+| <kbd>x</kbd> | `kill` *(Added in v0.8.0)* | Open the row's close menu |
+| <kbd>m</kbd> | `menu` *(Added in v0.8.0)* | Open the row's menu |
+| <kbd>i</kbd> | `mail` *(Added in v0.8.0)* | Open the mailbox for the pane under the cursor |
+| <kbd>f</kbd> | `agents_filter` *(Added in v0.8.0)* | Agents section: every session, or only this one |
+| <kbd>o</kbd> | `agents_sort` *(Added in v0.8.0)* | Agents section: sort by what needs you, by priority, or by recency |
+| <kbd>/</kbd> | `palette` *(Added in v0.8.0)* | Open the command palette |
+| <kbd>&lt;</kbd> | `narrow` *(Added in v0.8.0)* | Narrow the rail |
+| <kbd>&gt;</kbd> | `widen` *(Added in v0.8.0)* | Widen the rail |
+| <kbd>?</kbd> | `help` *(Added in v0.8.0)* | Show the rail's help |
 | <kbd>e</kbd> | `switch_edge` *(Added in v0.9.3)* | Move the keyboard to the rail on the other edge, when both are visible |
-| <kbd>Esc</kbd>, <kbd>s</kbd> | `exit` | Give the keyboard back |
+| <kbd>Esc</kbd>, <kbd>s</kbd> | `exit` *(Added in v0.8.0)* | Give the keyboard back |
 
 When the cursor is on a row in the files section, section `[keybindings.sidebar_files]` answers first:
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>Enter</kbd> | `file_open` | Open the folder, or copy the file's path |
-| <kbd>a</kbd> | `file_create` | New file. End the name with `/` for a folder |
-| <kbd>r</kbd> | `file_rename` | Rename |
-| <kbd>d</kbd> | `file_delete` | Delete to the trash |
-| <kbd>D</kbd> | `file_delete_forever` | Delete with no trash |
-| <kbd>y</kbd> | `file_copy` | Copy |
-| <kbd>x</kbd> | `file_cut` | Cut |
-| <kbd>p</kbd> | `file_paste` | Paste into this folder |
-| <kbd>Y</kbd> | `file_copy_path` | Copy the absolute path of the file or folder. A folder's context menu has a **Copy path** row too |
+| <kbd>Enter</kbd> | `file_open` *(Added in v0.8.0)* | Open the folder, or copy the file's path |
+| <kbd>a</kbd> | `file_create` *(Added in v0.8.0)* | New file. End the name with `/` for a folder |
+| <kbd>r</kbd> | `file_rename` *(Added in v0.8.0)* | Rename |
+| <kbd>d</kbd> | `file_delete` *(Added in v0.8.0)* | Delete to the trash |
+| <kbd>D</kbd> | `file_delete_forever` *(Added in v0.8.0)* | Delete with no trash |
+| <kbd>y</kbd> | `file_copy` *(Added in v0.8.0)* | Copy |
+| <kbd>x</kbd> | `file_cut` *(Added in v0.8.0)* | Cut |
+| <kbd>p</kbd> | `file_paste` *(Added in v0.8.0)* | Paste into this folder |
+| <kbd>Y</kbd> | `file_copy_path` *(Added in v0.9.0)* | Copy the absolute path of the file or folder. A folder's context menu has a **Copy path** row too |
+| <kbd>I</kbd> | `file_insert_path` *(Added in v0.12.0)* | Paste the path into the focused pane. The context menu has **Paste path in pane** too |
+| <kbd>Space</kbd> | `file_quick_look` *(Added in v0.12.0)* | Show a preview of the row. See [Quick look](Session-Rail#quick-look) |
 
 See [The files section](Configuration#the-files-section).
 
@@ -582,60 +653,76 @@ When the cursor is on an agent row, section `[keybindings.sidebar_agents]` answe
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>r</kbd> | `agent_reply` | Reply to the agent. The message is queued and typed when the agent is at rest |
-| <kbd>v</kbd> | `agent_review` | Review the pane's changes |
-| <kbd>u</kbd> | `agent_unread` | Mark the pane's finished turn unread again, for every client |
-| <kbd>z</kbd> | `agent_snooze` | Open the Inbox on the pane's item, ready to snooze it |
-| <kbd>x</kbd> | `agent_cancel_queued` | Drop the newest queued message. <kbd>u</kbd> within 10 seconds queues it again. With nothing queued, <kbd>x</kbd> opens the row's menu as usual |
+| <kbd>r</kbd> | `agent_reply` *(Added in v0.8.0)* | Reply to the agent. The message is queued and typed when the agent is at rest |
+| <kbd>v</kbd> | `agent_review` *(Added in v0.8.0)* | Review the pane's changes |
+| <kbd>u</kbd> | `agent_unread` *(Added in v0.8.0)* | Mark the pane's finished turn unread again, for every client |
+| <kbd>z</kbd> | `agent_snooze` *(Added in v0.8.0)* | Open the Inbox on the pane's item, ready to snooze it |
+| <kbd>x</kbd> | `agent_cancel_queued` *(Added in v0.8.0)* | Drop the newest queued message. <kbd>u</kbd> within 10 seconds queues it again. With nothing queued, <kbd>x</kbd> opens the row's menu as usual |
 | <kbd>Space</kbd> | `agent_subagents` *(Added in v0.9.3)* | Open or close the subagent rows under the agent row. It works on the agent row and on the subagent heading, and only when `appearance.sidebar.subagent_collapse` is `expanded` or `collapsed`. See [Shape the rows](Session-Rail#shape-the-rows) |
 
 <kbd>Enter</kbd> on the `+N at rest` line shows the agent rows folded there.
 
 ## Inbox and mailbox
 
-The [Inbox](Inbox-and-Review) lists everything waiting for you in every session. Open it with <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd>. Its keys are in `[keybindings.inbox]`:
+The [agents view](Inbox-and-Review#the-agents-view) shows every agent, and the Inbox items are its Needs you group. Open it with <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd>. Its keys are in `[keybindings.inbox]`:
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>j</kbd>, <kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>N</kbd> | `inbox_down` | Move down |
-| <kbd>k</kbd>, <kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd> | `inbox_up` | Move up |
-| <kbd>PgDn</kbd>, <kbd>PgUp</kbd> | `inbox_page_down`, `inbox_page_up` | Move a page |
-| <kbd>g</kbd>, <kbd>Home</kbd> / <kbd>G</kbd>, <kbd>End</kbd> | `inbox_first`, `inbox_last` | First or last item |
-| <kbd>Enter</kbd> | `inbox_go` | Go to the item's pane, or open a mail thread |
-| <kbd>Space</kbd> | `inbox_peek` | Read an approval's or a question's prompt and answer it from the Inbox |
-| <kbd>d</kbd>, <kbd>Delete</kbd> | `inbox_dismiss` | Dismiss the item. <kbd>u</kbd> undoes it for 10 seconds |
-| <kbd>r</kbd> | `inbox_reply` | Reply to mail, or to the agent of a finished or errored item |
-| <kbd>y</kbd> | `inbox_resume` | On a resume row, type the conversation's resume command in its pane |
-| <kbd>p</kbd> | `inbox_pass_on` | Pass on mail held from another machine |
-| <kbd>f</kbd> | `inbox_filter` | Show one kind, then the next, then all |
-| <kbd>/</kbd> | `inbox_select` | Narrow the list with a selector, such as `harness:codex needs:you` |
-| <kbd>m</kbd> | `inbox_mailbox` | Open the mailbox |
-| <kbd>v</kbd> | `inbox_review` | Review the changes in the item's pane |
-| <kbd>z</kbd> | `inbox_snooze` | Snooze the item: then <kbd>1</kbd> 15 minutes, <kbd>2</kbd> an hour, <kbd>3</kbd> until 9:00 tomorrow, <kbd>4</kbd> until it changes. On a snoozed item, wake it |
-| <kbd>u</kbd> | `inbox_undo` | Undo the last dismiss or snooze, within 10 seconds |
-| <kbd>S</kbd> | `inbox_show_snoozed` | Show or hide the snoozed items |
-| <kbd>n</kbd> | `inbox_deny_reason` | Deny a held approval, or keep a plan planning, with a reason you type |
-| <kbd>J</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd> / <kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd> | `inbox_detail_down`, `inbox_detail_up` | Scroll the detail under the list, such as a long plan |
-| <kbd>Tab</kbd> | `inbox_agents` | Show the agents view, or go back to the attention list |
-| <kbd>s</kbd> | `inbox_sort` | Agents view: sort by what needs you, name, most recent change or session |
-| <kbd>Ctrl</kbd>+<kbd>]</kbd> | `inbox_view_pane` | Agents view: zoom the agent's pane. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> comes back to the same agent |
-| <kbd>Esc</kbd>, <kbd>q</kbd> | `inbox_close` | Close |
+| <kbd>j</kbd>, <kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>N</kbd> | `inbox_down` *(Added in v0.8.0)* | Next row |
+| <kbd>k</kbd>, <kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd> | `inbox_up` *(Added in v0.8.0)* | Previous row |
+| <kbd>PgDn</kbd>, <kbd>PgUp</kbd> | `inbox_page_down`, `inbox_page_up` | Ten rows down or up |
+| <kbd>g</kbd>, <kbd>Home</kbd> / <kbd>G</kbd>, <kbd>End</kbd> | `inbox_first`, `inbox_last` | First or last row |
+| <kbd>Enter</kbd> | `inbox_go` *(Added in v0.8.0)* | Go to the agent's pane and close the view, or open the mail |
+| <kbd>a</kbd> | `inbox_allow` *(Added in v0.11.0)* | Allow the held approval once, or approve the plan |
+| <kbd>A</kbd> | `inbox_allow_always` *(Added in v0.11.0)* | Always allow the held approval |
+| <kbd>r</kbd> | `inbox_reply` *(Added in v0.8.0)* | Reply to the agent or the mail, or reject the held approval |
+| <kbd>R</kbd> | `inbox_deny_reason` *(Added in v0.8.0)* | Reject the approval or plan and say why |
+| <kbd>Tab</kbd>, <kbd>i</kbd> | `inbox_write` *(Added in v0.11.0)* | Write a reply to the selected agent |
+| <kbd>Space</kbd> | `inbox_peek` *(Added in v0.8.0)* | Read the prompt here and answer it |
+| <kbd>n</kbd> | `inbox_new_agent` *(Added in v0.11.0)* | Start a new agent. See [Starting an Agent](https://tuios.dev/docs/new-agent) |
+| <kbd>d</kbd>, <kbd>Delete</kbd> | `inbox_dismiss` *(Added in v0.8.0)* | Dismiss what needs you on the row. <kbd>u</kbd> undoes it for 10 seconds |
+| <kbd>z</kbd> | `inbox_snooze` *(Added in v0.8.0)* | Snooze what needs you on the row: then <kbd>1</kbd> 15 minutes, <kbd>2</kbd> an hour, <kbd>3</kbd> until 9:00 tomorrow, <kbd>4</kbd> until it changes |
+| <kbd>D</kbd> | `inbox_settle` *(Added in v0.12.0)* | Settle the agent, or every marked one. See [Settling an agent](Inbox-and-Review#settling-an-agent) |
+| <kbd>u</kbd> | `inbox_undo` *(Added in v0.8.0)* | Undo the last dismiss, snooze or settle, within 10 seconds |
+| <kbd>S</kbd> | `inbox_show_snoozed` *(Added in v0.8.0)* | Show or hide the snoozed rows |
+| <kbd>y</kbd> | `inbox_resume` *(Added in v0.8.0)* | Resume the conversation in its pane, or every marked one. The view stays open |
+| <kbd>p</kbd> | `inbox_pass_on` *(Added in v0.8.0)* | Pass held mail on to the agent it was for |
+| <kbd>m</kbd> | `inbox_mailbox` *(Added in v0.8.0)* | Open the whole mailbox |
+| <kbd>f</kbd> | `inbox_filter` *(Added in v0.8.0)* | Show only what needs you, then each kind, then every agent |
+| <kbd>s</kbd> | `inbox_sort` *(Added in v0.10.1)* | Step the order inside each group |
+| <kbd>/</kbd> | `inbox_select` *(Added in v0.8.0)* | Search the agents, with selector terms such as `harness:codex` |
+| <kbd>v</kbd> | `inbox_review` *(Added in v0.8.0)* | Review the changes in the agent's pane |
+| <kbd>x</kbd> | `inbox_mark` *(Added in v0.11.0)* | Mark the agent or Resume row for a bulk answer |
+| <kbd>\*</kbd> | `inbox_mark_all` *(Added in v0.11.0)* | Mark every agent shown, or clear the marks |
+| <kbd>[</kbd> / <kbd>]</kbd> | `inbox_tab_prev`, `inbox_tab_next` *(Added in v0.11.0)* | The focus's tab to the left or right |
+| <kbd>e</kbd> | `inbox_expand` *(Added in v0.11.0)* | Show every line of every card in the thread, or fold them again |
+| <kbd>F</kbd> | `inbox_fold` *(Added in v0.12.0)* | Fold or open the group of the row under the cursor |
+| <kbd>b</kbd> | `inbox_board` *(Added in v0.12.0)* | Show the task board, or the agents again. See [The task board](Inbox-and-Review#the-task-board) |
+| <kbd>t</kbd> | `inbox_take` *(Added in v0.12.0)* | On a card: take it for the pane behind the agents view |
+| <kbd>J</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd> / <kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd> | `inbox_detail_down`, `inbox_detail_up` | Scroll the card down or up, such as a long plan |
+| <kbd>l</kbd>, <kbd>→</kbd> | `inbox_open` *(Added in v0.11.0)* | Open the focus on a narrow screen, or show every row of a long group |
+| <kbd>h</kbd>, <kbd>←</kbd> | `inbox_back` *(Added in v0.11.0)* | Go back from the focus on a narrow screen |
+| <kbd>Ctrl</kbd>+<kbd>]</kbd> | `inbox_view_pane` *(Added in v0.10.1)* | Zoom the selected agent's pane. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>i</kbd> comes back to the same agent |
+| <kbd>?</kbd> | `inbox_help` *(Added in v0.11.0)* | Show every key |
+| <kbd>Esc</kbd>, <kbd>q</kbd> | `inbox_close` *(Added in v0.8.0)* | Close |
 
-In the [agents view](Inbox-and-Review#the-agents-view), the list keys above also work: <kbd>j</kbd>/<kbd>k</kbd> move, <kbd>f</kbd> shows one group, <kbd>/</kbd> searches, <kbd>Enter</kbd> goes to the pane and <kbd>r</kbd> replies. With the thread on the screen, <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> answer the approval the agent waits on, and <kbd>i</kbd> also opens the reply editor. <kbd>Space</kbd> marks an agent and <kbd>\*</kbd> marks all agents. With marks, <kbd>r</kbd> replies to each, <kbd>1</kbd> lists the approvals to allow, <kbd>3</kbd> denies them, <kbd>d</kbd> dismisses and <kbd>z</kbd> snoozes. See [Many agents at once](Inbox-and-Review#many-agents-at-once).
+With marks, <kbd>r</kbd> replies to each marked agent, <kbd>1</kbd> lists the approvals to allow, <kbd>3</kbd> rejects them, <kbd>d</kbd> dismisses and <kbd>z</kbd> snoozes. See [Many agents at once](Inbox-and-Review#many-agents-at-once).
 
-On an approval the Inbox holds for you, <kbd>1</kbd> allows it once, <kbd>2</kbd> always allows it and <kbd>3</kbd> denies it. On a question put with `ask-human`, a digit picks that answer. The digits are not bindings.
+A key new in the agents view yields to your own: when your `[keybindings.inbox]` already gives <kbd>n</kbd>, <kbd>R</kbd>, <kbd>a</kbd>, <kbd>x</kbd> or another new key to an action, that action keeps it. `tuios keybinds doctor` lists each one. A config that kept the old default `inbox_deny_reason = ["n"]` moves it to <kbd>R</kbd>, so <kbd>n</kbd> starts a new agent.
+
+On an approval the Inbox holds for you, <kbd>1</kbd> allows it once, <kbd>2</kbd> always allows it and <kbd>3</kbd> rejects it. On a question put with `ask-human`, a digit picks that answer. The digits are not bindings.
 
 The prompt that <kbd>Space</kbd> opens has its own section, `[keybindings.inbox_peek]`:
 
 | Key | Action | Does |
 |-----|--------|------|
-| <kbd>a</kbd> | `peek_approve` | Approve |
-| <kbd>A</kbd> | `peek_approve_always` | Approve and do not ask again, when the menu offers it |
-| <kbd>d</kbd> | `peek_deny` | Deny |
-| <kbd>Tab</kbd> | `peek_type` | Type an answer |
-| <kbd>r</kbd> | `peek_read_again` | Read the prompt again |
-| <kbd>Enter</kbd> | `peek_go` | Go to the pane instead |
-| <kbd>Esc</kbd>, <kbd>q</kbd>, <kbd>Space</kbd> | `peek_back` | Back to the list |
+| <kbd>a</kbd> | `peek_approve` *(Added in v0.8.0)* | Approve |
+| <kbd>A</kbd> | `peek_approve_always` *(Added in v0.8.0)* | Approve and do not ask again, when the menu offers it |
+| <kbd>d</kbd> | `peek_deny` *(Added in v0.8.0)* | Reject |
+| <kbd>Tab</kbd> | `peek_type` *(Added in v0.8.0)* | Type an answer |
+| <kbd>r</kbd> | `peek_read_again` *(Added in v0.8.0)* | Read the prompt again |
+| <kbd>Enter</kbd> | `peek_go` *(Added in v0.8.0)* | Go to the pane instead |
+| <kbd>Esc</kbd>, <kbd>q</kbd>, <kbd>Space</kbd> | `peek_back` *(Added in v0.8.0)* | Back to the list |
 
 A digit chooses that numbered option of the prompt.
 
@@ -644,6 +731,14 @@ The mailbox (<kbd>m</kbd> in the Inbox) uses `[keybindings.mail]`: <kbd>j</kbd>/
 The reply editor and the message editor take every key. <kbd>Enter</kbd> sends, <kbd>Ctrl</kbd>+<kbd>J</kbd> or <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>Ctrl</kbd>+<kbd>V</kbd> attaches the clipboard image, <kbd>@</kbd> names an agent, a pane or a file, <kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>R</kbd> bring back an earlier reply, and <kbd>Ctrl</kbd>+<kbd>G</kbd> opens `$EDITOR`. These keys are not bindings. The full list is in [The reply editor](Inbox-and-Review#the-reply-editor).
 
 The footers name whatever key your config binds. Until an agent has been seen, the prefix menu, the help and the palette leave out the agent keys and entries, so a person who runs no agents is not shown them. The keys work before that too, except <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>O</kbd>, which types <kbd>O</kbd> into the pane until then.
+
+### Next and previous agent
+
+*(Added in v0.12.0)*
+
+`next_agent` and `prev_agent` go to the next or previous agent pane, in the order the rail's agents section lists them. They wrap at the ends. From a pane with no agent, they go to the first and the last. An agent in another session or workspace is switched to.
+
+The default keys are <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> and <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (with <kbd>Option</kbd> on macOS), and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>J</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>K</kbd>. The chords also work in terminal mode and while the rail has the keyboard.
 
 ## The review overlay
 
@@ -654,8 +749,11 @@ The footers name whatever key your config binds. Until an agent has been seen, t
 | <kbd>j</kbd> <kbd>k</kbd>, arrows | Move by line. With the file list focused, move through the files |
 | <kbd>Space</kbd>, <kbd>PgDn</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd> / <kbd>PgUp</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd> | Move a page |
 | <kbd>g</kbd> <kbd>G</kbd> | First or last line |
-| <kbd>]</kbd> <kbd>[</kbd> | Next or previous hunk, going on into the next or previous file |
-| <kbd>&#125;</kbd> <kbd>&#123;</kbd> | Next or previous file |
+| <kbd>]</kbd> <kbd>[</kbd> | Next or previous hunk, going on into the next or previous file (`review_next_hunk`, `review_prev_hunk`) |
+| <kbd>&#125;</kbd> <kbd>&#123;</kbd> | Next or previous file (`review_next_file`, `review_prev_file`) |
+| <kbd>a</kbd> <kbd>d</kbd> | Stage or unstage the hunk under the cursor (`review_stage_hunk`, `review_unstage_hunk`) |
+| <kbd>A</kbd> <kbd>D</kbd> | Stage or unstage the whole file (`review_stage_file`, `review_unstage_file`) |
+| <kbd>z</kbd> | Undo the last stage or unstage (`review_undo_stage`) |
 | <kbd>s</kbd> | One column, or old and new side by side when the screen is wide enough |
 | <kbd>h</kbd> <kbd>l</kbd>, <kbd>←</kbd> <kbd>→</kbd> | Scroll the code sideways |
 | <kbd>Tab</kbd> | Focus the file list or the diff |
@@ -672,9 +770,21 @@ The footers name whatever key your config binds. Until an agent has been seen, t
 
 The compare view lists the attempts of a fan. <kbd>j</kbd>/<kbd>k</kbd> move, <kbd>Enter</kbd> reviews an attempt, <kbd>m</kbd> marks one and <kbd>d</kbd> diffs the two marked attempts, <kbd>V</kbd> runs a command in every attempt, <kbd>K</kbd> keeps the attempt under the cursor and removes the others after a <kbd>y</kbd>, and <kbd>Esc</kbd>, <kbd>q</kbd> or <kbd>w</kbd> go back to the review.
 
+A stage key changes only the index of the pane's worktree. The working files do not change. A hunk header shows `staged` when the index holds all of the hunk, and `partly staged` when it holds some of it. <kbd>a</kbd> stages only the lines of the hunk you see. When git splits those lines into two hunks of the index, the first <kbd>a</kbd> stages one part. Press <kbd>a</kbd> again to stage the rest. The keys do nothing in a comparison of two attempts.
+
+The hunk and file motions and the stage keys are in `[keybindings.review]` *(Added in v0.12.0)*. A key you bind there wins over the overlay's own key. tuios warns when a `review` key is one of the overlay's own keys, and `tuios keybinds doctor` lists it under REVIEW KEYS. The other keys of the overlay are fixed.
+
+```toml
+[keybindings.review]
+review_next_hunk = ["n"]
+review_prev_hunk = ["p"]
+review_next_file = ["N"]
+review_prev_file = ["P"]
+```
+
 ## Lists and the settings page
 
-Every list moves the same way: the palette, the launcher, the settings page, the Inbox, the mailbox, the keybind manager, the pickers, the switchers, the menus and the tape manager.
+Every list moves the same way: the palette, the launcher, the settings page, the Inbox, the mailbox, the keybind manager, the theme editor, the pickers, go-to, the navigator, the menus and the tape manager. The keys are the `[keybindings.lists]` section, and a list's footer names the keys that section binds.
 
 | Keys | Does |
 |------|------|
@@ -682,24 +792,39 @@ Every list moves the same way: the palette, the launcher, the settings page, the
 | <kbd>Home</kbd> <kbd>End</kbd> | First or last row |
 | <kbd>PgUp</kbd> <kbd>PgDn</kbd> | A page, stopping at the ends |
 | <kbd>k</kbd> <kbd>j</kbd> <kbd>g</kbd> <kbd>G</kbd> | Up, down, first and last, in a list with no filter to type into |
-| <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear a typed filter. This key is fixed |
+| <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear a typed filter (fixed) |
+| Wheel | Scroll the list under the pointer, stopping at the ends (fixed) |
 
-Set `appearance.wrap_lists = false` to stop at the ends instead of wrapping.
+Set `appearance.wrap_lists = false` to stop at the ends instead of wrapping. The theme editor and the keybind manager keep a cursor for each tab, so a tab you come back to is on the row you left.
 
-### Change the list keys
+Every short text field, such as a filter, a search or the rename dialog, has a caret and takes the same keys as the agent answer fields:
+
+| Keys | Does |
+|------|------|
+| <kbd>←</kbd> <kbd>→</kbd> | Move a character |
+| <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>Alt</kbd>+<kbd>→</kbd>, <kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>Ctrl</kbd>+<kbd>→</kbd>, <kbd>Alt</kbd>+<kbd>B</kbd> <kbd>Alt</kbd>+<kbd>F</kbd> | Move a word |
+| <kbd>Home</kbd> <kbd>End</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd> <kbd>Ctrl</kbd>+<kbd>E</kbd> | Move to the start or the end |
+| <kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> | Delete the word before the caret |
+| <kbd>Alt</kbd>+<kbd>D</kbd>, <kbd>Ctrl</kbd>+<kbd>Delete</kbd> | Delete the word after the caret |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Delete to the end |
+| <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear the field |
+
+In a list's filter, <kbd>Home</kbd> and <kbd>End</kbd> move the list, and in the settings and help searches <kbd>←</kbd> <kbd>→</kbd> keep their own meaning, so there the caret moves on the other keys. The agents view's answer fields also undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, select with <kbd>Shift</kbd> and a move key, and wrap a long line.
+
+### List keys
 
 *(Added in v0.10.0)*
 
-Section: `[keybindings.lists]`. Each action takes the keys that do it:
+The movement keys are in the `[keybindings.lists]` section. Each action takes the keys that do it:
 
 | Action | Default keys |
-|--------|--------------|
-| `list_up` | `up`, `ctrl+p`, `k` |
-| `list_down` | `down`, `ctrl+n`, `j` |
-| `list_page_up` | `pgup` |
-| `list_page_down` | `pgdown` |
-| `list_first` | `home`, `g` |
-| `list_last` | `end`, `G` |
+|---|---|
+| `list_up` *(Added in v0.10.0)* | `up`, `ctrl+p`, `k` |
+| `list_down` *(Added in v0.10.0)* | `down`, `ctrl+n`, `j` |
+| `list_page_up` *(Added in v0.10.0)* | `pgup` |
+| `list_page_down` *(Added in v0.10.0)* | `pgdown` |
+| `list_first` *(Added in v0.10.0)* | `home`, `g` |
+| `list_last` *(Added in v0.10.0)* | `end`, `G` |
 
 A key that is one printable character is a letter key. Only a list with no filter to type into reads it. A list with a filter keeps its letters for the filter. To move on <kbd>Ctrl</kbd>+<kbd>J</kbd> and <kbd>Ctrl</kbd>+<kbd>K</kbd> as well as the arrows:
 
@@ -709,7 +834,7 @@ list_down = ["down", "ctrl+j"]
 list_up   = ["up", "ctrl+k"]
 ```
 
-An action you name replaces its default keys. So the example above gives <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>P</kbd>, <kbd>j</kbd> and <kbd>k</kbd> back to the pane or the filter. An action you leave out keeps its defaults. `list_page_down = []` unbinds it. <kbd>Ctrl</kbd>+<kbd>U</kbd>, the wheel and the keys of the settings page stay fixed.
+An action that you set replaces its default keys. The example above gives `ctrl+n`, `ctrl+p`, `j` and `k` back to the pane or the filter. An action that you leave out keeps its defaults. `list_page_down = []` unbinds it.
 
 The settings page (<kbd>,</kbd> in window mode, or <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>,</kbd>) reopens on the tab, row and search you left it on:
 
@@ -727,6 +852,10 @@ The settings page (<kbd>,</kbd> in window mode, or <kbd>Ctrl</kbd>+<kbd>B</kbd> 
 A row whose value differs from its default has a dot after its name, including the hand-drawn rows such as the theme and shared borders, which have no reset. See [The in-app settings page](Configuration#the-in-app-settings-page) for the search.
 
 The key hints at the foot of a panel stay on one row. When they do not fit, they get shorter in steps. First, `ctrl+` becomes `^`, `alt+` becomes `M-` and `shift+` becomes `S-`. Then the least important hints go, one whole hint at a time. The way out, such as `esc`, stays. Only when the most important hints still do not fit do their labels go, from the last hint back. A hint is never cut in the middle of a word.
+
+### Delete a word
+
+<kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>Backspace</kbd> delete the last word of a short text field, such as a filter or the rename dialog. The keys skip the characters at the end that are not part of a word, then take the word. A word is letters, digits and `_`. So `src/dir1/dir2` becomes `src/dir1/`, then `src/`, then nothing.
 
 ### Mode keys in the dock
 
@@ -766,7 +895,7 @@ While the spotlight is on, the dock shows a Spotlight chip with the key that tur
 | Terminal mode | <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>B</kbd> |
 | Any mode | Click the Spotlight chip in the dock |
 
-In terminal mode <kbd>Esc</kbd> goes to the program in the pane, so vim and other programs get it. An open dialog, menu or popup closes before <kbd>Esc</kbd> turns the spotlight off. The actions are `toggle_spotlight` and `prefix_toggle_spotlight`. `[spotlight]` sets the size and the dimming. See [Themes](Themes-and-Appearance#spotlight).
+In terminal mode <kbd>Esc</kbd> goes to the program in the pane, so vim and other programs get it. An open dialog, menu or popup closes before <kbd>Esc</kbd> turns the spotlight off. The actions are `toggle_spotlight` and `toggle_spotlight`. `[spotlight]` sets the size and the dimming. See [Themes](Themes-and-Appearance#spotlight).
 
 ## Close every pane on a workspace
 
@@ -777,19 +906,7 @@ The `close_workspace` action closes every pane on the current workspace, like tm
 close_workspace = ["alt+x"]
 ```
 
-The action asks first. The dialog shows how many panes close and how many agents are in them. `Cancel` is the default row. Scratch panes stay open. `tuios close-workspace [-s session] [N]` does the same from a shell. A pane that runs it needs the `admin` grant.
-
-## Cycle through workspaces
-
-*(Added in v0.9.3)*
-
-The `next_workspace` and `prev_workspace` actions go to the next or the previous workspace that has panes, and wrap at the end. They skip a workspace with no panes, so with `workspaces.new_window_when_empty` on they do not open a pane on each empty workspace. When no other workspace has panes, they do nothing. The actions have no default key. The command palette has the entries "Next workspace" and "Previous workspace". To bind them:
-
-```toml
-[keybindings.workspaces]
-next_workspace = ["alt+y"]
-prev_workspace = ["alt+u"]
-```
+The action asks first. The dialog shows how many panes close and how many agents are in them. `Cancel` is the default row. Scratch panes stay open. `tuios close-workspace` does the same from a shell.
 
 ## Split into the same ssh
 
@@ -818,7 +935,7 @@ To make the ordinary split and new-window keys do the same, set `appearance.new_
 
 ## Copy mode
 
-Press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>[</kbd> to enter copy mode. It moves a cursor through the scrollback with vim keys. These keys are fixed and are not in the config, except <kbd>Home</kbd> and <kbd>End</kbd>. You can add keys that pipe a yank through a command. See [Pipe a yank through a command](#pipe-a-yank-through-a-command). Put a count before a motion to repeat it: `10j`, `5w`.
+Press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>[</kbd> to enter copy mode. It moves a cursor through the scrollback with vim keys. The motions are bindings in the `copy_mode` section, so you can rebind them. See [Motions](#motions). The other keys in the table are fixed. You can add keys that pipe a yank through a command. See [Pipe a yank through a command](#pipe-a-yank-through-a-command). Put a count before a motion to repeat it: `10j`, `5w`.
 
 The copy cursor starts on the terminal cursor, which is usually the prompt line. tmux does the same. To start on the middle row, set `appearance.selection.copy_entry` to `center`.
 
@@ -853,9 +970,73 @@ When the focused pane is in the [multifocus](Layout-Modes#typing-into-several-pa
 
 The scrollback browser (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>s</kbd>) is a different tool. It lists past commands by their prompt marks, for shells that emit OSC 133.
 
-### Paste buffers
+A yank in copy mode also adds a [paste buffer](https://tuios.dev/docs/paste-buffers). <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>]</kbd> pastes it again.
 
-A yank in copy mode adds a paste buffer, as in tmux. A mouse selection that you copy also adds one. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>]</kbd> pastes the newest of your own buffers. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>#</kbd> shows all buffers. In the list, <kbd>Enter</kbd> pastes, <kbd>d</kbd> deletes and <kbd>Esc</kbd> closes. Each line feed becomes a carriage return. The daemon keeps the buffers in memory, so every client and session shares them. See [Paste buffers](https://tuios.dev/docs/paste-buffers) on tuios.dev.
+### Motions
+
+The cursor motions are bindings in the `copy_mode` section. In a <kbd>v</kbd>, <kbd>V</kbd> or <kbd>Ctrl</kbd>+<kbd>V</kbd> selection they move the end of the selection. A count typed before the key repeats a motion that steps, such as `3j`, in a selection too. `10G` goes to line 10.
+
+| Action | Default keys |
+| --- | --- |
+| `copy_mode_left`, `copy_mode_down`, `copy_mode_up`, `copy_mode_right` | <kbd>h</kbd> <kbd>Left</kbd>, <kbd>j</kbd> <kbd>Down</kbd>, <kbd>k</kbd> <kbd>Up</kbd>, <kbd>l</kbd> <kbd>Right</kbd> |
+| `copy_mode_word_end` | <kbd>e</kbd> |
+| `copy_mode_big_word_forward`, `copy_mode_big_word_backward`, `copy_mode_big_word_end` | <kbd>W</kbd>, <kbd>B</kbd>, <kbd>E</kbd> |
+| `copy_mode_half_page_up`, `copy_mode_half_page_down` | <kbd>Ctrl</kbd>+<kbd>U</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd> |
+| `copy_mode_page_up`, `copy_mode_page_down` | <kbd>PgUp</kbd>, <kbd>Ctrl</kbd>+<kbd>F</kbd> <kbd>PgDn</kbd> |
+| `copy_mode_bottom` | <kbd>G</kbd> |
+| `copy_mode_screen_top`, `copy_mode_screen_middle`, `copy_mode_screen_bottom` | <kbd>H</kbd>, <kbd>M</kbd>, <kbd>L</kbd> |
+| `copy_mode_paragraph_up`, `copy_mode_paragraph_down` | <kbd>&#123;</kbd>, <kbd>&#125;</kbd> |
+| `copy_mode_matching_bracket` | <kbd>%</kbd> |
+| `copy_mode_repeat_char_search`, `copy_mode_repeat_char_search_back` | <kbd>;</kbd>, <kbd>,</kbd> |
+
+<kbd>0</kbd>, <kbd>^</kbd>, <kbd>$</kbd>, <kbd>w</kbd>, <kbd>b</kbd>, <kbd>Ctrl</kbd>+<kbd>B</kbd> and <kbd>g</kbd><kbd>g</kbd> are fixed keys. They do what `copy_mode_line_start`, `copy_mode_first_nonblank`, `copy_mode_line_end`, `copy_mode_word_forward`, `copy_mode_word_backward`, `copy_mode_page_up` and the top of the scrollback do, and you cannot rebind them. To move a motion to another key, or turn one off with an empty list:
+
+```toml
+[keybindings.copy_mode]
+copy_mode_screen_middle = []            # M does nothing
+copy_mode_half_page_down = ["ctrl+d", "alt+j"]
+```
+
+The keybinding list at the top of this page shows every copy mode action with its keys.
+
+### Clear the scrollback
+
+*(Added in v0.11.0)*
+
+The `clear_scrollback` action clears the scrollback of the focused pane. It also removes the rows above the prompt, and the prompt row moves to the top of the pane. Ghostty, iTerm2 and Terminal.app do the same on <kbd>Cmd</kbd>+<kbd>K</kbd>.
+
+| Key | Action | Does |
+|-----|--------|------|
+| none | `clear_scrollback` *(Added in v0.11.0)* | Clear the focused pane's scrollback. The palette entry is "Clear the scrollback" |
+
+- TUIOS sends no key to the program, so the shell does not redraw.
+- When the shell marks its prompt with OSC 133, TUIOS keeps all the lines of the prompt.
+- In a daemon session, the daemon clears the pane. Each client of the session shows the clear. A later attach does not bring the old rows back.
+- The key also works in copy mode. TUIOS leaves copy mode.
+- TUIOS clears nothing while a full-screen program, such as vim or less, uses the pane. TUIOS shows a message.
+
+The action has no default key, because the host terminal usually keeps <kbd>Cmd</kbd>+<kbd>K</kbd> for itself. To use <kbd>Cmd</kbd>+<kbd>K</kbd>, bind `super+k` in the `global` section. A key in that section works in terminal mode and in window mode:
+
+```toml
+[keybindings.global]
+clear_scrollback = ["super+k"]
+```
+
+Then tell the host terminal to send <kbd>Cmd</kbd>+<kbd>K</kbd> to TUIOS. In Ghostty, add `keybind = cmd+k=unbind` to the Ghostty config. In iTerm2 and Terminal.app, <kbd>Cmd</kbd>+<kbd>K</kbd> is a menu item. Remove or change its shortcut in the settings of the terminal. A terminal that does not send the Super key cannot send `super+k`. Bind another key, such as <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>K</kbd>:
+
+```toml
+[keybindings.prefix_mode]
+clear_scrollback = ["K"]
+```
+
+`tuios clear-history` *(Added in v0.11.0)* clears the scrollback from a script, as tmux `clear-history` does. See the [CLI reference](CLI-Reference).
+
+### Leave copy mode, and other keys
+
+- <kbd>Enter</kbd> leaves copy mode and gives the pane the keyboard back. From a selection it copies the selection first, as <kbd>y</kbd> does and as tmux's copy-mode-vi does. In the search prompt and after <kbd>f</kbd> or <kbd>t</kbd>, <kbd>Enter</kbd> still runs the search. The action is `copy_mode_exit` *(Unreleased)*. Set `copy_mode_exit = []` in `[keybindings.copy_mode]` to give <kbd>Enter</kbd> its old meaning, which was nothing.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> leaves copy mode from normal mode, a selection, the search prompt or <kbd>f</kbd>/<kbd>t</kbd>. Nothing is copied.
+- In a <kbd>v</kbd> or <kbd>V</kbd> selection, <kbd>o</kbd> moves the copy cursor to the other end of the selection. The selected text does not change. If the other end is outside the pane, the pane scrolls to show it.
+- `terminal_focus_left`, `terminal_focus_right`, `terminal_focus_up` and `terminal_focus_down` also work in copy mode. In window mode, the window mode focus keys work. Focus moves to the next pane, and the old pane stays in copy mode. A focus key that copy mode also uses keeps its copy mode action. A key under the leader does not work in copy mode, because copy mode uses <kbd>Ctrl</kbd>+<kbd>B</kbd> for page up.
 
 ### Line start and line end
 
@@ -866,7 +1047,7 @@ A yank in copy mode adds a paste buffer, as in tmux. A mouse selection that you 
 | `copy_mode_line_start` | <kbd>Home</kbd> |
 | `copy_mode_line_end` | <kbd>End</kbd> |
 
-The keys are in the `copy_mode` section. They work only in copy mode. In the search prompt, they do not move the cursor. <kbd>0</kbd> and <kbd>$</kbd> are fixed keys, and you cannot rebind them.
+The keys are in the `copy_mode` section. They work only in copy mode. In the search prompt, they do not move the cursor. <kbd>0</kbd> and <kbd>$</kbd> are fixed keys, and you cannot rebind them. The other motions are in [Motions](#motions).
 
 Do not bind a key here that copy mode already uses, such as <kbd>y</kbd> or <kbd>v</kbd>, or a key of a `[[keybindings.copy_pipe]]` entry. `tuios keybinds doctor` and the config check warn about such a key. A copy pipe key runs the pipe, and the binding does not run. A key that copy mode uses loses its copy mode action.
 
@@ -876,6 +1057,25 @@ Do not bind a key here that copy mode already uses, such as <kbd>y</kbd> or <kbd
 [keybindings.copy_mode]
 copy_mode_line_start = ["home", "ctrl+a"]
 copy_mode_line_end = ["end", "ctrl+e"]
+```
+
+### Word movement
+
+*(Unreleased)*
+
+<kbd>Shift</kbd>+<kbd>Left</kbd> and <kbd>Shift</kbd>+<kbd>Right</kbd> move by word, as <kbd>b</kbd> and <kbd>w</kbd> do. They take a count and move the end of a selection too.
+
+| Action | Default key |
+| --- | --- |
+| `copy_mode_word_backward` | <kbd>Shift</kbd>+<kbd>Left</kbd> |
+| `copy_mode_word_forward` | <kbd>Shift</kbd>+<kbd>Right</kbd> |
+
+Rebind them, or turn one off with an empty list, in the `copy_mode` section. <kbd>b</kbd> and <kbd>w</kbd> stay. Your terminal must send shifted arrows to TUIOS for the defaults to work.
+
+```toml
+[keybindings.copy_mode]
+copy_mode_word_backward = []
+copy_mode_word_forward = ["alt+right"]
 ```
 
 ### Search
@@ -964,9 +1164,9 @@ The command runs on the machine that runs the TUIOS client, the same machine as 
 | Title bar buttons | Minimize, zoom or close |
 | Click a dock item | Restore a minimized window |
 | Wheel up | Enter copy mode and scroll, when the program is not using the mouse |
+| Middle click | In terminal mode, paste from the clipboard. See [Middle-click paste](#middle-click-paste) |
 | Drag the right border | Scroll with the scrollbar |
 | Hover a link | Show where it goes. The label shows the real target, also when the text on the screen is different |
-| Middle click *(Added in v0.10.0)* | In terminal mode, paste from the clipboard. A program that uses the mouse gets the click. See [The middle mouse button](#the-middle-mouse-button) |
 | <kbd>Ctrl</kbd> + click a link | Open it. <kbd>Shift</kbd>+click also opens it, but most terminals keep it for their own selection. See [Links](Links) |
 
 In floating mode, drop a window on a screen edge to snap it: the left or right edge for a half, a corner for a quarter, the top center for the full screen.
@@ -1109,6 +1309,19 @@ command = "tuios send-text -w \"$TUIOS_ACTIVE_PANE_ID\" \"$(fzf)\""
 description = "Pick a file"
 ```
 
+**Open a project.** This popup runs `fzf` over the folders in `~/dev` and
+switches to the session of the folder you pick. When the session does not
+exist, [`tuios switch-session`](CLI-Reference#switch-session) makes it in
+that folder. See [Sessionizer](Sessions-and-Daemon-Mode#sessionizer).
+
+```toml
+[[keybindings.command]]
+key = "prefix+alt+s"
+type = "popup"
+command = 'dir=$(find ~/dev -mindepth 1 -maxdepth 1 -type d | fzf) && tuios switch-session --create --cwd "$dir" "$(basename "$dir")"'
+description = "Open a project"
+```
+
 **Copy the pane's folder.** This shell entry copies the focused pane's folder
 to the clipboard. It tries `pbcopy`, then `wl-copy`, then `xclip`, and uses the
 first one it finds.
@@ -1119,6 +1332,142 @@ key = "prefix+alt+y"
 type = "shell"
 command = "printf %s \"$TUIOS_ACTIVE_PANE_CWD\" | (pbcopy || wl-copy || xclip -selection clipboard)"
 description = "Copy pane folder"
+```
+
+## Your actions
+
+*(Unreleased)*
+
+An `[[actions]]` entry in config.toml is an action of your own, `user:NAME`.
+A key, a menu row or `tuios actions run` runs it on the focused pane. It runs
+one of three things:
+
+| Field | Runs |
+|---|---|
+| `action = "new_window"` | A built-in action, as its key does |
+| `run = ["code", "{pane.cwd}"]` with `in` | A program and its arguments, in a `popup` (the default), a `pane`, a `scratch` pane, or `silent`ly |
+| `plugin = "id.action"` | A plugin action |
+
+```toml
+[[actions]]
+name = "open-in-editor"
+label = "Open the folder in the editor"
+key = "prefix+alt+e"
+run = ["code", "{pane.cwd}"]
+in = "silent"
+```
+
+`key` is written as a [command key](#command-keys): `prefix+` puts it after the
+leader, and any other key acts in window and terminal mode. You can also bind
+`user:NAME` in any `[keybindings.*]` table.
+
+A placeholder fills one argument from the focused pane: `{pane.id}`,
+`{pane.cwd}`, `{pane.title}`, `{pane.program}`, `{session}`, `{workspace}`,
+`{selection}` and `{host}`. Its text goes into the argument as it is. No shell
+reads it, and a placeholder in it is not filled again, so a title such as
+`$(rm -rf ~)` is only text. When you write a shell into `run`, tuios refuses a
+placeholder inside the shell's script: put it after the script and read it as
+`$1`.
+
+```toml
+[[actions]]
+name = "save-title"
+run = ["/bin/sh", "-c", "printf '%s\\n' \"$1\" >> ~/titles.txt", "save-title", "{pane.title}"]
+in = "silent"
+```
+
+A command runs where a command key does: a popup, a pane and a scratch pane on
+the session's machine, a silent command on this one. It has the command key
+variables too (`TUIOS_SESSION`, `TUIOS_ACTIVE_PANE_ID` and the others).
+
+A `[[keybindings.command]]` entry is an action of this kind as well:
+`user:NAME` runs the command entry called NAME when no `[[actions]]` entry has
+that name.
+
+User actions are read from config.toml only. `tuios set-option`, which a pane
+can call, cannot add or change one. From inside a pane, `tuios actions run`
+needs the respond grant.
+
+`tuios actions list` lists your actions, `tuios actions list NAME` shows one
+(and why tuios ignores it, when it does), and `tuios actions run NAME --dry-run` prints the arguments it would
+run, with the placeholders filled ([CLI reference](CLI-Reference#actions)).
+A mistake in an entry is a warning, and tuios ignores that entry.
+
+### Your menus
+
+*(Unreleased)*
+
+A menu is a `[menus.NAME]` table: a title and a list of rows. One menu shows
+two ways. `open_menu:NAME` on a key opens it as a which-key panel of the rows
+that have a `key` ([Menus nested under the leader](#menus-nested-under-the-leader)).
+The same action as a row of a right-click menu opens it in that menu's place.
+
+The target names are reserved: `pane`, `selection`, `desktop`, `dock`,
+`dock_item`, `workspace`, `session`, `repo`, `machine` and `file` are the
+right-click menus tuios ships. Their table changes the shipped rows. You do
+not copy them.
+
+```toml
+[menus.pane]
+add = ["user:open-in-editor", { menu = "tools" }]
+after = "toggle_zoom"
+remove = ["screenshot_window"]
+
+[menus.tools]
+title = "Tools"
+items = ["user:deploy", "---", "new_window"]
+```
+
+| Key | Does |
+|---|---|
+| `add` | Puts the rows after the row whose action is `after`, or at the end |
+| `remove` | Removes the rows with these actions |
+| `items` | Replaces all the rows (the rows of any other menu) |
+| `title` | Heads a menu that is not a target's |
+| `sticky` | Keeps the which-key panel open after a key runs |
+
+A row is an action name, `"---"` for a separator, or a table:
+
+| Row key | Is |
+|---|---|
+| `action` or `menu` | What the row runs: an action, or the menu `NAME` (`open_menu:NAME`) |
+| `key` | The key in the which-key panel, or a list of keys |
+| `label` | The row's text, in the place of the action's |
+| `when` | Shows the row only while the focused pane matches (see below) |
+
+A submenu row acts on the target of the first menu. A shipped action keeps
+its label and its state (a dimmed row stays dimmed). Another built-in action
+shows its description. A key on a target's row is not read: a target's menu
+opens on its target.
+
+A `user:NAME` row shows only on the targets in the action's `targets` (a pane
+when it has none), and only while its `when` matches the focused pane:
+
+```toml
+[[actions]]
+name = "explain-error"
+targets = ["pane", "selection"]
+when = { agent_state = ["idle", "done"], program = "claude" }
+action = "copy_selection"
+```
+
+`when` reads `agent_state`, `harness`, `program`, `host` and `has_selection`
+(`"true"` or `"false"`). Each value is a string or a list of strings, and the
+fact must equal one of them. A row's own `when` works the same way, in a
+right-click menu. The which-key panel shows every row that has a key.
+
+## Cycle through machines
+
+*(Added in v0.12.0)*
+
+`next_host` and `prev_host` go to a session on the next or the previous machine. This machine is first, then the machines of the `[hosts]` table. The actions wrap at the end. They skip a machine whose link is not up and a machine with no session. On each machine, they go to the session you last showed there, else the attached session, else the first session in the rail.
+
+The actions have no default key. The command palette has "Next machine" and "Previous machine".
+
+```toml
+[keybindings.window_management]
+next_host = ["alt+."]
+prev_host = ["alt+,"]
 ```
 
 ## Actions for a tmux-style keymap
@@ -1133,10 +1482,6 @@ These actions have no default key. Bind them in any section where you want them.
 | `join_marked_left`, `join_marked_right`, `join_marked_up`, `join_marked_down` | Moves the marked pane next to the focused one, on that side, from this workspace or another. Needs BSP tiling |
 | `resize_pane_left_5`, `resize_pane_right_5`, `resize_pane_up_5`, `resize_pane_down_5` | Moves an edge of the focused pane by 5 cells. The `_20` actions move it by 20 |
 | `new_workspace` | Goes to the first workspace with no pane, the one the `+` button of the dock opens, and opens a pane there |
-| `last_workspace` *(Added in v0.10.1)* | Goes back to the workspace you were on before this one, as tmux `last-window` does. Press it again to go back and forth |
-| `break_pane` *(Added in v0.10.1)* | Moves the focused pane to the first workspace with no pane and goes with it, as tmux `break-pane` does |
-| `last_session` *(Added in v0.10.1)* | Goes back to the session you were on before this one, as tmux `switch-client -l` does |
-| `send_prefix` *(Added in v0.10.1)* | Sends the leader key to the program in the focused pane. Use it for screen's `C-a a`, or for a tmux in the pane |
 | `move_workspace_left`, `move_workspace_right` | Swaps this workspace with the one before or after it, and follows it |
 | `send_to_workspace_1` to `send_to_workspace_9` | Sends the focused pane to that workspace |
 | `cycle_layout` | Cycles BSP, master-stack and scrolling |
@@ -1151,9 +1496,152 @@ mark_pane = ["m"]
 join_marked_right = ["J"]
 ```
 
+## Menus nested under the leader
+
+*(Added in v0.11.0)*
+
+A key in a prefix menu can open a menu of your own, so a keymap can nest as
+deep as a tmux which-key tree. You declare the menu ([Your menus](#your-menus)),
+give its rows a `key`, then bind the action `open_menu:NAME` to the key that
+opens it. tuios has no menus of this kind until you declare one, and it binds
+no new key for them.
+
+```toml
+[keybindings.window_prefix]
+"open_menu:split" = ["s"]
+
+[menus.split]
+title = "Split"
+items = [
+  { action = "split_vertical", key = "y" },
+  { action = "split_horizontal", key = "x" },
+  { menu = "resize", key = "R" },
+]
+
+[menus.resize]
+title = "Resize"
+sticky = true
+items = [
+  { action = "resize_pane_left_5", key = "h" },
+  { action = "resize_pane_down_5", key = "j" },
+  { action = "resize_pane_up_5", key = "k" },
+  { action = "resize_pane_right_5", key = "l" },
+]
+```
+
+`Ctrl+B t s y` splits the pane. `Ctrl+B t s R h h h` narrows it by three steps.
+
+- `open_menu:NAME` goes in any section: after the leader, in another menu, or
+  in window mode or terminal mode for a menu that opens on one key.
+- A menu name has lowercase letters, digits, `-` and `_`.
+- `title` heads the which-key panel and defaults to the name. `sticky` keeps
+  the menu open after a key runs, as tmux `bind -r` does, until `esc` or a key
+  the menu does not bind. In terminal mode that key goes to the pane, so the
+  first letter you type after resizing is not lost. `esc` and `ctrl+c` close a
+  menu and are never sent to the pane.
+- A key that the menu does not bind closes it, and a menu that is not sticky
+  drops the key, as the other prefix menus do.
+- The which-key panel lists the keys the menu has. Menus come first, marked
+  with `›` at the right, as a right-click menu marks a row that opens a menu.
+- `tuios keybinds list`, `doctor`, `unbind` and `free` read the menus as they
+  read any other section, named `menus.NAME`. A config warning names a key
+  that opens a menu that is not declared, a menu that nothing opens, and a
+  menu key whose action the overlay it opens over does not have (see below).
+- `[keybindings.menus.NAME]`, with `title`, `sticky` and a `keys` table of
+  `action = ["key"]`, is the older spelling of a menu and is still read: its
+  keys are the rows. When both spellings declare one name, tuios uses
+  `[menus.NAME]` and warns.
+
+### Menus over the rail, the Inbox and other overlays
+
+*(Unreleased)*
+
+`open_menu:NAME` also works in the sections of an overlay: `sidebar`,
+`sidebar_files`, `sidebar_agents`, `quick_look`, `quick_look_inside`, `inbox`,
+`inbox_peek`, `mail`, `transfers` and `review`. The menu opens over the
+overlay, and its keys run that overlay's own actions, so name actions of the
+same section.
+
+```toml
+[keybindings.inbox]
+"open_menu:triage" = ["x"]
+
+[menus.triage]
+title = "Triage"
+items = [
+  { action = "inbox_dismiss", key = "d" },
+  { action = "inbox_snooze", key = "s" },
+  { action = "inbox_close", key = "c" },
+]
+```
+
+In the Inbox, `x d` dismisses the selected item and `x c` closes the Inbox.
+`esc` closes the menu and leaves the overlay open, and the next key is the
+overlay's own again. A menu that the overlay's menu opens runs over the same
+overlay. A sticky menu stays open while the overlay does. Copy mode is not one
+of these sections: bind its menus in `terminal_mode` or under the leader.
+
+## Keybind presets
+
+*(Added in v0.10.1)*
+
+`keybindings.preset` gives the keys of tmux, GNU screen or zellij after the leader:
+
+```toml
+[keybindings]
+preset = "tmux"
+```
+
+Or press <kbd>U</kbd> in window mode, or pick "Keybind preset" in the command palette. The picker shows each preset with three of its keys, and the keys that the program in your pane loses to it. Press <kbd>Enter</kbd> to use the preset. Or run `tuios keybinds preset tmux`. `tuios keybinds preset` shows the preset in use, and `tuios keybinds preset list` shows them all.
+
+| Preset | Leader | What it does |
+|--------|--------|--------------|
+| `tuios` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | The TUIOS keys. This is the default |
+| `tmux` | <kbd>Ctrl</kbd>+<kbd>B</kbd> | tmux 3.8's keys after the leader |
+| `screen` | <kbd>Ctrl</kbd>+<kbd>A</kbd> | GNU screen's keys after the leader |
+| `zellij` | <kbd>Ctrl</kbd>+<kbd>G</kbd> | zellij's unlock-first keys. After the leader, <kbd>p</kbd> opens the window menu, <kbd>t</kbd> the workspace menu, <kbd>s</kbd> copy mode and <kbd>o</kbd> go-to on the sessions. The next key runs one action. It turns on [lock mode](#lock-mode) |
+
+- A preset changes the leader, the keys after the leader and the terminal-mode keys. Window mode, the rail, copy mode and the agents view keep the TUIOS keys.
+- A TUIOS feature whose key the preset uses moves to the TUIOS menu. Press the leader, then <kbd>Ctrl</kbd>+<kbd>T</kbd>, then the key it had.
+- Your own bindings win over the preset. `tuios keybinds doctor` lists each preset key that your bindings take.
+- `tuios keybinds cheatsheet tmux` shows the keys that work as in tmux, the TUIOS keys that moved, and what tmux has that TUIOS does not.
+
+## Palette commands you can bind
+
+Every row of the command palette runs an action, so you can bind any of them, and name them in a tape. These have no default key:
+
+| Action | Does |
+|---|---|
+| `new_window_on_host` | Open a new window on another machine |
+| `toggle_shared_borders` | Toggle shared borders between neighbouring panes |
+| `next_saved_layout`, `prev_saved_layout` | Load the next or the previous saved layout |
+| `layout_bsp`, `layout_master_stack`, `layout_scrolling`, `layout_off` | Tile the workspace as a BSP tree, as master and stack, or as scrolling columns, or turn tiling off |
+| `clear_multifocus` | Take every pane out of multifocus |
+| `multi_copy_mode` | Copy mode in every pane of the multifocus set |
+| `all_windows` | Show every window of every workspace |
+| `theme_picker`, `look_picker` | Choose a theme, or a look: a theme with its borders and dock |
+| `edit_theme` | Edit the current theme |
+| `share_look` | Share my look |
+| `toggle_focus_follows_mouse` | Toggle focus follows mouse |
+| `add_machine` | Add a machine |
+| `open_mailbox` | Open the agents' mailbox |
+| `dispatch_pause`, `dispatch_resume` | Pause all task dispatch, or start it again |
+
+Put the key in a section where it should work, such as `window_management` or `global`:
+
+```toml
+[keybindings.window_management]
+layout_bsp = ["alt+b"]
+
+[keybindings.global]
+theme_picker = ["alt+t"]
+```
+
+The palette shows each row's key once you bind it.
+
 ## Customizing
 
-Bindings live in 27 sections under `[keybindings]` in `config.toml`. Each action takes a list of keys.
+Bindings live in the sections under `[keybindings]` in `config.toml`, listed below. Each action takes a list of keys.
 
 ```toml
 [keybindings]
@@ -1166,17 +1654,23 @@ close_window = []          # unbind: the key goes back to the pane
 
 An empty list and a missing line are different. A missing action gets its default back at the next load. An empty list stays empty. Key syntax and every section are on the [Configuration](Configuration#keybindings) page.
 
+The `[keybindings]` sections can also be in a file that `config.toml` includes, or in a file in `config.d`. The tables merge key by key. A `[[keybindings.command]]` entry in a later file changes the earlier entry with the same `name`, or with the same `key` when one of them has no name. Add `disabled = true` to an entry to remove the earlier entry that it matches. The keybind manager and `tuios keybinds unbind` write a change to the file that sets the action. See [Split the Config](https://tuios.dev/docs/config-files).
+
 ### Modifier spellings
 
-A key in `config.toml` can spell a modifier in more than one way. TUIOS reads each spelling as the same key.
+A key in `config.toml` can spell a modifier in more than one way. TUIOS reads each spelling as the same key. `tuios send-keys`, herdr keys and a tape take the same spellings.
 
 | Write | TUIOS reads it as | Where |
 |-------|-------------------|-------|
-| `opt+`, `option+` | `alt+` | All platforms |
-| `cmd+`, `command+` | `super+` | All platforms |
-| `control+` | `ctrl+` | All platforms |
+| `opt+`, `option+`, `meta+` | `alt+` | All platforms |
+| `cmd+`, `command+`, `win+` | `super+` | All platforms |
+| `control+`, `ctl+` | `ctrl+` | All platforms |
+
+`meta` is Alt, as it is to tmux, emacs and readline. The Meta key of the kitty keyboard protocol is another key, and no spelling names it.
 
 The order of the modifiers does not matter, so `shift+ctrl+x` is the same key as `ctrl+shift+x`. This applies to `leader_key`, to every binding table, and to `tuios keybinds explain`, `free` and `unbind`. `tuios keybinds explain opt+f12` prints `opt+f12 (tuios reads it as alt+f12)`. `tuios keybinds doctor` lists each key that TUIOS cannot read.
+
+You can use one `config.toml` on macOS and on Linux. On Linux, `opt+1` is `alt+1`. See [One config on macOS and Linux](Configuration#one-config-on-macos-and-linux).
 
 A `super+` chord needs a terminal that sends the Super key. Most macOS terminals keep Command chords for their own menus. Ghostty and kitty send an unbound Command chord through the Kitty keyboard protocol. A `super+` chord on F1 to F12, such as `super+f12`, works the same way. On a Mac keyboard, F12 can also be a media key, and then TUIOS does not get it.
 
@@ -1193,11 +1687,38 @@ tuios keybinds free alt+left              # take a key off every action
 
 `doctor` tags each finding with its evidence: `certain` comes from TUIOS routing, `observed` from the live pane, `reference` from a list of common program defaults. `doctor` and `explain` take `--json` and `--guest <program>`.
 
+### Keys TUIOS cannot read
+
+TUIOS ignores a key that it cannot read, such as `ctrl+nope`, and loads the rest of the file. `tuios keybinds doctor` reads the config the same way as the running app. The leader, the conflicts and the keys taken from the pane in the report are the ones that TUIOS uses.
+
+The doctor lists the ignored keys under `KEYS TUIOS CANNOT READ`, grouped by file. Each line names the key, the problem, the section and the action. It also says what TUIOS does instead. This report is for a file with a bad leader, a bad `new_window` key and an `opt+1` key:
+
+```
+tuios keybinds: 2 keys tuios cannot read, 7 keys a guest wants
+leader: ctrl+b
+
+KEYS TUIOS CANNOT READ (certain)
+  tuios ignores these keys.
+  Correct them in config.toml.
+    hyper+a                invalid modifier: hyper [keybindings.leader_key]. The leader is ctrl+b until you correct it.
+    ctrl+nope              unknown special key: nope [window_management.new_window]. new_window uses its default key, n.
+
+OPT KEYS READ AS ALT (certain)
+  For information. tuios reads opt+ as alt+ on this system. Nothing needs a change.
+  opt+1                  read as alt+1 [workspaces.switch_workspace_1]
+```
+
+An action with no other key gets its default key. If another action already has that default key, the line says so, and the action has no key. Correct each key in the file that the doctor names.
+
+Keys spelled with `opt+` are under `OPT KEYS READ AS ALT`. They are for information. You do not need to change them.
+
+See [When a key is wrong](Configuration#when-a-key-is-wrong).
+
 `tuios keybinds browse` opens the rows of `tuios keybinds list --json` in an explorer. Press <kbd>/</kbd> to search, and <kbd>Tab</kbd> or a click on a tab to show one scope. The detail pane shows the keys, the action, the scope and the description. <kbd>q</kbd> or <kbd>Esc</kbd> leaves it. Add a search to start with it: `tuios keybinds browse spotlight`. `tuios keybinds list` prints plain text, on a terminal too.
 
-The **keybind manager** (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>k</kbd>) shows the same analysis in four tabs: Bindings, Conflicts, Guests and Record. Record captures the next key you press. On a binding, <kbd>Ctrl</kbd>+<kbd>D</kbd> removes it and <kbd>Ctrl</kbd>+<kbd>X</kbd> takes its key off every action.
+The **keybind manager** (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>k</kbd>) shows the same analysis in four tabs: Bindings, Conflicts, Guests and Record. Each tab keeps its place. Record captures the next key you press. On a binding, <kbd>Ctrl</kbd>+<kbd>D</kbd> removes it and <kbd>Ctrl</kbd>+<kbd>X</kbd> takes its key off every action.
 
-> [!WARNING]
+> [!NOTE]
 > **Keybinding edits apply at once**
 >
 > A keybinding saved in `config.toml` works at the next key press in the running client. You do not need to restart TUIOS or attach again. Changes made with the keybind manager also apply at once.
@@ -1207,9 +1728,28 @@ The **keybind manager** (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>k</kbd>) shows the sa
 >
 > `tuios keybinds list-custom` compares every keybinding section. It does not report `leader_key`. Use `tuios keybinds doctor` or read the file for that.
 
-### Keys TUIOS cannot read
+### Older action names
 
-TUIOS ignores a key that it cannot read and loads the rest of the file. `tuios keybinds doctor` reads the config the same way as the running app. It lists the ignored keys by file and says what TUIOS does instead of each one, for example `The leader is ctrl+b until you correct it.` See [Keys TUIOS cannot read](https://tuios.dev/docs/keybindings#keys-tuios-cannot-read) on tuios.dev.
+Some actions had two or more names, one per menu, such as `prefix_new_window` and `window_prefix_new` for `new_window`. Each action has one name now. The older names still work in `config.toml`, in a preset, in a tape and over the protocol: TUIOS reads them as the action's own name. `tuios keybinds list` shows the older names after the action's description, as "(also: ...)".
+
+| Action | Older names |
+|---|---|
+| `new_window` | `prefix_new_window`, `window_prefix_new` |
+| `close_window` | `prefix_close_window`, `window_prefix_close` |
+| `toggle_tiling` | `window_prefix_tiling` |
+| `split_vertical`, `split_horizontal` | `prefix_split_vertical`, `prefix_split_horizontal` |
+| `rotate_split`, `equalize_splits` | `prefix_rotate_split`, `prefix_equalize_splits` |
+| `focus_up`, `focus_down` | `terminal_focus_up`, `terminal_focus_down` |
+| `restore_all` | `minimize_prefix_restore_all` |
+| `prefix_next_window`, `prefix_prev_window` | `window_prefix_next`, `window_prefix_prev` |
+| `open_settings` | `prefix_settings` |
+| `command_palette` | `prefix_command_palette` |
+| `toggle_help` | `prefix_help` |
+| `toggle_spotlight` | `prefix_toggle_spotlight` |
+| `toggle_tape_manager` | `tape_prefix_manager` |
+| `prefix_cancel` | `debug_prefix_cancel`, `layout_prefix_cancel`, `minimize_prefix_cancel`, `tape_prefix_cancel`, `window_prefix_cancel`, `workspace_prefix_cancel` |
+
+A table that names one action by two names keeps the keys of both.
 
 ## Other keyboard layouts
 
@@ -1228,6 +1768,53 @@ This needs a terminal that sends the US-layout key through the Kitty keyboard pr
 >
 > In window mode, TUIOS tells the terminal to send every key as a code. TUIOS resets this when it stops. After `kill -9` or a dropped ssh connection, the terminal can stay in this mode. The shell then shows codes such as `[97u` when you type. To reset the terminal, run `printf '\033[=0;1u'`, or close the tab.
 
+### Shifted digits and AZERTY
+
+On a US keyboard `&` is <kbd>Shift</kbd>+<kbd>7</kbd>. Some terminals send the chord and others send the character. By default, a binding on `opt+shift+7` also matches `opt+&`, and a binding on `!` also matches `shift+1`. These US aliases apply only when no binding names the key itself. A binding that you write for a key always wins over an alias.
+
+On other layouts these keys are in other places. On a French Mac, `&` is the unshifted 1 key and the digits need <kbd>Shift</kbd>. TUIOS turns off the US aliases for a key when the terminal reports that the key is not where a US layout has it. Terminals that send this through the Kitty keyboard protocol include Ghostty, kitty, WezTerm and foot. Other terminals do not report the layout. To turn off the US aliases for every key, set this:
+
+```toml
+[keybindings]
+keyboard_layout = "other"   # the default is "us"
+```
+
+`tuios keybinds explain opt+&` shows a binding that the key runs through a US alias.
+
+#### French AZERTY on macOS
+
+Set the left Option key to send Alt. In iTerm2 this is "Esc+". In WezTerm it is `send_composed_key_when_left_alt_is_pressed = false`. Then:
+
+- <kbd>Option</kbd> and <kbd>Shift</kbd> with a number key types the digit. The default `opt+1` to `opt+9` switch workspaces with it.
+- The default `opt+shift+1` to `opt+shift+9` need <kbd>Shift</kbd> and a digit together, which AZERTY cannot type. Bind the move to the unshifted keys:
+
+```toml
+[keybindings]
+keyboard_layout = "other"
+
+[keybindings.workspaces]
+move_and_follow_1 = ["opt+&"]
+move_and_follow_2 = ["opt+é"]
+move_and_follow_3 = ['opt+"']
+move_and_follow_4 = ["opt+'"]
+move_and_follow_5 = ["opt+("]
+move_and_follow_6 = ["opt+§"]
+move_and_follow_7 = ["opt+è"]
+move_and_follow_8 = ["opt+!"]
+move_and_follow_9 = ["opt+ç"]
+```
+
+To type `[ ] { } |` with Option, set the right Option key to compose. See [One Option key for typing](#one-option-key-for-typing). With `keyboard_layout = "other"`, TUIOS sends those characters to the pane.
+
+#### A character that Option types, after the leader
+
+*(Unreleased)*
+
+On a German Mac layout, `|` is <kbd>Option</kbd>+<kbd>7</kbd> and `\` is <kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>7</kbd>. After the leader, Ghostty and other terminals with the Kitty keyboard protocol report that key as <kbd>Alt</kbd>+<kbd>7</kbd> with the text `|`. TUIOS now tries that character too, so <kbd>Ctrl</kbd>+<kbd>B</kbd> then <kbd>Option</kbd>+<kbd>7</kbd> runs the binding on `|`, the split.
+
+- TUIOS tries the character last, when the chord is <kbd>Alt</kbd> or <kbd>Alt</kbd>+<kbd>Shift</kbd> and the character is printable ASCII that the key does not give by itself or with <kbd>Shift</kbd> on a US layout.
+- A binding on the chord still wins. <kbd>Option</kbd>+<kbd>7</kbd> still goes to workspace 7 in window mode.
+
 ## Keys sent to a pane
 
 In terminal mode, TUIOS sends these keys to the program in the pane:
@@ -1237,38 +1824,11 @@ In terminal mode, TUIOS sends these keys to the program in the pane:
 - F13 and higher. A program that uses the legacy encoding gets them in the form that xterm sends.
 - <kbd>Insert</kbd>, <kbd>Delete</kbd>, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> with their modifiers. <kbd>Ctrl</kbd>+<kbd>Delete</kbd> stays <kbd>Ctrl</kbd>+<kbd>Delete</kbd>.
 
-A program that uses the Kitty keyboard protocol gets each key with the number that the protocol gives it. On Windows, a pane does not offer the Kitty keyboard protocol, because older conhost versions drop its keys. Programs such as pi and neovim then use the legacy keys. *(Added in v0.10.0)* Caps Lock, Num Lock and a modifier key pressed alone reach that program only when it asks for every key.
+A program that uses the Kitty keyboard protocol gets each key with the number that the protocol gives it. Caps Lock, Num Lock and a modifier key pressed alone reach that program only when it asks for every key.
 
 ## macOS
 
-macOS treats Option as a compose key unless the terminal says otherwise. An Option chord then arrives as a character.
-
-### Option characters and the keyboard layout
-
-*(Added in v0.10.0)*
-
-The same character can come from two keys. On a US keyboard, <kbd>Option</kbd>+<kbd>3</kbd> types `£`. On a UK keyboard, <kbd>Shift</kbd>+<kbd>3</kbd> types `£`. TUIOS reads the keyboard layout of the Mac when it starts:
-
-- On a US or ABC layout, TUIOS maps the character back to the `opt+` chord. <kbd>Option</kbd>+<kbd>1</kbd> to <kbd>Option</kbd>+<kbd>9</kbd> switch workspaces with no setup.
-- On any other layout, the character goes to the pane. TUIOS also does this when it cannot read the layout.
-
-`keyboard_layout` in `[keybindings]` overrides the layout that TUIOS reads: `us` runs the binding, `other` sends the character. Ghostty and kitty send the character and also report Alt, so TUIOS runs the binding on every layout. To use the `opt+` bindings on every layout in other terminals, turn on the Option-as-Alt setting below.
-
-To set the behaviour yourself, use `option_glyphs`:
-
-```toml
-[keybindings]
-option_glyphs = "auto"   # auto, alt, bind, type
-```
-
-- `auto` uses the layout of the Mac, as above. This is the default.
-- `alt` runs the binding only when the terminal reports Alt.
-- `bind` always runs the binding. Use it only on a US keyboard. This was the default before v0.10.0.
-- `type` always sends the character to the pane. Use it if you type characters such as `#`, `•` or `{` with Option.
-
-### Keys that cannot be recovered
-
-Two kinds of Option chord cannot be recovered:
+macOS treats Option as a compose key unless the terminal says otherwise. An Option chord then arrives as a character. TUIOS maps most of those characters back to the chord, which is why <kbd>Option</kbd>+<kbd>1</kbd> to <kbd>Option</kbd>+<kbd>9</kbd> work with no setup. Two kinds cannot be recovered:
 
 - **Dead keys.** <kbd>Option</kbd>+<kbd>e</kbd>, <kbd>i</kbd>, <kbd>n</kbd>, <kbd>u</kbd> and <kbd>&#96;</kbd> send nothing until a second key. <kbd>Alt</kbd>+<kbd>n</kbd> (next window in terminal mode) takes two presses.
 - **Rewritten chords.** Many terminals send <kbd>Option</kbd>+<kbd>←</kbd> and <kbd>Option</kbd>+<kbd>→</kbd> as readline word motions, with no sign that an arrow was pressed.
@@ -1287,6 +1847,36 @@ To fix both, turn on your terminal's Option-as-Alt setting:
 | Tern | `option_as_alt` in Tern's `settings.json` *(Added in v0.9.3)* |
 
 Ghostty also needs `keybind = alt+left=unbind` and `keybind = alt+right=unbind`, because its own keybinds rewrite those arrows first.
+
+### One Option key for typing
+
+The same character can come from two keys. On a US keyboard, Option+3 types `£`. On a UK keyboard, Shift+3 types `£`. TUIOS reads the keyboard layout of the Mac when it starts: *(Added in v0.10.0)*
+
+- On a US or ABC layout, TUIOS runs the `opt+` binding for the character. Option+3 types `£` and switches to workspace 3.
+- On any other layout, the character goes to the pane. TUIOS also does this when it cannot read the layout.
+
+`keyboard_layout` overrides the layout that TUIOS reads. With `keyboard_layout = "us"`, TUIOS runs the binding. With `keyboard_layout = "other"`, the character goes to the pane. To use the `opt+` bindings on every layout, set your terminal to send Option as Alt. Ghostty and kitty send the character and also report Alt, so TUIOS runs the binding on every layout.
+
+To set the behaviour yourself, use `option_glyphs`:
+
+```toml
+[keybindings]
+option_glyphs = "auto"   # auto, alt, bind, type
+```
+
+- `auto` uses the layout of the Mac, as above. This is the default.
+- `alt` runs the binding only when the terminal reports Alt.
+- `bind` always runs the binding. Use it only on a US keyboard.
+- `type` always sends the character to the pane. Use it if you type characters such as `#`, `•` or `{` with Option.
+
+Some terminals let you set the two Option keys differently. Use the left Option key for TUIOS and the right Option key to type characters. In WezTerm:
+
+```lua
+config.send_composed_key_when_left_alt_is_pressed = false
+config.send_composed_key_when_right_alt_is_pressed = true
+```
+
+In iTerm2, set Left Option key to "Esc+" and Right Option key to "Normal". Then set `option_glyphs = "type"`. The left Option key sends Alt and runs TUIOS bindings. The right Option key types characters into the pane.
 
 The prefix works on every terminal with no setup. <kbd>Ctrl</kbd>+<kbd>B</kbd> then an arrow, <kbd>n</kbd>, <kbd>p</kbd>, <kbd>(</kbd>, <kbd>)</kbd>, <kbd>a</kbd> or a digit covers every navigation command.
 

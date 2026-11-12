@@ -24,10 +24,7 @@ TUIOS is a Go program built on Bubble Tea v2 and its Model-View-Update pattern. 
 | `internal/app` | The `OS` model: windows, workspaces, layout, rendering, overlays, graphics passthrough |
 | `internal/session` | The daemon and its client: sessions, PTY ownership, the wire protocol, state merging, resurrection, the JSON verbs |
 | `internal/input` | Modal input routing, keybinding dispatch, mouse handling, copy mode |
-| `vt` | The terminal emulator, behind the `vt.Terminal` interface. It is its own Go module, `tuios.dev/vt` *(Added in v0.10.0)*. It was `internal/vt` before |
-| `swatch` | `tuios.dev/swatch`, a Go module that reads the colour theme of a desktop, such as Omarchy's *(Added in v0.10.0)* |
-| `progstatus` | `tuios.dev/progstatus`, the parser and encoder of the Program Status Protocol |
-| `internal/guibridge` | `tuios gui-bridge`: a session served to a native renderer over stdin and stdout *(Added in v0.10.0)* |
+| `vt` | The terminal emulator, behind the `vt.Terminal` interface. A Go module of its own, [tuios.dev/vt](https://tuios.dev/docs/libraries/vt) |
 | `internal/terminal` | One window: its PTY I/O, geometry, environment, working directory and cleanup |
 | `internal/ptyspawn` | Starting every PTY-backed process, in one place |
 | `internal/layout` | The BSP tree (`bsp.go`), master-stack tiling (`tiling.go`) and the scrolling layout (`scrolling.go`) |
@@ -110,9 +107,9 @@ Because the daemon owns the PTYs and the emulators, detaching a client stops not
 
 The `OS` struct in `os.go` is the model. It holds the windows, the nine workspaces, the focus, the input mode, the tiling state, overlays and mouse interaction state. Layout code is in `os_layout.go`, `tiling.go`, `tiling_bsp.go`, `tiling_resize.go` and `tiling_swap.go`.
 
-### Terminal emulation (`vt`)
+<span id="terminal-emulation-internalvt" />
 
-*(Added in v0.10.0)* The emulator is the Go module `tuios.dev/vt`, in the `vt/` folder. Other programs can use it: `go get tuios.dev/vt`. It needs Go 1.26. Its terminal snapshot is `tuios.dev/vt/snapshot`, and its input generator for fuzzing is `tuios.dev/vt/vtgen`. See [tuios.dev/docs/libraries](https://tuios.dev/docs/libraries).
+### Terminal emulation (`vt`)
 
 The emulator sits behind the `vt.Terminal` interface, and exactly one implementation is compiled into a binary:
 
@@ -136,8 +133,7 @@ Programs in a pane ask the terminal what it is and what it supports. Both backen
 - **modifyOtherKeys** (`XTMODKEYS`, `CSI > 4 ; n m`) is supported at levels 1 and 2, and `XTQMODKEYS` (`CSI ? 4 m`) reports the level. A pane with kitty keyboard flags uses those instead. The level survives a reattach.
 - **Mouse reports** use the X10, UTF-8 (1005), urxvt (1015) and SGR (1006) encodings. A click past column 223 is not reported in the X10 form, because that form cannot carry it.
 - The main and the alternate screen each have their own kitty keyboard stack.
-- A pane on a Windows ConPTY does not offer the kitty keyboard protocol. It ignores the push, pop and set sequences and does not answer `CSI ? u`, so a program uses the legacy keys. *(Added in v0.10.0)*
-- A program that turned on mode 2031 gets `CSI ? 997 ; 1 n` (dark) or `CSI ? 997 ; 2 n` (light) when the reported background changes between dark and light. *(Added in v0.10.0)*
+- *(Added in v0.10.0)* A pane on a Windows ConPTY does not offer the kitty keyboard protocol. Its emulator ignores pushes, pops and sets, and does not answer `CSI ? u`. Older conhost versions drop the keys of that protocol. A program such as pi or neovim then uses the legacy keys. A pane on another machine keeps the protocol.
 - Under the daemon, an OSC 52 read gets an empty answer, because a daemon pane keeps no clipboard copy.
 
 ### Rendering (`internal/app/os_render.go`, `render_*.go`)
@@ -174,17 +170,38 @@ Kitty graphics (`internal/app/kitty_*.go`):
 - Image IDs are reused across frames, so video does not flicker. `mpv --vo=kitty` and [youterm](https://github.com/Gaurav-Gosain/youterm) work.
 - Shared memory (`t=s`) and file path (`t=f`) transmission are forwarded when the host terminal supports them. A file must belong to you, and its path must be absolute. TUIOS does not read from `/proc`, `/sys` or `/dev`, other than `/dev/shm`. A temporary file (`t=t`) name must hold `tty-graphics-protocol`.
 - Placements follow the window as it moves and scrolls, and are cropped to the part another window does not cover.
-- An image sent by number (`I=`) gets an id of its own, as in kitty, so `cbirds --render kitty` works. Each `a=p` without `p=` adds a placement, so one image can show at many places. TUIOS answers uploads and placements as kitty does, with `OK` or an error such as `ENOENT`. Past 256 placements of one image, or 4096 in a pane, the oldest goes. *(Added in v0.10.0)*
 - Unicode placeholders are drawn when the host terminal is known to support them.
 - Animation frames (`a=f`, `a=a`, `a=c`) are forwarded, and animated programs are sent as changed rectangles rather than whole images.
 - Output is wrapped in synchronized output (mode 2026).
 - While a program has a synchronized update open, TUIOS holds its image commands, per window. They go to the host when the update ends, so a delete and the next image arrive together. A hold ends after 1 second, or when the held data is too large. A move, resize or scroll of the pane goes out at once.
 
-Sixel (`internal/app/sixel_passthrough.go`) is passed through as is. An image that does not fit inside its window is hidden, because pixel-level clipping is not implemented.
+Sixel (`internal/app/sixel_passthrough.go`, `internal/app/sixel_frame.go`, `internal/app/sixel_symbols.go`):
+
+- The emulator marks each cell a sixel image covers. The image then scrolls, goes into the scrollback, and is removed by text or an erase, the same as in a sixel terminal.
+- TUIOS sends the host only the part of the image that is visible: cropped to the window, cut around popups, and not sent for a window on another workspace. When the image is cleared, scrolled away or its window closes, it leaves the host.
+- A host with sixel gets the image as sixel. A host with Kitty graphics and no sixel gets it as a Kitty image.
+- A host with neither gets the image as Unicode block characters. See [Images Without Graphics](https://tuios.dev/docs/images-without-graphics). With `appearance.image_symbols = "off"`, or a terminal with no colour, it shows a dim box with the word "image".
+- A program in a window is told it can draw sixel (in its DA1 answer) only when the image will be shown, as a picture or as block characters. With `image_symbols = "off"` on a host without graphics, programs such as chafa, lsix, timg and yazi use their text output. In a daemon session, the answer is yes while any attached client can show the image.
+- An SSH client's terminal is asked for its name (XTVERSION) and its DA1 answer when the session starts. A local terminal that answers the startup probe too late still gets sixel from its late DA1 answer.
+- Copied text has a space for each image cell.
+
+| Program | Sixel host (foot, WezTerm, xterm, mlterm, Konsole, Windows Terminal) | Kitty host without sixel (kitty, Ghostty) | Host with neither, and terminals built on xterm.js |
+|---------|------|------|------|
+| chafa, timg | Sixel. Tested | Kitty graphics. Expected | Block characters. Expected |
+| lsix | Sixel. Tested | Sent as Kitty graphics. Expected | Block characters. Expected |
+| yazi | Sixel preview. Tested | Kitty graphics. Expected | Preview in block characters. Expected |
+| A sixel file, img2sixel | Sixel. Tested | Sent as Kitty graphics. Tested | Block characters. Expected |
+| viu | Text: common builds have no sixel | Kitty graphics. Expected | Text. Expected |
+
+"Tested" means the program ran in a window in front of a test terminal of that kind. The result is the same in standalone mode, daemon mode and over SSH, because each client shows images to its own terminal. The last column assumes the default `image_symbols`. With `"off"`, the programs use their text output, and a sixel file shows the box.
+
+Terminals built on xterm.js (VS Code, Tabby, Hyper, Netcatty and others) store an image in the cells under it, and text does not erase it. A moved or deleted image leaves a trail or a grey checker. So when the terminal names itself xterm.js in its XTVERSION answer, or sets `TERM_PROGRAM=vscode`, TUIOS turns off sixel and Kitty graphics for it and draws images as block characters. `TUIOS_SIXEL_GRAPHICS=1` and `TUIOS_KITTY_GRAPHICS=1` turn them back on.
+
+The browser client is a special case: see [Web Terminal](Web-Terminal#graphics-in-the-browser).
 
 Under the daemon, the daemon answers a program's kitty graphics query (`a=q`) itself. It answers only when an attached client's terminal shows kitty graphics. Otherwise the query gets no answer, as from a terminal without kitty graphics, so a program such as yazi, icat or timg uses its text fallback. With no client attached, the last answer stands.
 
-TUIOS asks the host terminal what it supports at startup instead of guessing, and waits up to 300 ms for the answer. It then gives programs the real answer: a program that asks whether it may send a file path is told no when the host cannot read files, and falls back to sending bytes. If no answer arrives in time (for example when TUIOS runs inside another multiplexer that swallows the query), graphics forwarding is turned off and programs are told so.
+TUIOS asks the host terminal what it supports at startup instead of guessing, and waits up to 300 ms for the answer. It then gives programs the real answer: a program that asks whether it may send a file path is told no when the host cannot read files, and falls back to sending bytes. If no answer arrives in time (for example when TUIOS runs inside another multiplexer that swallows the query), graphics forwarding is turned off and programs are told so. A DA1 answer that arrives later still turns sixel on.
 
 Host terminals known to work include Kitty, Ghostty, WezTerm, Foot, Contour and iTerm2 (partly). Support is detected, not looked up, so an unlisted terminal works if it answers the probe. The browser client supports a smaller set; see [Web Terminal](Web-Terminal#graphics-in-the-browser).
 
@@ -196,12 +213,6 @@ These environment variables override detection. Set each to `1` or `0`:
 | `TUIOS_SIXEL_GRAPHICS` | Sixel support |
 | `TUIOS_KITTY_PLACEHOLDERS` | Unicode placeholder support (also `appearance.kitty_placeholders`) |
 | `TUIOS_KITTY_ANIMATION` | Whether the host carries animation frame edits |
-
-### Images on a terminal without graphics
-
-Some terminals have no sixel and no kitty graphics, for example kmscon, the Linux console, Alacritty and Terminal.app. On these terminals, TUIOS draws a sixel image as Unicode block characters: octants, sextants, quadrants or half blocks. `appearance.image_symbols` sets the characters, and `off` shows a box instead. chafa, timg and yazi now send sixel on these terminals.
-
-See [Images Without Graphics](https://tuios.dev/docs/images-without-graphics) for the setting, colour depth, the drawing budget and the kmscon research.
 
 ## Performance
 
@@ -235,7 +246,7 @@ ssh -p 2222 work@server   # the user name picks the session
 
 ## Themes
 
-342 themes are built in, from [bubbletint](https://github.com/lrstanley/bubbletint). `tuios import-theme` converts a kitty, ghostty, alacritty or wezterm colour scheme into a TUIOS theme, and the themes directory is re-read every time themes are listed, so an imported theme is usable without a restart.
+345 themes are built in. Most come from [bubbletint](https://github.com/lrstanley/bubbletint), and TUIOS adds the CharmTone themes and gilt. `tuios import-theme` converts a kitty, ghostty, alacritty or wezterm colour scheme into a TUIOS theme, and the themes directory is re-read every time themes are listed, so an imported theme is usable without a restart.
 
 A theme sets the 16 ANSI colours and the default foreground and cursor. The 256-colour indices above 15 and truecolor pass through unchanged, and the default background stays transparent so programs keep their own backgrounds.
 
@@ -280,7 +291,7 @@ graph TD
 ```bash
 go test ./...                 # everything
 go test -race ./...           # with the race detector
-go test ./vt/...              # the emulator's conformance corpus and fuzz seeds (tuios.dev/vt)
+go test ./vt/                 # the emulator's conformance corpus and fuzz seeds
 cd e2e/tui && go test ./...   # the end-to-end TUI suite, a separate module
 ```
 
@@ -295,7 +306,7 @@ go build -o tuios ./cmd/tuios
 ./tuios
 ```
 
-You need Go 1.26.6 or newer. The default build needs no C compiler. A [Nerd Font](https://www.nerdfonts.com) is needed for icons, or run with `--ascii-only`.
+You need Go 1.26.8 or newer. The default build needs no C compiler. A [Nerd Font](https://www.nerdfonts.com) is needed for icons, or run with `--ascii-only`.
 
 ## Platform-specific code
 

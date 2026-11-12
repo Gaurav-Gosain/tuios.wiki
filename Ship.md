@@ -26,6 +26,7 @@ Committed 55cb537 on feat/retry: Add a retry to the client
 - git runs in the daemon with your environment. Your name, email, signing setup and hooks make the commit. TUIOS sets no identity and adds nothing to the message.
 - Without `-m`, the message is the pane's last prompt, or the line its last turn ended with.
 - When a hook or the signing program refuses the commit, the index goes back to what it was.
+- A `ship` command from inside a pane runs git with no hooks, so a `pre-commit` hook does not run. A filter or diff program that only the repository's own config names does not run either. Run `tuios ship` from your own terminal to keep them.
 - A commit stops while the agent is `working` or `needs_input`. Wait for the turn to end, or add `--force`.
 - A clean work tree fails with `nothing_to_commit`.
 
@@ -69,7 +70,7 @@ A push and a pull request send work off this machine, so each one asks first.
 - The answer is bound to that commit. TUIOS pushes the commit you were shown, even when the branch moves on while the question waits.
 - The address shows the host and path the remote pushes to. Credentials, the query and the fragment are removed.
 - A push is never forced.
-- `--remote` names the remote. The default is the one the branch follows, else the only one, else `origin`.
+- `--remote` names the remote. The default is the one the branch follows, else the only one, else `origin`. The default leaves out the `ovnfs/NAME` remotes that ovnfs 0.4 adds for each open checkout.
 - `ship pr` pushes, then runs your own `gh pr create`. Without `--title`, gh fills the title and body from the commits. `--body` needs `--title`. When the branch has an open pull request already, the push updates it.
 - TUIOS holds no GitHub token. Without gh, or when gh is not logged in, the command stops with `gh_unavailable` before anything is pushed. Run `gh auth login`.
 

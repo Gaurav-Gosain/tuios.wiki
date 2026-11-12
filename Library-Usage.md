@@ -9,17 +9,6 @@ go get github.com/Gaurav-Gosain/tuios/pkg/tuios
 > [!WARNING]
 > The API is pre-1.0 and can change between releases. `Model` is a type alias for the internal `app.OS` type, so its exported fields and methods change with it. Pin a version in your `go.mod`.
 
-Parts of TUIOS are also Go libraries of their own. *(Added in v0.10.0)*
-
-| Module | What it does |
-|--------|--------------|
-| `tuios.dev/vt` | The terminal emulator of TUIOS. Needs Go 1.26 |
-| `tuios.dev/swatch` | Reads the colour theme of a desktop, such as Omarchy's, and follows it. Reads kitty, ghostty, alacritty and wezterm colour files |
-| `tuios.dev/progstatus` | The parser and encoder of the Program Status Protocol |
-| `tuios.dev/shot` *(Added in v0.10.1)* | The screenshot renderer of TUIOS. It turns a grid of terminal cells into PNG, SVG, HTML, ANSI or text, with fallback fonts and images on the grid. It reads the screen of a `tuios.dev/vt` emulator. Needs Go 1.25 |
-
-The pages are at [tuios.dev/docs/libraries](https://tuios.dev/docs/libraries).
-
 ## Run it
 
 `tuios.New` returns a `*tuios.Model`, which implements `tea.Model`. You build the program yourself, so you keep control of program options and error handling. There is no `tuios.Run`.

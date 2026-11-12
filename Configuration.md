@@ -10,6 +10,8 @@ tuios config reset    # overwrite it with the defaults, after asking
 
 Write only what you want to change. Missing keys and missing tables take their defaults.
 
+`config.toml` can include other files, and TUIOS also reads the `*.toml` files in `~/.config/tuios/config.d/`. `config.toml` wins over all of them. See [Split the Config](https://tuios.dev/docs/config-files).
+
 ```toml
 [appearance]
 theme = "nord"
@@ -18,30 +20,6 @@ theme = "nord"
 new_window = ["ctrl+t"]
 ```
 
-## Split the config into several files
-
-`config.toml` can include other files. TUIOS also reads the `*.toml` files in a `config.d` directory next to `config.toml`.
-
-```toml
-include = ["shared.toml", "?work.toml"]   # put this before the first table
-```
-
-- A relative path is relative to the file that has the `include` line. A name that starts with `?` is optional.
-- The included files come first, then the `config.d` files in name order, then `config.toml`. A later file wins.
-- `config.toml` holds only the keys that you changed. TUIOS writes a change to the file that sets the key, and keeps its comments.
-- TUIOS never writes a read-only file, such as a file from Nix or home-manager.
-- Add `disabled = true` to an array entry to remove an earlier entry with the same `name` or `key`.
-
-```bash
-tuios config files               # every file, in merge order
-tuios config origin [key]        # the file that sets each key
-tuios config prune --dry-run     # the keys of config.toml that have their default value
-```
-
-An old `config.toml` sets every key and hides the other files. Run `tuios config prune` to remove its default values.
-
-For the merge rules, read-only setups and a dotfiles example, see [Split the Config](https://tuios.dev/docs/config-files).
-
 Two things live outside the file: custom themes in `~/.config/tuios/themes/` and custom glyph sets in `~/.config/tuios/glyphs/`.
 
 > [!NOTE]
@@ -49,13 +27,18 @@ Two things live outside the file: custom themes in `~/.config/tuios/themes/` and
 >
 > `tuios list-options` prints every settable option with its type, default and accepted values. It reads the same registry the validator and the settings page use, so it always matches the build you run.
 
+> [!NOTE]
+> **Search every option**
+>
+> The [Option Explorer](https://tuios.dev/docs/config-options) lists every option `tuios set-config` takes, with its type, default and accepted values, and filters as you type.
+
 ## Tables
 
 | Table | What it holds |
 |-------|---------------|
 | [`[appearance]`](#appearance) | Theme, backgrounds, borders, windows, mouse, tiling, dock. Sub-tables `scrollbar`, `selection` and `sidebar` |
 | [`[notifications]`](#notifications) | How long messages stay up, and agent alerts |
-| [`[keybindings]`](#keybindings) | The leader key and 23 sections of bindings |
+| [`[keybindings]`](#keybindings) | The leader key and the sections of bindings |
 | [`[daemon]`](#the-daemon-table) | Daemon log level, agent detection, resuming agents, saved history and the size of a shared session |
 | [`[startup]`](#the-startup-table) | How a new session starts |
 | [`[workspaces]`](#the-workspaces-table) | What happens when a workspace becomes empty |
@@ -64,6 +47,7 @@ Two things live outside the file: custom themes in `~/.config/tuios/themes/` and
 | [`[debug]`](#the-debug-table) | The keycast overlay |
 | [`[screenshot]`](#the-screenshot-table) | Capture format, frame and fonts |
 | [`[screensaver]`](#the-screensaver-table) | The idle animation |
+| [`[review]`](#the-review-table) | How a review of an agent's changes opens |
 | [`[hints]`](#the-hints-table) | What hints mode labels, the label letters and how much the pane dims |
 | [`[panes]`](#the-panes-table) | The keys of the pane labels that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Q</kbd> shows |
 | [`[scratch]`](#the-scratch-table) | The size of the scratch terminal that <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>g</kbd> shows |
@@ -86,8 +70,8 @@ Most of the file applies live. These parts do not:
 
 | Change | When it applies |
 |--------|-----------------|
-| `[hooks]` | The daemon reads it at start. Run `tuios kill-server` after editing a hook the daemon runs |
-| `[daemon]` | The daemon reads it at start. Run `tuios kill-server` after editing it. `tuios set-config daemon.log_level` also changes the log level of a running daemon |
+| `[hooks]` | The daemon reads it at start. Run `tuios restart-server` after editing a hook the daemon runs |
+| `[daemon]` | The daemon reads it at start. Run `tuios restart-server` after editing it. `tuios set-config daemon.log_level` also changes the log level of a running daemon |
 | `[startup]` | The next new session |
 | `scrollback_lines` | Panes opened afterwards |
 | Custom theme files | See [Custom themes](#custom-themes) |
@@ -107,14 +91,14 @@ tuios config browse                      # search the options and set one, in an
 
 `tuios config browse` shows each option with its type, default, current value and source. Press <kbd>/</kbd> to search. Press <kbd>Enter</kbd> on an option to set it the same way as `set-config`. <kbd>q</kbd> or <kbd>Esc</kbd> leaves it. It needs a running daemon. See [Explorers](CLI-Reference#explorers).
 
-`set-config` changes a running session. With a client attached, the client applies the value and writes it to the config. With no client attached, the daemon keeps the value for this session and does not write the file. A path the registry does not know is refused. An `[appearance]` option also answers to its bare name, so `border_style` and `appearance.border_style` are the same path. `set-config` cannot reach `[keybindings]`, `[hooks]`, `[hosts]`, `[tailscale]`, `[agents]` or the `[dock]` lists, because those are maps and lists rather than single values. For `[agents]` this is also a safeguard: a program in a pane cannot loosen it through TUIOS. `dock.clock.format` is the one `[dock]` key it can set.
+`set-config` changes a running session. With a client attached, the client applies the value and writes it to the config. With no client attached, the daemon keeps the value for this session. The next client that attaches applies it and writes it to the config. A path the registry does not know is refused. An `[appearance]` option also answers to its bare name, so `border_style` and `appearance.border_style` are the same path. `set-config` cannot reach `[keybindings]`, `[hooks]`, `[hosts]`, `[tailscale]`, `[agents]` or the `[dock]` lists, because those are maps and lists rather than single values. For `[agents]` this is also a safeguard: a program in a pane cannot loosen it through TUIOS. `dock.clock.format` is the one `[dock]` key it can set.
 
 ### The in-app settings page
 
 The settings page edits every option in the registry, in the same groups `list-options` prints. Open it with:
 
 - <kbd>,</kbd> in window mode (`open_settings`)
-- <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>,</kbd> (`prefix_settings`)
+- <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>,</kbd> (`open_settings`)
 - **Settings** in the <kbd>Ctrl</kbd>+<kbd>P</kbd> command palette
 
 Most rows apply as you change them. Colour options open a colour picker. Two rows open editors of their own: the rail's [sections](#sections) and the dock's [components](#the-dock-table).
@@ -126,11 +110,11 @@ The page reopens on the tab, row and search you left it on. <kbd>1</kbd> to <kbd
 > [!NOTE]
 > **A save changes only the key**
 >
-> The settings page writes only the key that you changed. Your comments, blank lines and key order stay. When the config has more than one file, the change goes to the file that sets the key. See [Split the config into several files](#split-the-config-into-several-files).
+> The settings page writes only the key that you changed. Your comments, blank lines and key order stay. When the config has more than one file, the change goes to the file that sets the key. See [How TUIOS saves a change](https://tuios.dev/docs/config-files#how-tuios-saves-a-change).
 
 ### Command-line flags
 
-Interface flags override the file for one run. They are accepted by `tuios`, `tuios new`, `tuios attach`, `tuios ssh` and `tuios tape play`.
+Interface flags override the file for one run. They are accepted by `tuios`, `tuios new`, `tuios attach`, `tuios ssh` and `tuios tape play`. A flag takes the values its option takes. A value the option does not take stops TUIOS before it starts, with the message `tuios set-config` gives. A switch flag also takes a value, such as `--show-clock=false`. The config file does not change.
 
 | Flag | Option |
 |------|--------|
@@ -159,38 +143,134 @@ All keys below go under `[appearance]`.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `theme` | `""` | a theme id, `none`, `omarchy` or `omarchy/NAME` | Colour theme. Empty keeps your terminal's own colours. On a machine with Omarchy, empty uses the Omarchy theme *(Added in v0.10.0)*. See [Omarchy](Omarchy) |
-| `theme_light` *(Added in v0.10.1)* | `""` | a theme id | A second theme for a light terminal. `theme` is then the dark theme. See [A light and a dark theme](Themes-and-Appearance#a-light-and-a-dark-theme) |
-| `glyphs` | `"default"` | a glyph set id | Shapes of the chrome. See [Glyph sets](#glyph-sets) |
-| `border_style` | `"rounded"` | see [below](#border_style) | Border drawn around every pane |
-| `border_focused_color` | `""` | `#RRGGBB` | Override the focused border colour |
-| `border_unfocused_color` | `""` | `#RRGGBB` | Override the unfocused border colour |
-| `border_focused_gradient` *(Added in v0.10.1)* | `""` | two or more colours | Draw the focused border as a gradient. Separate the colours with spaces or commas. Each takes any colour value |
-| `border_gradient_angle` *(Added in v0.10.1)* | `45` | 0 to 359 | The direction of the gradient. `0` runs left to right, `90` top to bottom |
-| `shared_borders` | `false` | bool | Draw one border between neighbouring tiled panes, in every layout |
-| `gap` | `0` | 0 to 8 | Empty cells between tiled panes |
-| `dim_unfocused` | `0` | 0 to 90 | Fade panes you are not in, in percent |
+| `theme`  | `""` | a theme id | Colour theme. Empty keeps your terminal's own colours |
+| `glyphs` *(Added in v0.8.0)* | `"default"` | a glyph set id | Shapes of the chrome. See [Glyph sets](#glyph-sets) |
+| `border_style`  | `"rounded"` | see [below](#border_style) | Border drawn around every pane |
+| `border_focused_color` *(Added in v0.8.0)* | `""` | `#RRGGBB` | Override the focused border colour |
+| `border_focused_color_window` *(Added in v0.11.0)* | `""` | a colour | The focused border in window mode. It wins over `border_focused_color`. See [Focused border colour](#focused-border-colour) |
+| `border_focused_color_terminal` *(Added in v0.11.0)* | `""` | a colour | The focused border in terminal mode. It wins over `border_focused_color` |
+| `border_unfocused_color` *(Added in v0.8.0)* | `""` | `#RRGGBB` | Override the unfocused border colour |
+| `frame_panels` *(Added in v0.11.0)* | `false` | bool | Frame the palette, the switchers, the Agents view, the settings page and the other large panels in `border_style`. See [Dialog and panel frames](#dialog-and-panel-frames) |
+| `shared_borders`  | `false` | bool | Draw one border between neighbouring tiled panes, in every layout |
+| `gap` *(Added in v0.8.0)* | `0` | 0 to 8 | Empty cells between tiled panes |
+| `dim_unfocused` *(Added in v0.8.0)* | `0` | 0 to 90 | Fade panes you are not in, in percent |
 | `dim_foreground` *(Added in v0.10.0)* | `true` | bool | Let `dim_unfocused` dim the text of a pane you are not in, as well as its background. `false` keeps the text at full strength and dims only the background |
-| `dim_multifocus` | `false` | bool | Dim the panes in the [multifocus](Layout-Modes#typing-into-several-panes) set like other panes you are not in |
-| `session_colors` | `true` | bool | Give each session its own colour on the rail and in the switcher |
-| `session_border` | `false` | bool | Also draw that colour on every pane border |
-| `zen_mode` | `"disabled"` | `disabled`, `always`, `mouse` | Hide borders never, always, or while the mouse is idle |
-| `panel_padding` | `2` | 1 to 6 | Columns of padding inside overlay panels |
-| `motion` | `"full"` | `none`, `basic`, `full` | How much moves. `basic` animates window slides, zoom and the copy sweep. `full` adds the fade of a dialog opening (truecolor only), the shimmer on a working agent's row and the confetti. `none` moves nothing |
-| `animation_speed` *(Added in v0.10.0)* | `100` | 25 to 400 | The speed of the window animations, in percent: minimize and restore, snap, swap and zoom. `200` runs them in half the time. `0` reads as `100`. A value out of range moves to the nearest end. `motion = "none"` still turns them off |
+| `dim_multifocus` *(Added in v0.8.1)* | `false` | bool | Dim the panes in the [multifocus](Layout-Modes#typing-into-several-panes) set like other panes you are not in |
+| `session_colors` *(Added in v0.8.0)* | `true` | bool | Give each session its own colour on the rail and in the switcher |
+| `session_border` *(Added in v0.8.0)* | `false` | bool | Also draw that colour on every pane border |
+| `zen_mode` *(Added in v0.8.0)* | `"disabled"` | `disabled`, `always`, `mouse` | Hide borders never, always, or while the mouse is idle |
+| `panel_padding` *(Added in v0.8.0)* | `2` | 1 to 6 | Columns of padding inside overlay panels |
+| `motion` *(Added in v0.8.0)* | `"full"` | `none`, `basic`, `full` | How much moves. `basic` animates window slides, zoom and the copy sweep. `full` adds the fade of a dialog opening (truecolor only), the shimmer on a working agent's row and the confetti. `none` moves nothing |
+| `animation_speed` *(Added in v0.10.0)* | `100` | 25 to 400, or `0` | The speed of window animations, in percent: minimize and restore, snap, swap and zoom. `200` runs them in half the time. `0` means 100. A value outside the range moves to the nearest end. Overlay fades and the copy sweep keep their own timing |
 | `theme_transition` *(Added in v0.10.0)* | `"none"` | `none`, `circle`, `fade` | How a theme change shows. `circle` grows the new theme from the middle of the screen. `fade` changes every cell from the old colours to the new colours, and needs a truecolor terminal. `none` changes the theme in one frame. `motion = "none"` and `--no-animations` turn it off |
 | `theme_transition_duration` *(Added in v0.10.0)* | `450` | 100 to 2000 | The time a theme transition takes, in milliseconds. `animation_speed` scales it |
-| `modal_dim` | `30` | 0 to 90 | Dim the screen behind a dialog, in percent. `0` turns it off. At 16 colours the text goes faint instead |
-| `max_fps` | `0` | 0, 10 to 240, or `"auto"` | The highest frame rate TUIOS draws at. `0` means 60. See [below](#max_fps) |
-| `wrap_lists` | `true` | bool | Moving past the end of a list wraps to the other end |
+| `modal_dim` *(Added in v0.8.0)* | `30` | 0 to 90 | Dim the screen behind a dialog, in percent. `0` turns it off. At 16 colours the text goes faint instead |
+| `popup_dim` *(Added in v0.11.0)* | `0` | 0 to 90 | Dim the screen behind a focused popup from `tuios popup`, in percent. `0` turns it off. `tuios popup --dim N` sets it for one popup. A TML popup uses `modal_dim` |
+| `max_fps` *(Added in v0.8.0)* | `0` | 0, 10 to 240, or `"auto"` | The highest frame rate TUIOS draws at. `0` means 60. See [below](#max_fps) |
+| `wrap_lists` *(Added in v0.8.0)* | `true` | bool | Moving past the end of a list wraps to the other end |
 
 `animations_enabled`, the key `motion` replaces, is still read from older files: `false` reads as `motion = "none"`, and `true` changes nothing. Where both are set, `motion` wins.
+
+### Each motion on its own
+
+*(Unreleased)*
+
+The `[motion]` table turns each motion on or off by itself and sets how long it takes. `appearance.motion` and `animation_speed` stay on top: `motion = "none"` and calm mode stop every motion below, and the speed divides every length.
+
+| Key | Values | Motion |
+|-----|--------|--------|
+| `workspace` *(Unreleased)* | `slide` (default), `fade`, `none` | The switch between workspaces. `fade` is a cut at 16 colours |
+| `layout` *(Unreleased)* | `on`, `off` | A pane that opens, closes, splits, swaps, snaps, minimizes or restores |
+| `zoom` *(Unreleased)* | `on`, `off` | A pane growing to the zoom box and back |
+| `overlays` *(Unreleased)* | `on`, `off` | A palette or dialog fading in. Needs `motion = "full"` and truecolor |
+| `sidebar` *(Unreleased)* | `on`, `off` | The shimmer on a working agent row. Needs `motion = "full"` |
+| `scroll` *(Unreleased)* | `on`, `off` | The slide of the scrolling layout |
+| `copy` *(Unreleased)* | `on`, `off` | The sweep over the cells a copy took |
+| `confetti` *(Unreleased)* | `on`, `off` | The confetti burst. Needs `motion = "full"` |
+
+`workspace`, `layout`, `zoom`, `overlays` and `scroll` also take `NAME_ms`, the length in milliseconds at speed 100, from 0 to 1000. `0` is a cut. The defaults are 200 for `workspace` and `zoom`, 300 for `layout` and `scroll`, and 120 for `overlays`. `layout_ms` also sets the snap and swap length, which is two thirds of it.
+
+```toml
+[motion]
+workspace = "fade"
+workspace_ms = 250
+zoom = "off"        # zoom is a cut. The workspace switch still fades.
+```
+
+The old keys `appearance.workspace_transition`, `workspace_transition_ms` and `zoom_animation` still read: TUIOS folds them into `motion.workspace`, `motion.workspace_ms` and `motion.zoom` on load. A `[motion]` key that is set wins.
+
+### Confirm a pane close
+
+*(Unreleased)*
+
+`appearance.confirm_close` sets when closing a pane by hand asks first: the close key, `close_window`, the pane menu's Close pane, or the close control in the title bar.
+
+| Value | What it does |
+|-------|--------------|
+| `never` | Close the pane at once. The default |
+| `busy` | Ask when the pane runs something besides its shell |
+| `always` | Ask for every pane |
+
+```toml
+[appearance]
+confirm_close = "busy"
+```
+
+The commands, such as `tuios close-window`, never ask.
 
 #### border_style
 
 Values: `rounded` (default), `normal`, `thick`, `double`, `block`, `outer-half-block`, `inner-half-block`, `ascii`, `hidden`, `glyphs`.
 
 `glyphs` uses the border of the active [glyph set](#glyph-sets). `hidden` also hides the window buttons and the scrollbar, because both are drawn on the border.
+
+#### Focused border colour
+
+The focused pane's border shows the mode. By default it is the theme's cyan in window mode and its green in terminal mode. Three keys set it:
+
+```toml
+[appearance]
+border_focused_color_window = "accent"
+border_focused_color_terminal = "#ff9e64"
+# border_focused_color = "#89b4fa"   # both modes
+```
+
+- A key for one mode wins over `border_focused_color` in that mode.
+- An empty key uses the next key. After the three keys, the theme sets the colour.
+- A value is a hex colour, a palette index from `0` to `255`, a slot name such as `blue`, or a role name such as `accent`.
+- `border_focused_color` also replaces the colours for copy mode and for an agent that waits. The keys for one mode do not.
+- *(Added in v0.11.0)* On many themes the cyan and the green have the same lightness. When you set no colour, the terminal-mode border is then a step darker, or a step lighter when darker is too faint. You can see the mode without the hue. To keep one colour for both modes, set `border_focused_color`.
+- At 16 colours the default borders use bright cyan and bright green from your terminal's palette.
+
+The settings page has a row for each key, in the Appearance section. See [Border colours](Themes-and-Appearance#border-colours).
+
+#### Dialog and panel frames
+
+*(Added in v0.11.0)*
+
+The small dialogs, such as rename, confirm and new space, draw their frame in `border_style`. The large panels, such as the command palette, the switchers, the Agents view and the settings page, have no frame. Set `frame_panels = true` to give them the same frame.
+
+```toml
+[appearance]
+border_style = "double"
+frame_panels = true
+```
+
+- `rounded`, `normal`, `thick`, `double` and `ascii` draw their own corners and lines.
+- `hidden` draws no frame. A dialog keeps its size, and its title and key hints stay in place. A frame that is the only edge of a region is drawn as `rounded`. An example is a panel at 16 colours.
+- `block`, `outer-half-block` and `inner-half-block` draw the `rounded` frame.
+- `glyphs` draws the border of the active glyph set.
+- At 16 colours a panel always has a frame, because its background is the background of your terminal.
+
+`appearance.pane_overlays` *(Added in v0.12.0)* draws dialogs and panels like pane windows. Every panel gets a frame in the focused pane's border colour. The frame and its content sit on the background of an empty pane cell. The selected row and input fields are steps of that background. The option is off by default. Under `hidden`, at 16 colours, or with no theme on a terminal that reports no background, a dialog keeps its shade.
+
+`appearance.overlay_border_color` *(Added in v0.12.0)* sets a colour for every dialog and panel frame: `#89b4fa`, a slot name such as `bright_cyan`, or a role such as `accent`.
+
+```toml
+[appearance]
+pane_overlays = true
+overlay_border_color = "accent"
+```
 
 #### max_fps
 
@@ -217,18 +297,39 @@ The settings page offers Auto, 30, 60, 90, 120, 144, 165 and 240. With Auto sele
 - **Several displays.** A terminal window cannot tell which display it is on, so auto uses the highest rate among them.
 - **Remote clients.** Over SSH, in `tuios-web` and in the SSH server, auto uses 60, because the displays on the machine are not the ones you see.
 
+#### How frames reach the terminal
+
+`appearance.cell_frames` *(Unreleased)* picks which clients write their frames as cells. Such a client compares each frame with the last one and sends the terminal only the cells that changed. The other clients turn each frame into text, and Bubble Tea turns the text back into cells before it compares. The result on the screen is the same. The cell way takes about half the CPU of a keystroke's frame.
+
+```toml
+[appearance]
+cell_frames = "all"      # the default
+# cell_frames = "served" # only clients over SSH and the web
+# cell_frames = "off"    # no client
+```
+
+| Value | Clients that write cells |
+|-------|--------------------------|
+| `"served"` | Clients over `tuios ssh`, `tuios-web` and the browser tour |
+| `"all"` | Those, and the terminal you run `tuios` in, except on Windows. This is the default |
+| `"off"` | None |
+
+The environment variable `TUIOS_CELL_FRAME` overrides the option: `1` means `all` and `0` means `off`. A change to the option applies to the next client that starts.
+
+If the screen looks wrong, for example text in the wrong place or stale cells after a redraw, set `cell_frames = "off"` or start TUIOS with `TUIOS_CELL_FRAME=0`. That brings back the way frames were sent before the default became `all`. Please report the problem with your terminal's name and version.
+
 ### Backgrounds
 
 A cell with no background of its own is transparent, so your terminal's own background shows through. That is the default everywhere: pane content left on the default background, the space between panes, the borders, the dock and the rail. These options paint those cells instead, one surface at a time or all at once.
 
 | Key | Surface | Default |
 |-----|---------|---------|
-| `background` | Every surface below that is not set on its own | `"off"` |
-| `pane_background` | Pane content, the thin scrollbar over it, and the scrollback browser | `""` (follows `background`) |
-| `desktop_background` | Behind and between panes: gaps, the space around floating panes, an empty workspace and its welcome screen | `""` |
-| `window_chrome_background` | Pane borders and title bars, and the lines between shared borders | `""` |
-| `dock_background` | The dock | `""` |
-| `sidebar.background` | The rail, under `[appearance.sidebar]` | `""` |
+| `background` *(Added in v0.8.0)* | Every surface below that is not set on its own | `"off"` |
+| `pane_background` *(Added in v0.8.0)* | Pane content, the thin scrollbar over it, and the scrollback browser | `""` (follows `background`) |
+| `desktop_background` *(Added in v0.8.0)* | Behind and between panes: gaps, the space around floating panes, an empty workspace and its welcome screen | `""` |
+| `window_chrome_background` *(Added in v0.8.0)* | Pane borders and title bars, and the lines between shared borders | `""` |
+| `dock_background` *(Added in v0.8.0)* | The dock | `""` |
+| `sidebar.background` *(Added in v0.8.0)* | The rail, under `[appearance.sidebar]` | `""` |
 
 Each takes `off`, `theme` or a `#RRGGBB` colour:
 
@@ -256,22 +357,21 @@ While the pane background paints a colour, a program that asks the terminal for 
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `window_title_position` | `"top"` | `top`, `bottom`, `hidden` | Where the title is drawn. `hidden` also disables rename |
-| `window_title_format` | `""` | template | Title template. See [below](#window_title_format) |
-| `window_title_style` *(Added in v0.10.1)* | `"pill"` | `pill`, `tab`, `plain` | The shape of the title. `tab` is the fill with no caps. `plain` is the name in the border's colour, with no fill |
-| `window_title_align` *(Added in v0.10.1)* | `"auto"` | `auto`, `left`, `center`, `right` | Where the title sits. `auto` is the end away from the window buttons on the top row, and the middle on the bottom row |
-| `window_button_style` | `"dots"` | `dots`, `pill` | macOS-style traffic lights, or a filled pill. On the left, the pill puts close at the outer corner: close, zoom, minimize |
-| `window_button_position` | `"left"` | `left`, `right` | Which end of the title bar holds the buttons |
-| `hide_window_buttons` | `false` | bool | Hide the minimize, zoom and close buttons |
-| `window_button_zoom` | `true` | bool | Show the zoom button on tiled panes |
-| `hide_scrollbar` | `false` | bool | Hide the scrollbar on the pane border |
-| `confirm_quit` | `false` | bool | Always confirm on quit, not only when processes are running |
-| `preferred_shell` | `""` | path | Shell for new panes. Empty picks one for your platform |
-| `new_window_inherit_cwd` | `true` | bool | Start a new window in the focused pane's directory. On Windows, the shell must report its folder with OSC 7 or OSC 9;9 |
-| `new_window_follow_ssh` | `false` | bool | A split or new window of a pane that runs ssh runs the same ssh. See [below](#splits-that-follow-ssh) |
-| `whichkey_enabled` | `true` | bool | Show the which-key popup after the leader key |
-| `whichkey_position` | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right`, `top-left`, `center` | Where the popup opens |
-| `prefix_repeat_time` | `500` | 0 to 5000 | Milliseconds the prefix stays armed after a repeatable command. `0` turns it off |
+| `window_title_position`  | `"top"` | `top`, `bottom`, `hidden` | Where the title is drawn. `hidden` also disables rename |
+| `window_title_format` *(Added in v0.8.0)* | `""` | template | Title template. See [below](#window_title_format) |
+| `host_title` *(Unreleased)* | `""` | template | The title of the terminal that tuios runs in, from the focused pane. Empty sets no title. See [below](#host_title) |
+| `window_button_style` *(Added in v0.8.0)* | `"dots"` | `dots`, `pill` | macOS-style traffic lights, or a filled pill. On the left, the pill puts close at the outer corner: close, zoom, minimize |
+| `window_button_position` *(Added in v0.8.0)* | `"left"` | `left`, `right` | Which end of the title bar holds the buttons |
+| `hide_window_buttons`  | `false` | bool | Hide the minimize, zoom and close buttons |
+| `window_button_zoom` *(Added in v0.8.0)* | `true` | bool | Show the zoom button on tiled panes |
+| `hide_scrollbar` *(Added in v0.8.0)* | `false` | bool | Hide the scrollbar on the pane border |
+| `confirm_quit`  | `false` | bool | Always confirm on quit, not only when processes are running |
+| `preferred_shell`  | `""` | path | Shell for new panes. Empty picks one for your platform |
+| `new_window_inherit_cwd` *(Added in v0.8.0)* | `true` | bool | Start a new window in the focused pane's directory. On Windows, the shell must report its folder with OSC 7 or OSC 9;9 |
+| `new_window_follow_ssh` *(Added in v0.9.0)* | `false` | bool | A split or new window of a pane that runs ssh runs the same ssh. See [below](#splits-that-follow-ssh) |
+| `whichkey_enabled`  | `true` | bool | Show the which-key popup after the leader key |
+| `whichkey_position`  | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right`, `top-left`, `center` | Where the popup opens |
+| `prefix_repeat_time` *(Added in v0.8.0)* | `500` | 0 to 5000 | Milliseconds the prefix stays armed after a repeatable command. `0` turns it off |
 
 #### window_title_format
 
@@ -288,24 +388,50 @@ window_title_format = "{index}: {title} ({cwd})"
 
 Any other `{...}` produces a validation warning and is drawn as written.
 
+#### host_title
+
+`host_title` sets the title of the terminal that tuios runs in, such as the title bar of Ghostty. It is the same as `set-titles` in tmux. The title follows the focused pane, the workspace and the session, and it changes when the pane's own title changes.
+
+| Placeholder | What it holds |
+| --- | --- |
+| `{title}` | The focused pane's name, as the title on its border shows it |
+| `{index}` | The pane's position in its workspace, from 1 |
+| `{cwd}` | The pane's working directory |
+| `{session}` | The session's name as the rail shows it. Without a daemon, `tuios` |
+| `{workspace}` | The workspace's name, or its number. With a scratch group open, the workspace that it shows over |
+
+```toml
+[appearance]
+host_title = "{title} · {session}"
+```
+
+- With no focused pane on the workspace in view, the title is the session's name.
+- The title is also the session's name when the template uses `{title}` and the pane has no name, as for a new shell, and when the template comes out empty.
+- A title that a tool sets with herdr's `terminal title set` wins while it is set.
+- Each client sets the title of its own terminal.
+- When you empty the option while a client is attached, tuios clears the title that it set.
+
+The option is on the settings page, in the Appearance section. `tuios set-config` applies it at once.
+
 ### Mouse and input
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `click_to_type` | `"double"` | `double`, `single`, `off` | In window mode, what starts typing in a pane: a double click, a single click, or no click. A single click always focuses |
-| `auto_enter_terminal_on_focus` | `"off"` | `off`, `targeted`, `all` | Start typing when a keyboard focus command lands on a pane. `targeted` covers numbered select and arrows, `all` adds Tab |
-| `focus_follows_mouse` | `false` | bool | Focus the pane under the pointer |
-| `focus_follows_mouse_pause` *(Added in v0.10.1)* | `"off"` | `ctrl`, `alt`, `off` | Hold this key to keep the focus where it is while you move the mouse. The key still goes to the pane |
-| `alt_drag` | `true` | bool | <kbd>Alt</kbd> + left-drag moves a pane |
-| `right_click_opens_menu` | `false` | bool | In terminal mode, a plain right-click opens the pane menu |
-| `copy_on_select` | `true` | bool | Copy a mouse selection when you release the button |
-| `word_characters` | `"@-./_~?&=%+#"` | string | Punctuation that counts as part of a word on double-click |
-| `links` | `"all"` | `all`, `marked`, `off` | The links TUIOS finds. `marked` finds only OSC 8 links. See [Links](Links) |
-| `link_click` | `"both"` | `both`, `ctrl`, `shift`, `off` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click |
+| `click_to_type` *(Added in v0.8.0)* | `"double"` | `double`, `single`, `off` | In window mode, what starts typing in a pane: a double click, a single click, or no click. A single click always focuses |
+| `auto_enter_terminal_on_focus` *(Added in v0.8.0)* | `"off"` | `off`, `targeted`, `all` | Start typing when a keyboard focus command lands on a pane. `targeted` covers numbered select and arrows, `all` adds Tab |
+| `focus_follows_mouse` *(Added in v0.8.0)* | `false` | bool | Focus the pane under the pointer |
+| `alt_drag` *(Added in v0.8.0)* | `true` | bool | <kbd>Alt</kbd> + left-drag moves a pane |
+| `right_click_opens_menu` *(Added in v0.8.0)* | `false` | bool | In terminal mode, a plain right-click opens the pane menu |
+| `copy_on_select` *(Added in v0.8.0)* | `true` | bool | Copy a mouse selection when you release the button |
+| `word_characters` *(Added in v0.8.0)* | `"@-./_~?&=%+#"` | string | Punctuation that counts as part of a word on double-click |
+| `links` *(Added in v0.8.0)* | `"all"` | `all`, `marked`, `off` | The links TUIOS finds. `marked` finds only OSC 8 links. See [Links](Links) |
+| `link_click` *(Added in v0.9.0)* | `"both"` | `both`, `ctrl`, `shift`, `off` | The click that opens a link. `both` is <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click |
+| `link_opener` *(Added in v0.9.0)* | `""` | a command | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end. Empty uses `$BROWSER`, then the system opener |
+| `nvim_navigation` *(Added in v0.9.0)* | `false` | bool | Let the terminal-mode focus keys move through Neovim splits first. See [Neovim pane navigation](Keybindings#neovim-pane-navigation) |
 | `link_hover` *(Added in v0.9.3)* | `"safe"` | `safe`, `always` | The hover underline and label on a link. `safe` skips a pane whose program tracks the mouse. `always` draws them in every pane |
-| `link_opener` | `""` | a command | The command that opens a web link. TUIOS puts the URL where `%s` is, or at the end. Empty uses `$BROWSER`, then the system opener |
-| `nvim_navigation` | `false` | bool | Let the terminal-mode focus keys move through Neovim splits first. See [Neovim pane navigation](Keybindings#neovim-pane-navigation) |
-| `kitty_placeholders` | `"auto"` | `auto`, `on`, `off` | Draw images placed with kitty Unicode placeholders |
+| `kitty_placeholders` *(Added in v0.8.0)* | `"auto"` | `auto`, `on`, `off` | Draw images placed with kitty Unicode placeholders |
+| `image_symbols` *(Added in v0.9.0)* | `"auto"` | `auto`, `octant`, `sextant`, `quadrant`, `half`, `off` | The block characters for a sixel image on a terminal without graphics. See [Images Without Graphics](https://tuios.dev/docs/images-without-graphics) |
+| `paste_preview` *(Unreleased)* | `true` | bool | Show a pasted image in a card at the cursor for a few seconds |
 
 #### Links
 
@@ -315,30 +441,30 @@ Any other `{...}` produces a validation warning and is drawn as written.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `scrollback_lines` | `10000` | 100 to 1000000 | Lines each pane keeps. Read when the pane is created |
-| `scroll_lines` | `3` | 1 to 50 | Lines per mouse wheel notch |
+| `scrollback_lines`  | `10000` | 100 to 1000000 | Lines each pane keeps. Read when the pane is created |
+| `scroll_lines` *(Added in v0.8.0)* | `3` | 1 to 50 | Lines per mouse wheel notch |
 
 ### Tiling and zoom
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `tiling_scheme` | `"spiral"` | `spiral`, `longest_side`, `alternate`, `smart_split` | BSP scheme a workspace starts with the first time it is tiled. A workspace already tiled keeps its own scheme. See [BSP tiling](BSP-Tiling#how-new-windows-are-placed) |
-| `master_ratio` | `50` | 10 to 90 | The share of the screen the master panes take in the master-stack layout, in percent |
-| `master_position` | `"left"` | `left`, `right`, `top`, `bottom`, `center` | The side the master panes take. With `center`, the stack panes go to the right and the left in turn |
-| `master_count` | `1` | 1 to 9 | How many panes are master panes |
-| `master_grid` | `true` | bool | With one master on the left, show four or more panes as a grid |
-| `scroll_column_width` | `55` | 20 to 100 | Column width in the scrolling layout, in percent |
-| `scroll_column_max` | `90` | 20 to 100 | Widest a scrolling column may be set to. `100` lets a column fill the screen |
-| `niri_scroll_cells` | `8` | 1 to 200 | Cells the scrolling layout moves per wheel event |
-| `niri_reverse_scroll` | `false` | bool | Reverse the wheel in the scrolling layout |
-| `niri_click_reveals` | `true` | bool | Clicking a partly hidden column brings it fully on screen |
-| `niri_hover_reveals` | `true` | bool | With `focus_follows_mouse`, hovering does the same |
-| `zoom_size` | `95` | 50 to 100 | Share of the screen a zoomed pane takes, in percent. Below 100 the layout stays visible at the edges. `100` is fullscreen |
-| `zoom_max_width` | `0` | cells | Width cap for a zoomed pane. `0` means no cap |
-| `zoom_borderless` | `false` | bool | Show a zoomed pane on the whole pane region, with no border and no title bar. The pane's program gets the full size. With it on, `zoom_size` and `zoom_max_width` have no effect |
-| `zoom_animation` | `true` | bool | Slide a pane into and out of zoom |
-| `zoom_follows_focus` | `true` | bool | Moving focus while zoomed zooms the pane you move to |
-| `drop_preview` *(Added in v0.9.3)* | `"fill"` | `fill`, `outline`, `off` | The highlight while you drag a pane in BSP. `fill` draws a frame in the accent colour, with the border glyphs of the panes, and tints the area inside it *(Added in v0.10.0)*. `outline` draws only the frame. `off` draws nothing, and a drop still splits or swaps. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
+| `tiling_scheme` *(Added in v0.8.3)* | `"spiral"` | `spiral`, `longest_side`, `alternate`, `smart_split` | BSP scheme a workspace starts with the first time it is tiled. A workspace already tiled keeps its own scheme. See [BSP tiling](BSP-Tiling#how-new-windows-are-placed) |
+| `master_ratio` *(Added in v0.8.0)* | `50` | 10 to 90 | The share of the screen the master panes take in the master-stack layout, in percent |
+| `master_position` *(Added in v0.8.5)* | `"left"` | `left`, `right`, `top`, `bottom`, `center` | The side the master panes take. With `center`, the stack panes go to the right and the left in turn |
+| `master_count` *(Added in v0.8.5)* | `1` | 1 to 9 | How many panes are master panes |
+| `master_grid` *(Added in v0.8.5)* | `true` | bool | With one master on the left, show four or more panes as a grid |
+| `scroll_column_width` *(Added in v0.8.0)* | `55` | 20 to 100 | Column width in the scrolling layout, in percent |
+| `scroll_column_max` *(Added in v0.8.0)* | `90` | 20 to 100 | Widest a scrolling column may be set to. `100` lets a column fill the screen |
+| `niri_scroll_cells` *(Added in v0.8.0)* | `8` | 1 to 200 | Cells the scrolling layout moves per wheel event |
+| `niri_reverse_scroll` *(Added in v0.8.0)* | `false` | bool | Reverse the wheel in the scrolling layout |
+| `niri_click_reveals` *(Added in v0.8.0)* | `true` | bool | Clicking a partly hidden column brings it fully on screen |
+| `niri_hover_reveals` *(Added in v0.8.0)* | `true` | bool | With `focus_follows_mouse`, hovering does the same |
+| `zoom_size` *(Added in v0.8.0)* | `95` | 50 to 100 | Share of the screen a zoomed pane takes, in percent. Below 100 the layout stays visible at the edges. `100` is fullscreen |
+| `zoom_max_width` *(Added in v0.8.0)* | `0` | cells | Width cap for a zoomed pane. `0` means no cap |
+| `zoom_borderless` *(Added in v0.9.0)* | `false` | bool | Show a zoomed pane on the whole pane region, with no border and no title bar. The pane's program gets the full size. With it on, `zoom_size` and `zoom_max_width` have no effect |
+| `zoom_animation` *(Added in v0.8.0)* | `true` | bool | Slide a pane into and out of zoom. An old key: `motion.zoom` replaces it. See [Each motion on its own](#each-motion-on-its-own) |
+| `zoom_follows_focus` *(Added in v0.8.0)* | `true` | bool | Moving focus while zoomed zooms the pane you move to |
+| `drop_preview` *(Added in v0.9.3)* | `"fill"` | `fill`, `outline`, `off` | The highlight while you drag a pane in BSP. `fill` draws a frame and tints the area inside it. `outline` draws only the frame. `off` draws nothing, and a drop still splits or swaps. See [Moving a window with the mouse](BSP-Tiling#moving-a-window-with-the-mouse) |
 | `drop_preview_delay` *(Added in v0.9.3)* | `"120ms"` | a duration, or `0` | How long the pointer stays on one drop zone before its highlight shows. `0` shows it at once |
 
 The layout a new session starts in is `startup.layout`. See [The startup table](#the-startup-table). Each workspace starts with the master-stack options, and the layout keys change the workspace on screen. See [Master-stack](Layout-Modes#master-stack).
@@ -347,28 +473,28 @@ The layout a new session starts in is `startup.layout`. See [The startup table](
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `dockbar_position` | `"top"` | `top`, `bottom`, `hidden` | Edge the dock sits on |
-| `dock_workspace_tabs` | `true` | bool | Show the clickable workspace strip |
-| `dock_workspace_tab_format` | `""` | template | Tab label with `{index}` and `{name}`, and `{icon}` and `{zoom}` *(Added in v0.10.0)*. Empty means `{name}`. See [Workspace tab style](#workspace-tab-style) |
-| `dock_workspace_label_max` | `12` | cells, `0` for no cap | Longest workspace tab label. The cap counts the characters of the tab format |
-| `dock_workspace_tooltip` | `true` | bool | Show a truncated workspace name in full on hover |
-| `dock_pill_caps` | `true` | bool | Rounded caps on every dock pill: the mode chip, the workspace pills and the minimized windows. `false` draws flat pills |
-| `dock_compact` | `false` | bool | Draw the dock as one row with no rule. The panes get one more row |
-| `dock_mode_icon_window` | unset | text, `""` or `default` | Icon in the mode pill in window mode. Unset or `default` uses the icon of the glyph set. An empty value shows no icon |
-| `dock_mode_icon_terminal` | unset | text, `""` or `default` | Icon in the mode pill in terminal mode |
-| `dock_mode_icon_tiling` | unset | text, `""` or `default` | Icon in the mode pill while tiling is on |
-| `dock_prefix_indicator` *(Added in v0.10.1)* | `"pill"` | `pill`, `badge` | Where the armed leader shows. `pill` shows it in the mode pill. `badge` shows a `PREFIX` badge in the corner, as before v0.10.1 |
-| `show_clock` | `false` | bool | Show the clock |
-| `clock_format` | `"15:04"` | Go time layout | Clock format, for example `15:04:05` or `Mon 3:04PM`. The default had seconds before v0.10.1. A clock without seconds wakes TUIOS once a minute |
-| `show_cpu` | `false` | bool | Show a CPU graph |
-| `show_ram` | `false` | bool | Show RAM use |
-| `hide_clock` | `false` | bool | Deprecated. Use `show_clock` |
+| `dockbar_position`  | `"top"` | `top`, `bottom`, `hidden` | Edge the dock sits on |
+| `dock_workspace_tabs` *(Added in v0.8.0)* | `true` | bool | Show the clickable workspace strip |
+| `dock_workspace_tab_format` *(Added in v0.8.0)* | `""` | template | Tab label with `{index}` and `{name}`, and `{icon}` and `{zoom}` *(Added in v0.10.0)*. Empty means `{name}`. See [Workspace tab style](#workspace-tab-style) |
+| `dock_workspace_label_max` *(Added in v0.9.0)* | `12` | cells, `0` for no cap | Longest workspace tab label. The cap counts the characters of the tab format |
+| `dock_workspace_tooltip` *(Added in v0.8.0)* | `true` | bool | Show a truncated workspace name in full on hover |
+| `dock_pill_caps` *(Added in v0.8.0)* | `true` | bool | Rounded caps on every dock pill: the mode chip, the workspace pills and the minimized windows. `false` draws flat pills |
+| `dock_compact` *(Added in v0.9.0)* | `false` | bool | Draw the dock as one row with no rule. The panes get one more row |
+| `dock_mode_icon_window` *(Added in v0.9.0)* | unset | text, `""` or `default` | Icon in the mode pill in window mode. Unset or `default` uses the icon of the glyph set. An empty value shows no icon |
+| `dock_mode_icon_terminal` *(Added in v0.9.0)* | unset | text, `""` or `default` | Icon in the mode pill in terminal mode |
+| `dock_mode_icon_tiling` *(Added in v0.9.0)* | unset | text, `""` or `default` | Icon in the mode pill while tiling is on |
+| `dock_mode_split_letter` *(Added in v0.11.0)* | `true` | bool | Show `V` or `H` after the tiling icon in the mode pill. The letter is the direction of the next split |
+| `show_clock`  | `false` | bool | Show the clock |
+| `clock_format` *(Added in v0.8.0)* | `"15:04"` | Go time layout | Clock format, for example `15:04` or `Mon 3:04PM` |
+| `show_cpu`  | `false` | bool | Show a CPU graph |
+| `show_ram`  | `false` | bool | Show RAM use |
+| `hide_clock`  | `false` | bool | Deprecated. Use `show_clock` |
 
 `dock_workspace_label_max` stops one long workspace name from pushing the other tabs off the dock. Set it to `0` to show the whole name. The workspace strip then scrolls. A dock with no room for one full tab still shows the current tab, cut to fit.
 
 `dock_compact` works with the dock at the top and at the bottom. It has no effect when `dockbar_position` is `hidden`. The change applies at once. A compact dock does not show the rule that tells how long a dock message stays. When clients with different docks share a session, the panes keep the largest dock height. A client with a compact dock shows a blank row in that case.
 
-The mode pill icons can be any text up to 8 cells wide. A wide character, such as `終`, counts as two cells. The dock does not accept control characters. For an icon that it does not accept, the dock shows the default icon and the config check shows a warning. The pill adds one space on each side of the icon. If an icon is empty and the mode has no other text, the dock shows no pill in that mode. While tiling is on, the pill also shows the next split direction, `V` or `H`.
+The mode pill icons can be any text up to 8 cells wide. A wide character, such as `終`, counts as two cells. The dock does not accept control characters. For an icon that it does not accept, the dock shows the default icon and the config check shows a warning. The pill adds one space on each side of the icon. If an icon is empty and the mode has no other text, the dock shows no pill in that mode. While tiling is on, the pill also shows the next split direction, `V` or `H`. Set `dock_mode_split_letter = false` to show the tiling icon alone. With the default icons, the pill then has the same width as the pill of the leader key, so the workspace tabs do not move when you press the leader.
 
 ```toml
 [appearance]
@@ -379,7 +505,59 @@ dock_mode_icon_tiling = ""
 
 To remove the whole mode pill, remove `"mode"` from the `left` list in the `[dock]` table. You can also set the icons on the settings page, in the Dock section, or with `tuios set-config appearance.dock_mode_icon_window WM`. The change applies at once.
 
+### Workspace tab style
+
+*(Added in v0.10.0)*
+
+By default the workspace strip draws rounded pills. `[dock.tabs]` can draw flat tabs, the way a tmux status line draws its window list:
+
+```toml
+[appearance]
+dock_workspace_tab_format = "{name}{zoom} {icon}"
+
+[dock.tabs]
+style         = "flat"        # pill (default) or flat
+separator     = " • "         # drawn between flat tabs
+separator_fg  = "#4c3743"
+active_fg     = "#272e33"
+active_bg     = "#a7c080"
+active_bold   = true
+inactive_fg   = "#4f5b58"
+number_glyphs = ["I", "II", "III"]  # {icon}: the first entry is workspace 1
+zoom_marker   = " [ ]"        # {zoom} on the current workspace while a pane is zoomed
+show_add      = false         # keep the "+" tab in the flat style
+```
+
+| Key | What it does |
+|-----|--------------|
+| `style` | `pill` (the default) or `flat` |
+| `separator`, `separator_fg` | The text between flat tabs, and its colour |
+| `active_fg`, `active_bg`, `active_bold` | The current tab |
+| `inactive_fg`, `inactive_bg`, `inactive_bold` | The other tabs |
+| `number_glyphs` | The text of `{icon}` for each workspace. A workspace past the end of the list shows its number |
+| `zoom_marker` | The text of `{zoom}` on the current workspace while a pane is zoomed |
+| `show_add` | Keep the `+` tab in the flat style |
+| `caps` *(Added in v0.12.0)* | `true` gives each flat tab the rounded ends of a pill. A tab with no background gets a blank column in place of each end. There are no ends under ASCII glyphs or with `appearance.dock_pill_caps = false` |
+| `active_underline` *(Added in v0.12.0)* | Underline the current tab. When it is not set, a pill is underlined and a flat tab is not |
+
+Colours are `#rrggbb`, and they are overrides. With no colour set, a flat strip draws the current tab in bold on the theme's accent, and the other tabs in dim text. tuios ignores a colour that is not `#rrggbb` and shows a warning. The flat style shows even one workspace, and drops the `+` tab unless `show_add` is on. With no `[dock.tabs]` table, the strip does not change.
+
+`active_fg`, `active_bg`, `inactive_fg`, `inactive_bg` and `inactive_bold` also apply to pills. A pill with no colour keeps the theme's look.
+
+`appearance.dock_mode_pill` *(Added in v0.12.0)* sets what the mode pill shows while tiling is on. `tiling` (the default) shows the tiling icon. `input` shows the terminal icon or the window icon, and the split letter after it shows that tiling is on.
+
 To reorder the dock or add your own cells, see [The dock table](#the-dock-table).
+
+### Calm mode
+
+*(Added in v0.12.0)*
+
+`appearance.calm` turns [calm mode](Keybindings#calm-mode) on. Nothing moves or blinks, and only the messages that need you show in the dock. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>Z</kbd> turns it on and off and saves the choice here. Calm mode sits over `appearance.motion`. When you turn calm mode off, your motion level comes back. Calm mode and `appearance.motion = "none"` also stop the [motion of TML surfaces](https://tuios.dev/docs/libraries/tml#motion). A surface then shows each part at once.
+
+```toml
+[appearance]
+calm = true
+```
 
 ### Rail options
 
@@ -387,8 +565,8 @@ Two rail options sit directly in `[appearance]`:
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `global_session` | `true` | Offer a session on the rail that holds panes from several machines, once a second machine is reachable |
-| `git_dirty` | `true` | Count staged, changed and untracked paths in the rail's git section. This is the only part of that section that walks the working tree |
+| `global_session` *(Added in v0.8.0)* | `true` | Offer a session on the rail that holds panes from several machines, once a second machine is reachable |
+| `git_dirty` *(Added in v0.8.0)* | `true` | Count staged, changed and untracked paths in the rail's git section. This is the only part of that section that walks the working tree |
 
 The rest are in [`[appearance.sidebar]`](#the-session-rail).
 
@@ -398,10 +576,10 @@ The rest are in [`[appearance.sidebar]`](#the-session-rail).
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `style` | `"track"` | `track`, `thin` | A full-height track, or a hairline thumb over the content |
-| `thumb` | `""` | one-cell glyph | Thumb glyph. Empty uses the style's own |
-| `track` | `""` | one-cell glyph, or `none` | Track glyph. Empty uses the style's own |
-| `tint` | `"quiet"` | `quiet`, `border`, `muted`, or `#RRGGBB` | Bar colour |
+| `style` *(Added in v0.8.0)* | `"track"` | `track`, `thin` | A full-height track, or a hairline thumb over the content |
+| `thumb` *(Added in v0.8.0)* | `""` | one-cell glyph | Thumb glyph. Empty uses the style's own |
+| `track` *(Added in v0.8.0)* | `""` | one-cell glyph, or `none` | Track glyph. Empty uses the style's own |
+| `tint` *(Added in v0.8.0)* | `"quiet"` | `quiet`, `border`, `muted`, or `#RRGGBB` | Bar colour |
 
 ### Selection colours
 
@@ -409,20 +587,20 @@ The rest are in [`[appearance.sidebar]`](#the-session-rail).
 
 | Key | Default | What it sets |
 |-----|---------|-----------------|
-| `bg` | `"#45475A"` | Background of selected text |
-| `fg` | `""` | Selected text. Empty keeps the text's own colour |
-| `bold` | `false` | Also draw selected text bold |
+| `bg` *(Added in v0.8.0)* | `"#45475A"` | Background of selected text |
+| `fg` *(Added in v0.8.0)* | `""` | Selected text. Empty keeps the text's own colour |
+| `bold` *(Added in v0.8.0)* | `false` | Also draw selected text bold |
 | `search_bg`, `search_fg` | `"#8A6D2F"`, `"#F5E7C8"` | Every search match |
 | `match_bg`, `match_fg` | `"#E5A93D"`, `"#1C1B19"` | The match the cursor is on |
 | `cursor_bg`, `cursor_fg` | `"#39C5CF"`, `"#08222B"` | The copy mode cursor |
-| `flash` | `true` | Sweep a band of light over text you just copied. `appearance.motion = "none"` also turns it off |
-| `flash_color` | `""` | Colour of the sweep |
-| `flash_ms` | `420` | Length of the sweep, 80 to 3000 ms |
-| `flash_style` | `"diagonal"` | `diagonal`, `diagonal-reverse`, `horizontal`, `vertical` |
-| `copy_entry` | `"cursor"` | Where the copy cursor starts. `cursor` is the terminal cursor, usually the prompt line, as in tmux. `center` is the first column of the middle row |
-| `multi_format` | `"plain"` | The format that [multi copy mode](Layout-Modes#multi-copy-mode) starts with: `plain`, `markdown` or `json` |
-| `osc52_write` | `"focused"` | What OSC 52 from a pane does to the host clipboard: `off`, `ask`, `focused` or `on`. See [Clipboard writes from a pane](#clipboard-writes-from-a-pane) |
-| `copy_command` | `""` | A command that gets each yank in copy mode on stdin. The clipboard gets its stdout. Empty copies the selection as it is. See [Pipe a yank through a command](Keybindings#pipe-a-yank-through-a-command) |
+| `flash` *(Added in v0.8.0)* | `true` | Sweep a band of light over text you just copied. `appearance.motion = "none"` also turns it off |
+| `flash_color` *(Added in v0.8.0)* | `""` | Colour of the sweep |
+| `flash_ms` *(Added in v0.8.0)* | `420` | Length of the sweep, 80 to 3000 ms |
+| `flash_style` *(Added in v0.8.0)* | `"diagonal"` | `diagonal`, `diagonal-reverse`, `horizontal`, `vertical` |
+| `copy_entry` *(Added in v0.8.1)* | `"cursor"` | Where the copy cursor starts. `cursor` is the terminal cursor, usually the prompt line, as in tmux. `center` is the first column of the middle row |
+| `multi_format` *(Added in v0.8.1)* | `"plain"` | The format that [multi copy mode](Layout-Modes#multi-copy-mode) starts with: `plain`, `markdown` or `json` |
+| `osc52_write` *(Added in v0.8.1)* | `"focused"` | What OSC 52 from a pane does to the host clipboard: `off`, `ask`, `focused` or `on`. See [Clipboard writes from a pane](#clipboard-writes-from-a-pane) |
+| `copy_command` *(Added in v0.8.3)* | `""` | A command that gets each yank in copy mode on stdin. The clipboard gets its stdout. Empty copies the selection as it is. See [Pipe a yank through a command](Keybindings#pipe-a-yank-through-a-command) |
 
 An empty foreground keeps the colour the program wrote. An empty background falls back to the default.
 
@@ -455,32 +633,31 @@ Pastes, notifications, OSC 66 text and link addresses lose their control charact
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `enabled` | `true` | bool | Show the rail |
-| `position` | `"right"` | `right`, `left`, `hidden` | Edge the rail sits on |
-| `width` | `24` | columns | Preferred width on a wide screen |
-| `background` | `""` | `off`, `theme`, `#RRGGBB` | The rail's background. Empty follows `appearance.background`. See [Backgrounds](#backgrounds) |
-| `agent_rest_fold` | `"1h"` | a duration, or `off` | How long an agent row rests (idle, unknown, or done and seen) before it folds into one `+N at rest` line |
+| `enabled` *(Added in v0.8.0)* | `true` | bool | Show the rail |
+| `per_session` *(Unreleased)* | `false` | bool | Each session keeps its own shown or hidden rail. Off, showing or hiding the rail applies to every session |
+| `position` *(Added in v0.8.0)* | `"right"` | `right`, `left`, `hidden` | Edge the rail sits on |
+| `width` *(Added in v0.8.0)* | `24` | columns | Preferred width on a wide screen |
+| `background` *(Added in v0.8.0)* | `""` | `off`, `theme`, `#RRGGBB` | The rail's background. Empty follows `appearance.background`. See [Backgrounds](#backgrounds) |
+| `cursor_background` *(Added in v0.11.0)* | `""` | a colour | The background of the row under the cursor while the rail has the keyboard. Empty keeps the theme's background. See [The cursor row](Session-Rail#the-cursor-row) |
+| `agent_rest_fold` *(Added in v0.8.0)* | `"1h"` | a duration, or `off` | How long an agent row rests (idle, unknown, or done and seen) before it folds into one `+N at rest` line |
 | `subagent_rows` *(Added in v0.9.3)* | `"rows"` | `rows`, `tree`, `count` | How an agent row shows its subagents. `rows` draws a row for each subagent under its agent's row. `tree` draws the same rows on tree lines. `count` draws the count alone. See [Subagent rows](Session-Rail#subagent-rows) |
 | `subagent_collapse` *(Added in v0.9.3)* | `"off"` | `off`, `expanded`, `collapsed` | Draw a heading line, such as `▾ 4 subagents`, over the subagent rows of each agent. The value is the state at the start |
 | `subagent_fields` *(Added in v0.9.3)* | `"mark,name,time,note"` | a comma list of `mark`, `name`, `type`, `time`, `note` | The parts each subagent row shows. `type` is the agent type, such as `Explore`. `note` is the second line |
 | `subagent_max_rows` *(Added in v0.9.3)* | `0` | 0 to 16 | The most lines the subagents of one agent use, the `+N more` line included. `0` means no limit |
 | `subagent_hide_finished` *(Added in v0.9.3)* | `"off"` | a duration, or `off` | Remove the row of a finished subagent this long after it ends |
-| `row_style` *(Added in v0.10.1)* | `"bar"` | `bar`, `marker`, `underline`, `pill` | How the rail marks the session you are on and the focused pane. See [Styles](Session-Rail#styles) |
-| `header_style` *(Added in v0.10.1)* | `"auto"` | `auto`, `plain`, `rule`, `pill`, `icon` | How a section header is drawn. `icon` puts the section's icon before the label |
-| `density` *(Added in v0.10.1)* | `"normal"` | `normal`, `roomy` | `roomy` puts a blank row before each section header after the first |
 | `header_case` *(Added in v0.9.3)* | `"lowercase"` | `lowercase`, `uppercase` | How the headers of the rail sections read. `lowercase` is the quiet default. `uppercase` draws every header as a bold heading, with a rule to the edge of the rail |
-| `sections` | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
-| `show_glyphs` | `true` | bool | Agent-state glyph on each row |
-| `show_counts` | `true` | bool | Window count on each session row |
-| `show_numbers` | `false` | bool | Switch number (the one `switch_session_N` opens) before each local session name, for sessions 1 to 9 |
-| `marquee` | `true` | bool | Scroll a hovered row's long title |
-| `tooltips` | `true` | bool | Label the collapsed strip on hover |
-| `file_icons` | `true` | bool | A Nerd Font icon per file type in the files section |
-| `file_icon_colors` | `true` | bool | Draw each icon in its file type's colour |
-| `folder_click` | `"navigate"` | `navigate`, `cd`, `both` | What a click on a folder row does |
-| `file_actions` | `true` | bool | Allow create, rename, delete, copy, cut and paste |
-| `file_delete` | `"trash"` | `trash`, `permanent` | Where <kbd>d</kbd> sends a file |
-| `editor` | `""` | a command | The terminal editor that opens a text file. Empty uses `$EDITOR`, then `$VISUAL`, then `vi`. See [The file editor](#the-file-editor) |
+| `sections` *(Added in v0.8.0)* | `"sessions:25,terminals,files:25,agents:34"` | layout string | Which sections to draw, in what order. See [below](#sections) |
+| `show_glyphs` *(Added in v0.8.0)* | `true` | bool | Agent-state glyph on each row |
+| `show_counts` *(Added in v0.8.0)* | `true` | bool | Window count on each session row |
+| `show_numbers` *(Added in v0.9.0)* | `false` | bool | Switch number (the one `switch_session_N` opens) before each local session name, for sessions 1 to 9 |
+| `marquee` *(Added in v0.8.0)* | `true` | bool | Scroll a hovered row's long title |
+| `tooltips` *(Added in v0.8.0)* | `true` | bool | Label the collapsed strip on hover |
+| `file_icons` *(Added in v0.8.0)* | `true` | bool | A Nerd Font icon per file type in the files section |
+| `file_icon_colors` *(Added in v0.8.0)* | `true` | bool | Draw each icon in its file type's colour |
+| `folder_click` *(Added in v0.8.0)* | `"navigate"` | `navigate`, `cd`, `both` | What a click on a folder row does |
+| `file_actions` *(Added in v0.8.0)* | `true` | bool | Allow create, rename, delete, copy, cut and paste |
+| `file_delete` *(Added in v0.8.0)* | `"trash"` | `trash`, `permanent` | Where <kbd>d</kbd> sends a file |
+| `editor` *(Added in v0.8.2)* | `""` | a command | The terminal editor that opens a text file. Empty uses `$EDITOR`, then `$VISUAL`, then `vi`. See [The file editor](#the-file-editor) |
 
 Deprecated keys still load: `show_windows`, `show_agents` and `workspaces` in this table, and the flat `sidebar_*` keys in `[appearance]`. They are folded into the current keys when the file is read.
 
@@ -522,6 +699,8 @@ Delete uses the freedesktop.org trash in your home directory, so your desktop's 
 
 On Windows, a shell under MSYS2 or Cygwin reports its folder as `/c/work`. TUIOS reads that as `C:\work`, by the rules of `cygpath`, so the files section lists the right folder.
 
+`appearance.sidebar.file_drag` *(Added in v0.12.0)* lets you drag a row of the files section onto a pane. It is on by default. See [Drag a file into a pane](Session-Rail#drag-a-file-into-a-pane).
+
 #### The file editor
 
 <kbd>Shift</kbd>+<kbd>Enter</kbd> on a text file opens it in a terminal editor. `editor` sets the command. The settings page shows it as **File editor** under Sidebar.
@@ -554,15 +733,51 @@ refresh = "event:window-focused,agent-state"
 
 | Key | What it does |
 |-----|--------------|
-| `title` | The section's heading. Defaults to `Custom` |
-| `command` | Run with `sh -c`. Every line of stdout is a row |
-| `refresh` | `once` (the default), a duration such as `"30s"` (one second at least), or `event:TYPE[,TYPE...]` with the dock's event types. `push` is refused |
+| `title` *(Added in v0.9.0)* | The section's heading. Defaults to `Custom` |
+| `command` *(Added in v0.9.0)* | Run with `sh -c`. Every line of stdout is a row |
+| `refresh` *(Added in v0.9.0)* | `once` (the default), a duration such as `"30s"` (one second at least), or `event:TYPE[,TYPE...]` with the dock's event types. `push` is refused |
 
 The command follows the rules of a [dock component](#custom-components). It runs in the client, under a three second timeout, with bounded output. SGR colour stays, and every other control sequence is removed. A command that fails, times out or prints nothing leaves the title over an empty section. Five failures in a row stop it until the config reloads or you run `tuios refresh-dock rail/custom`. `tuios list-dock-components` lists it as `rail/custom`. Rows are cut to the rail's width and to the section's lines, with `… +N` for the rows below.
 
 Each run gets the client's environment and these variables: `TUIOS_SESSION`, `TUIOS_SOCKET`, `TUIOS_RAIL_SECTION` (`custom`), `TUIOS_RAIL_WIDTH`, `TUIOS_RAIL_HEIGHT`, `TUIOS_ACTIVE_PANE_ID` and `TUIOS_ACTIVE_PANE_CWD`. An event that arrives during a run causes one more run after it, so a quick focus change never leaves the old pane's rows on screen. The command does not run while the rail is hidden or folded.
 
 `sections` works with `tuios set-config`. `[appearance.sidebar.custom]` is read from the file only, so a program in a pane cannot change the command.
+
+#### The pane section
+
+*(Added in v0.12.0)*
+
+The rail can show a live terminal under its own heading. Put `pane` in `sections`, and describe it in `[appearance.sidebar.pane]`. tuios reads this table from the file only.
+
+```toml
+[appearance.sidebar]
+sections = "sessions:25,terminals,files:25,pane,agents:34"
+
+[appearance.sidebar.pane]
+title   = "git"
+command = "watch -t git status -sb"
+height  = 12
+```
+
+| Key | What it does |
+|-----|--------------|
+| `title` *(Added in v0.12.0)* | The heading of the section. The default is `pane` |
+| `command` *(Added in v0.12.0)* | The program the pane runs, through `sh -c` (`cmd /C` on Windows) |
+| `height` *(Added in v0.12.0)* | The most rows the pane takes. `0` or unset takes the share of the section, such as `pane:30` |
+
+See [The pane section](Session-Rail#the-pane-section).
+
+#### Group the main checkout
+
+*(Added in v0.12.0)*
+
+`appearance.sidebar.group_main = true` puts a repository's main checkout under the repository row with its worktrees. The session is labelled by its branch. <kbd>Enter</kbd> or a click on the repository row then opens the main checkout's session. **Fold group** on the row's right-click menu folds the group. The default is `false`.
+
+#### Session peek
+
+*(Added in v0.12.0)*
+
+When the pointer or the rail cursor is on a session row, the terminals section shows the panes of that session. `appearance.sidebar.peek = false` turns this off. The terminals section then shows the panes of the attached session.
 
 #### Two edges
 
@@ -593,8 +808,8 @@ command = "left-summary"
 | `width` | The preferred width of the rail on this edge, in columns |
 | `sections` | The section layout of this edge. See [sections](#sections) |
 | `custom` | A table with the `command` of this edge's custom section |
-| `session` *(Added in v0.10.0)* | A daemon session whose panes this rail shows in place of its sections. See [A daemon session in a rail](#a-daemon-session-in-a-rail) |
-| `session_workspace` *(Added in v0.10.0)* | `0`, the default, shows the session rail on every workspace. `1` to `9` shows it only on that workspace |
+| `session` *(Added in v0.10.0)* | The name of a daemon session to show in this rail. Its panes stack top to bottom in place of the sections. Empty shows the sections. See [A daemon session in a rail](Session-Rail#a-daemon-session-in-a-rail) |
+| `session_workspace` *(Added in v0.10.0)* | Show the session rail only on this workspace, `1` to `9`. `0`, the default, shows it on every workspace |
 
 - On the edge of `position`, the edge table overrides only the keys it sets. The other keys come from `[appearance.sidebar]`.
 - On the other edge, a key you do not set takes its default. An unset `sections` takes the default section order.
@@ -602,37 +817,9 @@ command = "left-summary"
 - Each rail has its own scroll, keyboard focus and custom command. Both read the same sessions, files and git state.
 - On a narrow screen, the second rail closes before the original rail.
 
+Each edge table also takes the five `subagent_*` keys. A key that the edge table does not set uses the value from `[appearance.sidebar]`. See [Subagent rows](Session-Rail#subagent-rows).
+
 The edge tables are read from the file only. `tuios set-config` cannot change them, because a custom command runs outside the panes. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>H</kbd> shows or hides the second rail. See [Session Rail](Session-Rail#both-edges).
-
-#### A daemon session in a rail
-
-*(Added in v0.10.0)*
-
-A rail can show the panes of a local daemon session. The panes stack top to bottom in the rail. You type in them as in any other pane. Make the sessions, then name them in the edge tables:
-
-```sh
-tuios new side-left --detach
-tuios new side-right --detach
-```
-
-```toml
-[appearance.sidebar.left]
-enabled = true
-width = 36
-session = "side-left"
-
-[appearance.sidebar.right]
-session = "side-right"
-session_workspace = 2   # show this rail only on workspace 2
-```
-
-- Click a pane to type in it. With the rail focused, <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>-</kbd> and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>c</kbd> make a new pane in that session, below the others. <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>n</kbd> and <kbd>p</kbd> change the active pane.
-- A rail that is too short to give each pane six rows shows a group of panes around the active one.
-- The rail does not resize the panes of the session. It crops them. Another client of the session keeps its size.
-- While a session is in the rail, the rail's custom command does not run. An empty `session` gives the rail its sections back.
-- A workspace switch, a hidden rail or a detach does not stop the programs in the session. A daemon restart does.
-- A session that does not exist yet shows an error in the rail. The rail tries again when the session starts.
-- Settings, then Sidebar, has a Left session and a Right session field.
 
 #### Agent rows
 
@@ -738,6 +925,8 @@ A set's border is used only when `border_style = "glyphs"`. This keeps a set fro
 
 ### Writing a set
 
+A set can name the marks of the agent states: `state_working`, `state_needs_input`, `state_idle`, `state_done`, `state_errored`, `state_unknown` and `state_waiting`. A mark may be one cell or two, so `state_needs_input = "✋"` is valid. A state the set leaves alone keeps the shipped mark. Of the built-in sets, only `ascii` names these marks.
+
 Save `<id>.json` in the glyphs directory. `tuios list-glyphs` prints its path.
 
 ```json
@@ -777,11 +966,13 @@ The directory is read again on every lookup, so a new file can be selected at on
 
 `--ascii-only` replaces non-ASCII glyphs role by role, so a set keeps every role it already spelled in ASCII. A glyph set never changes colours, and it does not change the dock's icons.
 
+ *(Added in v0.11.0)* A session name, a workspace name or a pane title can hold Nerd Font icons. TUIOS shows each icon in one cell, on the rail, in the dock and in the rest of the chrome. On the Linux console and under `--ascii-only`, TUIOS removes the icons from what it draws, because they show as empty boxes there. The name itself does not change.
+
 The settings page has a **Glyph set** row under **Theme**. Its picker applies each set as you move through the list.
 
 ## Themes
 
-342 themes ship with TUIOS.
+345 themes ship with TUIOS.
 
 ```bash
 tuios --list-themes                   # every theme id
@@ -832,14 +1023,46 @@ Selecting an id that is not registered yet, with `set-config` or the settings pa
 
 ## Notifications
 
-`[notifications]` sets how long messages stay on screen. `0` uses the built-in default.
+`[notifications]` sets how long messages stay on screen, how they look and which ones the dock shows. For a time, `0` uses the built-in default: 2 seconds for info and success messages, 8 for warnings and 15 for errors. A time can be up to 3600 seconds.
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `duration` | `0` | Seconds an info or success message stays up |
-| `warning_duration` | `0` | Seconds a warning stays up |
-| `error_duration` | `0` | Seconds an error stays up when `error_sticky` is off |
-| `error_sticky` | `true` | Errors stay until you press <kbd>Esc</kbd> |
+| `duration` *(Added in v0.8.0)* | `0` | Seconds an info or success message stays up |
+| `warning_duration` *(Added in v0.8.0)* | `0` | Seconds a warning stays up |
+| `error_duration` *(Added in v0.8.0)* | `0` | Seconds an error stays up when `error_sticky` is off |
+| `error_sticky` *(Added in v0.8.0)* | `true` | Errors stay until you press <kbd>Esc</kbd> |
+| `bell` *(Added in v0.11.0)* | `"toast"` | What a pane's bell does: `toast`, `forward`, `both` or `off`. See [The pane bell](#the-pane-bell) |
+| `style` *(Added in v0.12.0)* | `"full"` | `full` shows a coloured bar and a line that counts down. `plain` shows the icon and the text only |
+| `level` *(Added in v0.12.0)* | `"info"` | The least severe message the dock shows: `info`, `warning` or `error` |
+| `log_hidden` *(Added in v0.12.0)* | `true` | `false` keeps the messages that `level` hides out of the log too |
+| `machine_offer` *(Unreleased)* | `true` | Offer to add a machine when a pane logs in to it with ssh or mosh and no `[hosts]` entry reaches it. See [From the app](Remote-Hosts#from-the-app) |
+
+A message that `level` hides still goes to the log viewer (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>D</kbd> <kbd>l</kbd>). Warnings and errors always go to the log. A message from a pane, an agent or mail does not use `level`. `[notifications.agent]` and `[notifications.mail]` control those messages.
+
+### The pane bell
+
+*(Added in v0.11.0)*
+
+A program in a pane rings the bell when it prints the BEL character. For example, `printf '\a'` rings it. `notifications.bell` sets what TUIOS does then:
+
+```toml
+[notifications]
+bell = "forward"   # or "toast", "both", "off"
+```
+
+| Value | What it does |
+|-------|--------------|
+| `toast` | Show "bell" in the dock. This is the default |
+| `forward` | Send the bell to the terminal that TUIOS runs in. That terminal then plays its sound, flashes, or marks the window or tab |
+| `both` | Do the two |
+| `off` | Do neither |
+
+- TUIOS sends the bell for every pane, also for the pane you are in. It sends at most one bell from each pane in 200 milliseconds.
+- Each client sends the bell to its own terminal. Over `tuios ssh` and in `tuios-web`, the bell goes to that client, not to the machine that runs TUIOS.
+- Your terminal decides what a bell does. In Ghostty, for example, set `bell-features` to choose a sound, an attention request or a title mark.
+- The workspace bell marker does not change with this setting. Set `bell_marker` under `[dock.tabs]` to change it.
+
+The settings page has this setting in the Alerts tab, as "Pane bell".
 
 ### Agent alerts
 
@@ -847,16 +1070,16 @@ Selecting an id that is not registered yet, with `set-config` or the settings pa
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `enabled` | `true` | Turn every agent alert on or off |
-| `notify` | `true` | Send a desktop notification through the terminal (OSC 9, so it works over SSH) |
-| `dock` | `true` | Show the alert in the dock. Click it to go to the pane |
-| `sound` | `false` | Make the alert audible |
-| `sound_mode` | `"audio"` | `audio` plays a cue, `bell` sends BEL, `both` does both |
-| `sound_cooldown_seconds` | `3` | Shortest gap between two sounds, across all panes |
-| `command` | `""` | Shell command to run on an alert |
-| `settle_seconds` | `2` | Wait this long, and drop the alert if the pane leaves the state |
-| `suppress_focused` | `true` | No alert for the pane you are looking at |
-| `quiet_hours` | `""` | `HH:MM-HH:MM` in local time when nothing alerts |
+| `enabled` *(Added in v0.8.0)* | `true` | Turn every agent alert on or off |
+| `notify` *(Added in v0.8.0)* | `true` | Send a desktop notification through the terminal (OSC 9, so it works over SSH) |
+| `dock` *(Added in v0.8.0)* | `true` | Show the alert in the dock. Click it to go to the pane |
+| `sound` *(Added in v0.8.0)* | `false` | Make the alert audible |
+| `sound_mode` *(Added in v0.8.0)* | `"audio"` | `audio` plays a cue, `bell` sends BEL, `both` does both |
+| `sound_cooldown_seconds` *(Added in v0.8.0)* | `3` | Shortest gap between two sounds, across all panes |
+| `command` *(Added in v0.8.0)* | `""` | Shell command to run on an alert |
+| `settle_seconds` *(Added in v0.8.0)* | `2` | Wait this long, and drop the alert if the pane leaves the state |
+| `suppress_focused` *(Added in v0.8.0)* | `true` | No alert for the pane you are looking at |
+| `quiet_hours` *(Added in v0.8.0)* | `""` | `HH:MM-HH:MM` in local time when nothing alerts |
 
 `[notifications.agent.states]` turns alerts on per state: `needs_input`, `errored` and `done` default to `true`. `idle` and `working` default to `false`.
 
@@ -878,15 +1101,108 @@ The `after-agent-state` [hook](Hooks) follows the same rules, including the sett
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `enabled` | follows `notifications.agent.enabled` | Turn mail alerts on or off |
-| `notify` | follows `notifications.agent.notify` | Send a desktop notification |
-| `dock` | follows `notifications.agent.dock` | Show the alert in the dock. Click it to open the thread |
-| `sound` | follows `notifications.agent.sound` | Make the alert audible |
-| `between_agents` | `false` | Also alert on a message from one agent to another |
+| `enabled` *(Added in v0.8.1)* | follows `notifications.agent.enabled` | Turn mail alerts on or off |
+| `notify` *(Added in v0.8.1)* | follows `notifications.agent.notify` | Send a desktop notification |
+| `dock` *(Added in v0.8.1)* | follows `notifications.agent.dock` | Show the alert in the dock. Click it to open the thread |
+| `sound` *(Added in v0.8.1)* | follows `notifications.agent.sound` | Make the alert audible |
+| `between_agents` *(Added in v0.8.1)* | `false` | Also alert on a message from one agent to another |
 
 TUIOS warns when `between_agents` is on and mail alerts are off.
 
 The sound mode, the cooldown, the cue files and the quiet hours always come from `[notifications.agent]`. `tuios set-config notifications.mail.sound ""` clears a key, and `get-config` then prints `(follows notifications.agent.sound)`. See [Agent Messaging](Agent-Messaging#mail-alerts).
+
+## Timing options
+
+These `[appearance]` options set how long the interface waits before it acts. Each is in milliseconds, applies at once, and is on the settings page.
+
+| Option | Default | Range | What it does |
+|--------|---------|-------|--------------|
+| `appearance.whichkey_delay_ms` *(Unreleased)* | `500` | 0 to 5000 | The pause after the leader key before the which-key panel opens. `0` opens it at once. |
+| `appearance.tooltip_delay_ms` *(Unreleased)* | `350` | 0 to 5000 | How long the pointer rests on a control before its tooltip shows. `0` shows it at once. |
+| `appearance.zen_reveal_ms` *(Unreleased)* | `2000` | 200 to 30000 | How long the pointer may sit still before zen mode (`mouse`) hides the borders again. |
+| `appearance.paste_preview_ms` *(Unreleased)* | `6000` | 500 to 60000 | How long the paste card stays up with nothing pressed. |
+| `appearance.chord_timeout_ms` *(Unreleased)* | `500` | 100 to 3000 | How long the first key of a two-key chord (`gg` in copy mode and in the scrollback browser) waits for the second. |
+
+```toml
+[appearance]
+whichkey_delay_ms = 1000
+chord_timeout_ms = 800
+```
+
+A value of 0 on `zen_reveal_ms`, `paste_preview_ms` or `chord_timeout_ms` is read as the default, and a value out of range moves to the nearest end of the range.
+
+## Polling and display options
+
+| Option | Default | Range | What it does |
+|--------|---------|-------|--------------|
+| `appearance.idle_fps` *(Unreleased)* | `10` | 1 to 60 | How often TUIOS polls, per second, while nothing is moving. A lower number saves power on a laptop, and a higher one notices background work sooner. It sits beside `max_fps`, which sets the rate while something is moving. |
+| `appearance.sidebar.git_refresh_ms` *(Unreleased)* | `2000` | 500 to 60000 | Milliseconds between the rail's git section's looks at a directory it is already showing. The look is cheap, because git is run only when the commits have moved. Raise it for a very large repository. |
+| `appearance.sidebar.marquee_pause_ms` *(Unreleased)* | `900` | 0 to 10000 | Milliseconds a hovered rail row holds still before its overflowing title starts to move. `0` starts at once. |
+| `appearance.sidebar.marquee_step_ms` *(Unreleased)* | `220` | 20 to 2000 | Milliseconds each one-cell step of the marquee is held. Larger is slower. |
+| `appearance.multi_copy_dim` *(Unreleased)* | `45` | 0 to 90 | Percent a pane is dimmed when multi copy mode's search found nothing in it, so the panes that take part in the selection stand out. `0` leaves it undimmed. |
+| `dock.meter_interval_ms` *(Unreleased)* | `2000` | 500 to 60000 | Milliseconds between measurements of the dock's CPU and RAM readouts. |
+| `debug.show_key_count` *(Unreleased)* | `5` | 1 to 20 | How many recent keypresses the showkeys overlay keeps, for a screencast. |
+
+```toml
+[appearance]
+idle_fps = 4
+multi_copy_dim = 60
+
+[appearance.sidebar]
+git_refresh_ms = 5000
+marquee_pause_ms = 400
+marquee_step_ms = 150
+
+[dock]
+meter_interval_ms = 5000
+
+[debug]
+show_key_count = 8
+```
+
+A value of 0 is read as the default on `idle_fps`, `git_refresh_ms`, `marquee_step_ms`, `meter_interval_ms` and `show_key_count`, and a value out of range moves to the nearest end of the range. All seven are on the settings page and apply at once.
+
+## Limits and banners
+
+| Option | Default | Range | What it does |
+|--------|---------|-------|--------------|
+| `notifications.rate_limit_ms` *(Unreleased)* | `500` | 0 to 10000 | A second desktop notification from a pane within this many milliseconds is dropped, so a pane that spams OSC 9 cannot flood the stack. `0` keeps every one. |
+| `notifications.bell_rate_limit_ms` *(Unreleased)* | `200` | 0 to 10000 | The same for the bell. `0` keeps every one. |
+| `appearance.copy_search_max_matches` *(Unreleased)* | `1000` | 100 to 100000 | Matches one copy mode search keeps. The renderer walks every match on every frame, so a very high value slows a one-letter query over a long scrollback. A search that stops at the limit shows `1000+`. |
+| `tape.banner_ms` *(Unreleased)* | `8000` | 1000 to 60000 | How long the "project tape found" banner stays on screen. |
+| `tape.done_linger_ms` *(Unreleased)* | `2000` | 500 to 30000 | How long the DONE indicator stays after a tape finishes. |
+
+```toml
+[notifications]
+rate_limit_ms = 1000
+
+[appearance]
+copy_search_max_matches = 5000
+
+[tape]
+banner_ms = 4000
+```
+
+A value of 0 on `copy_search_max_matches`, `banner_ms` or `done_linger_ms` is read as the default, and a value out of range moves to the nearest end of the range. All five are on the settings page and apply at once.
+
+## The mouse table
+
+*(Unreleased)*
+
+The `[mouse]` table sets how TUIOS reads the pointer's gestures.
+
+| Option | Default | Range | What it does |
+|--------|---------|-------|--------------|
+| `mouse.double_click_ms` *(Unreleased)* | `300` | 100 to 1000 | Milliseconds after a click in which a second click counts as a double click. A pane's text selection, the rail divider, the Agents list and the draft editor all read it. |
+| `mouse.drag_threshold` *(Unreleased)* | `5` | 1 to 50 | Cells the pointer moves before a press is a drag and not a click. It applies to the right button, to click-to-type and to Ctrl drag. |
+
+```toml
+[mouse]
+double_click_ms = 450
+drag_threshold = 8
+```
+
+Raise `double_click_ms` for a slow hand or a trackpad that spaces its clicks. The Agents list used 400 ms before this option. It now follows the same value as the pane, 300 ms by default. Both options are on the settings page, in the Behavior section, and apply at once. A value of 0 or a value out of range is read as the default or moved to the nearest end of the range.
 
 ## Keybindings
 
@@ -903,22 +1219,30 @@ leader_key = "ctrl+a"
 
 `opt+` and `option+` mean `alt+` on every platform, `cmd+` and `command+` mean `super+`, and `control+` means `ctrl+`. See [Modifier spellings](Keybindings#modifier-spellings). Press the leader two times in terminal mode to send it to the pane.
 
-### preset, repeat and leader_twice
+If TUIOS cannot read the leader, the leader is `ctrl+b` until you correct it. See [When a key is wrong](#when-a-key-is-wrong).
 
-*(Added in v0.10.1)*
+### lock
 
-| Key | Default | What it does |
-|---|---|---|
-| `preset` | `""` | The keys of another multiplexer: `tmux`, `screen` or `zellij`. Empty or `tuios` keeps the TUIOS keys. See [Keys of another multiplexer](Keybindings#keys-of-another-multiplexer) |
-| `repeat` | unset | The actions that stay armed after the leader, as tmux `bind -r` does. Unset uses the TUIOS list. A list replaces it. An empty list turns repeat off |
-| `leader_twice` | `"send"` | What the leader pressed two times does. `send` sends it to the pane. `last_workspace` goes back to the last workspace |
+*(Added in v0.11.0)*
+
+Lock mode gives every key in terminal mode to the pane, except the leader.
 
 ```toml
 [keybindings]
-preset = "tmux"
-# an example: only the focus moves repeat
-repeat = ["terminal_focus_left", "terminal_focus_right", "terminal_focus_up", "terminal_focus_down"]
+lock = true
 ```
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `lock` *(Added in v0.11.0)* | `false` | `true` gives every key to the pane in terminal mode, except the leader. The leader unlocks for one action, and then TUIOS locks again. A repeatable action keeps its menu open until you press <kbd>Esc</kbd>. That menu takes only repeatable keys. Any other key goes to the pane. The `zellij` preset sets `true` |
+
+See [Lock mode](Keybindings#lock-mode).
+
+### nest_exit_key
+
+*(Added in v0.12.0)*
+
+The key that ends [nest mode](Keybindings#nest-mode). The default is `"f12"`. A key tuios cannot read goes back to `"f12"`, and a key that programs type is reported as a problem.
 
 ### Sections
 
@@ -949,17 +1273,17 @@ Each section is a table under `[keybindings]`. Each action takes a list of keys.
 | `inbox` | While the Inbox is open |
 | `inbox_peek` | While a prompt is open over the Inbox |
 | `mail` | While the mailbox is open |
-| `lists` *(Added in v0.10.0)* | The keys that move the cursor in every list. See [Lists and the settings page](Keybindings#lists-and-the-settings-page) |
-| `gui` *(Added in v0.10.0)* | The keys of a native GUI client that uses `tuios gui-bridge`. A terminal client does not read it |
+| `lists` *(Added in v0.10.0)* | The cursor keys of every list: the palette, the launcher, the pickers, the menus and the settings page. See [List keys](Keybindings#list-keys) |
+| `gui` *(Added in v0.10.0)* | Keys of the native GUI client. The terminal client does not read them |
 
 ### Key syntax
 
-- **Modifiers:** `ctrl+`, `alt+`, `shift+`, `super+`. Also `opt+` and `option+` for `alt+`, `cmd+` and `command+` for `super+`, and `control+` for `ctrl+`, on every platform.
+- **Modifiers:** `ctrl+`, `alt+`, `shift+`, `super+`. Also `opt+` and `option+`, which mean `alt+`, `cmd+` and `command+`, which mean `super+`, and `control+`, which means `ctrl+`. These spellings work on every platform.
 - **Special keys:** `enter`, `return`, `esc`, `escape`, `tab`, `space`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pageup`, `pgdown`, `pagedown`, `f1` to `f12`.
 - **Any single character:** letters, digits, symbols, and accented letters.
 - **Held modifiers:** `leftalt`, `rightalt`, `leftctrl`, `leftsuper` and the like, for `hold_window_mode` only. They need the Kitty keyboard protocol.
 
-`super+` only reaches TUIOS in terminals that speak the Kitty keyboard protocol. On Linux, `opt+1` is `alt+1`.
+`super+` only reaches TUIOS in terminals that speak the Kitty keyboard protocol. On Linux, `opt+1` is `alt+1`. See [One config on macOS and Linux](#one-config-on-macos-and-linux).
 
 ```toml
 new_window = ["n", "ctrl+t"]   # several keys for one action
@@ -970,6 +1294,21 @@ An empty list is different from a missing line. A missing action gets its defaul
 
 `shift+1` and `!` are the same key, and so are `shift+a` and `A`. Binding one spelling binds both. Do not bind the two spellings to different actions.
 
+### Keyboard layout and Option characters
+
+```toml
+[keybindings]
+keyboard_layout = "us"   # us, other
+option_glyphs = "auto"   # auto, alt, bind, type
+```
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `keyboard_layout` *(Added in v0.9.2)* | `us` | `us` lets a binding on `opt+shift+7` also match `opt+&`, as on a US keyboard. Set `other` for AZERTY, QWERTZ and other layouts. A key that the terminal reports through the Kitty keyboard protocol uses that report. |
+| `option_glyphs` *(Added in v0.9.2)* | `auto` *(Added in v0.10.0)* | What a character that macOS Option typed does. `auto` reads the keyboard layout of the Mac when tuios starts. On a US or ABC layout it runs the Option binding for the character. On other layouts the character goes to the pane. A `keyboard_layout` that you set overrides the layout of the Mac. `alt` runs the binding only when the terminal also reports Alt. `bind` always runs it. `type` always sends the character to the pane. |
+
+See [Shifted digits and AZERTY](Keybindings#shifted-digits-and-azerty) and [One Option key for typing](Keybindings#one-option-key-for-typing).
+
 ### Platform defaults
 
 On macOS, the workspace and preselect defaults use `opt+`, and `terminal_mode` adds `opt+tab`, `opt+shift+tab` and `opt+esc`. Writing `alt+` on macOS works but gives an advisory warning. Elsewhere the defaults use `alt+`. See [Keybindings](Keybindings#terminal-mode).
@@ -978,19 +1317,58 @@ On macOS, the workspace and preselect defaults use `opt+`, and `terminal_mode` a
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `log_level` | `"off"` | `off`, `errors`, `basic`, `messages`, `verbose` or `trace` |
-| `agent_autodetect` | `true` | Detect an agent CLI running in a pane and show its state |
-| `agent_detect_seconds` | `0` | Seconds between checks. `0` means 2. A negative number turns detection off |
-| `agent_binaries` | `[]` | Extra program names to treat as agents, added to the built-in list |
-| `resume_agents` | `"ask"` | After a daemon restart: `ask` puts a Resume row in the Inbox for each pane whose agent was running, `auto` types each harness's resume command into the new shell, `off` does neither |
-| `persist_scrollback` | `true` | Save each pane's history with its session, and show it above a divider after a daemon restart or a reboot. The files can hold secrets. `false` stops this, and the daemon deletes the saved history when it next starts. See [Pane history](Sessions-and-Daemon-Mode#pane-history) |
-| `persist_scrollback_lines` | `0` | Most history lines one pane saves. `0` means 1000 |
-| `persist_scrollback_kb` | `0` | Most KiB one pane's saved history takes on disk, compressed. `0` means 2048 |
-| `window_size` | `"smallest"` | The size of a session that has more than one client: `smallest`, `largest` or `latest` (the client that last had input). The names are those of the tmux `window-size` option. See [Session size](Sessions-and-Daemon-Mode#session-size-with-more-than-one-client) |
+| `log_level`  | `"off"` | `off`, `errors`, `basic`, `messages`, `verbose` or `trace` |
+| `agent_autodetect` *(Added in v0.8.0)* | `true` | Detect an agent CLI running in a pane and show its state |
+| `agent_detect_seconds` *(Added in v0.8.0)* | `2` | Seconds between checks. `0` uses 2. A negative number turns detection off |
+| `agent_stall_seconds` | `30` | Seconds a working agent may print nothing before it shows as unknown. `0` uses 30. A negative number turns this off |
+| `subagent_fade_seconds` | `60` | Seconds a finished subagent stays in the list. `0` uses 60. A failed one stays five times as long |
+| `agent_binaries` *(Added in v0.8.0)* | `[]` | Extra program names to treat as agents, added to the built-in list |
+| `resume_agents` *(Added in v0.8.0)* | `"ask"` | After a daemon restart: `ask` puts a Resume row in the Inbox for each pane whose agent was running, `auto` types each harness's resume command into the new shell, `off` does neither |
+| `persist_scrollback` *(Added in v0.8.3)* | `true` | Save each pane's history with its session, and show it above a divider after a daemon restart or a reboot. The files can hold secrets. `false` stops this, and the daemon deletes the saved history when it next starts. See [Pane history](Sessions-and-Daemon-Mode#pane-history) |
+| `persist_scrollback_lines` *(Added in v0.8.3)* | `0` | Most history lines one pane saves. `0` means 1000 |
+| `persist_scrollback_kb` *(Added in v0.8.3)* | `0` | Most KiB one pane's saved history takes on disk, compressed. `0` means 2048 |
+| `keep_awake` *(Unreleased)* | `"off"` | Keep the machine from sleeping: `agents` while an agent works on this machine, `on` while the daemon runs, `off` never. The display can still lock. See [keep-awake](CLI-Reference#keep-awake) |
+| `window_size` *(Added in v0.8.5)* | `"latest"` | The size of a session that has more than one client: `latest` (the client that last had input), `smallest` or `largest`. The names are those of the tmux `window-size` option. See [Session size](Sessions-and-Daemon-Mode#session-size-with-more-than-one-client) |
+| `single_client` *(Added in v0.9.0)* | `false` | Keep one client for each session. Each attach detaches the other clients of the session, as `tuios attach -d` does. See [One client for each session](Sessions-and-Daemon-Mode#one-client-for-each-session) |
+| `ssh_agent` *(Added in v0.9.0)* | `"off"` | `"follow"` gives each session a stable link to the ssh agent of the client used last. New panes get `SSH_AUTH_SOCK` set to the link. See [SSH Agent](https://tuios.dev/docs/ssh-agent) |
 | `display` *(Added in v0.9.3)* | `"follow"` | `"follow"` gives the new panes of a daemon with no display the display of the local client. `"off"` gives them none. See [The display of the client](#the-display-of-the-client) |
-| `respond_from_shell` | `false` | Let `tuios respond`, run from a shell outside every pane, answer an agent's prompt. A caller inside a pane is refused either way. Not settable with `set-config` |
+| `client_follows_upgrade` *(Unreleased)* | `true` | After a live upgrade to a newer build, a client on this machine runs the new build too, on the same terminal and session. `false` keeps the old client. See [Upgrade in place](https://tuios.dev/docs/daemon-restart#upgrade-in-place) |
+| `respond_from_shell` *(Added in v0.8.0)* | `false` | Let `tuios respond`, run from a shell outside every pane, answer an agent's prompt. A caller inside a pane is refused either way. Not settable with `set-config` |
 
-To change `window_size` for one session while it runs, use `tuios set-config daemon.window_size latest -s NAME`. That value is not saved to the file. A change in the file applies when the daemon starts again.
+A change to `single_client`, `ssh_agent` or `display` in the file applies to the next attach.
+
+### Daemon timings
+
+The daemon's timings are whole seconds in `[daemon]`, and `0` reads as the default. The daemon reads them when it starts. Each has an environment variable, read at the same time, that wins over the file:
+
+| Key | Default | Variable | What it sets |
+|-----|---------|----------|--------------|
+| `agent_detect_seconds` | 2 | `TUIOS_AGENT_DETECT_SECONDS` | How often agent detection checks each pane. A negative value turns it off |
+| `agent_stall_seconds` | 30 | `TUIOS_AGENT_STALL_SECONDS` | How long a working agent may print nothing before it shows as unknown. A negative value turns it off |
+| `subagent_fade_seconds` | 60 | `TUIOS_SUBAGENT_FADE_SECONDS` | How long a finished subagent stays in the list |
+| `cleanup_seconds` | 30 | `TUIOS_CLEANUP_SECONDS` | How often the daemon gives back the memory that pane output leaves behind. A client reads the variable too, for its own buffers |
+| `pr_poll_seconds` | 60 | `TUIOS_PR_POLL_SECONDS` | How often the daemon checks the pull requests the rail shows |
+| `transfer_keep_seconds` | 1800 | `TUIOS_TRANSFER_KEEP_SECONDS` | How long a finished file transfer stays in the list |
+| `dispatch_ready_seconds` | the start-agent wait | `TUIOS_DISPATCH_READY_SECONDS` | How long a dispatched task waits for its agent to be ready, at most 600 |
+
+`agent_autodetect` reads `TUIOS_AGENT_AUTODETECT` the same way: `false`, `no`, `off` or `0` turns detection off.
+
+These timings and limits have no environment variable. `0` reads as the default, and a value outside the range moves to the nearer end.
+
+| Key | Default | Range | What it sets |
+|-----|---------|-------|--------------|
+| `[daemon] save_seconds` | 30 | 10 to 600 | The longest a session whose panes printed waits to be saved. It keeps each pane's folder current for a restore. A change to the layout is saved within 2 seconds either way |
+| `[daemon] exec_timeout_seconds` | 30 | 0 to 3600 | How long a command run with `tuios exec` may take when the caller names no timeout |
+| `[daemon] reconnect_seconds` | 15 | 0 to 300 | How long a client waits for a restarted daemon before it gives up. A daemon that stopped without saying so is waited on for at most 6 seconds |
+| `[daemon] host_heartbeat_seconds` | 15 | 0 to 300 | How long a link to another machine may carry nothing before the daemon pings it |
+| `[daemon] host_heartbeat_timeout_seconds` | 5 | 0 to 60 | How long one ping waits for its reply. Two misses in a row end the link |
+| `[daemon] host_call_timeout_seconds` | 8 | 0 to 120 | How long one listing over a live link may take before the link is dialed again |
+| `[agents] ask_wait_seconds` | 120 | 0 to 3600 | How long `tuios ask-human` waits for your answer when the agent names no timeout. The question stays in the Inbox after the wait |
+| `[agents] undo_window_seconds` | 10 | 0 to 300 | How long after a dismiss, a snooze or a queued reply <kbd>u</kbd> takes it back |
+| `[files] drop_keep_hours` | 24 | 0 to 8760 | How long a file dropped into a pane of another machine stays in that machine's drop folder |
+| `[files] drop_keep_mb` | 256 | 0 to 65536 | The most MiB the drop folder holds. A drop that does not fit is refused |
+
+The daemon reads them when it starts. The client reads `reconnect_seconds` and `undo_window_seconds` from its own config, and a change applies at once. The time a dial to one machine may take is `connect_timeout` in that machine's `[hosts.NAME]` table.
 
 ### The display of the client
 
@@ -1005,12 +1383,15 @@ display = "follow"
 
 - A daemon that has a `WAYLAND_DISPLAY` or a `DISPLAY` of its own keeps it. The option does nothing then.
 - Each session has a link to the Wayland socket of the client: `wayland-<session id>.sock`, in the folder of the daemon socket. A new pane gets `WAYLAND_DISPLAY` set to the full path of the link. The link moves to the socket of the newest client.
-- A new pane also gets `DISPLAY` and `XAUTHORITY` of the client.
-- A shell that started before a desktop client attached has no display. Run `eval "$(tuios display-env 2>/dev/null)"` in that shell, or add the line to your shell rc.
-- When the client detaches, the session uses the display of the client before it. When no attached client has a display, tuios removes the link.
-- tuios uses the display of `tuios attach` and `tuios new` only. The client must run on this machine, as your user, and outside every pane. tuios ignores a client that comes through a host link, the tuios SSH server or `tuios-web`.
-- `DISPLAY` must be `:N` or `:N.S`. tuios ignores a forwarded display such as `localhost:10.0`.
+- A new pane also gets `DISPLAY` and `XAUTHORITY` of the client. `DISPLAY` is a name, not a path, so a pane keeps the value it started with.
+- A shell that started before a desktop client attached has no display. Run `eval "$(tuios display-env 2>/dev/null)"` in that shell, or add the line to your shell rc. See [`tuios display-env`](CLI-Reference#display-env).
+- When the client detaches, the session uses the display of the client before it. When no attached client has a display, tuios removes the link, and new panes get no display.
+- tuios uses the display of `tuios attach` and `tuios new` only. The client must run on this machine, as your user, and outside every pane. tuios ignores a client that comes through a host link, a client of the tuios SSH server and a client of `tuios-web`.
+- A `WAYLAND_DISPLAY` name such as `wayland-1` is looked up in the `XDG_RUNTIME_DIR` of the client, then in the one of the daemon, then in `/run/user/<uid>`. The client does not need `XDG_RUNTIME_DIR`.
+- The Wayland socket must be a Unix socket that you own. `DISPLAY` must be `:N` or `:N.S`, and tuios ignores a forwarded display such as `localhost:10.0`. `XAUTHORITY` must be a file that you own.
 - The option is read from the file only. `tuios set-config` cannot change it.
+
+To change `window_size` for one session while it runs, use `tuios set-config daemon.window_size smallest -s NAME`. That value is not saved to the file. A change in the file applies when the daemon starts again.
 
 `tuios set-config daemon.log_level messages` changes the level of a running daemon at once. `verbose` and `trace` also log pane content, window titles and paths. `tuios logs` reads the log.
 
@@ -1020,11 +1401,17 @@ display = "follow"
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `daemon` | `true` | A bare `tuios` attaches to a daemon session instead of running standalone |
-| `tiled` | `true` | Start with tiling on |
-| `layout` | `"bsp"` | Tiling layout: `bsp`, `master-stack` or `scrolling` |
-| `open_default_window` | `false` | Open one window when a session starts empty |
-| `start_in_terminal_mode` | `false` | Start in terminal mode when a window is present |
+| `daemon` *(Added in v0.8.0)* | `true` | A bare `tuios` attaches to a daemon session instead of running standalone |
+| `tiled` *(Added in v0.8.0)* | `true` | Start with tiling on |
+| `layout` *(Added in v0.8.0)* | `"bsp"` | Tiling layout: `bsp`, `master-stack` or `scrolling` |
+| `open_default_window` *(Added in v0.8.0)* | `false` | Open one window when a session starts empty |
+| `start_in_terminal_mode` *(Added in v0.8.0)* | `false` | Start in terminal mode when a window is present |
+| `session` *(Added in v0.12.0)* | `""` | The session a plain `tuios` attaches to. tuios makes the session if it is gone. Empty attaches to the most recent session |
+| `window` *(Added in v0.12.0)* | `""` | The pane, by name or id, that a plain `tuios` focuses in `session`. When no pane has that name, the focus does not change |
+
+When the file sets `layout` but not `tiled = true`, new sessions float and do not use the layout. TUIOS says so in the log viewer (<kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>D</kbd> <kbd>l</kbd>) and in `tuios config apply`: `[startup] layout is set, but [startup] tiled is off, so new sessions float and do not use the layout. Set tiled = true to use the layout.`
+
+`session` and `window` change a plain `tuios` only. Other commands use the session you give them. `session` uses the daemon even when `daemon` is `false`.
 
 `--standalone` and `TUIOS_NO_DAEMON=1` override `daemon` for one run or one shell. If the daemon will not start, a bare `tuios` runs standalone and says so.
 
@@ -1043,8 +1430,8 @@ When the last pane on the workspace on screen closes, TUIOS shows the workspace 
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `return_when_empty` | `true` | Show the workspace you came from when the workspace on screen becomes empty. `false` keeps the empty workspace on screen |
-| `new_window_when_empty` | `false` | Open a pane when you switch to a workspace that has no panes, as the new-window key does |
+| `return_when_empty` *(Added in v0.9.0)* | `true` | Show the workspace you came from when the workspace on screen becomes empty. `false` keeps the empty workspace on screen |
+| `new_window_when_empty` *(Added in v0.9.0)* | `false` | Open a pane when you switch to a workspace that has no panes, as the new-window key does |
 
 TUIOS goes back in this order:
 
@@ -1072,7 +1459,7 @@ new_window_when_empty = true
 
 The new pane starts in the folder of the pane that had focus on the workspace you came from. It starts in the session's start folder (the folder that `tuios new --cwd` gave) when you came from a workspace with no pane, from a scratch terminal, or from a pane on another machine. With `appearance.new_window_follow_ssh = true`, a pane that runs ssh gives a new pane that runs the same ssh, as the new-window key does.
 
-A pane opens only when you switch: with a workspace key, a click on the dock, the workspace switcher, the pane navigator or the command palette. These switches do not open a pane:
+A pane opens only when you switch: with a workspace key, a click on the dock, go-to, the pane navigator or the command palette. These switches do not open a pane:
 
 - `move_and_follow` and other moves that take a pane with them.
 - `tuios xpanes`, `tuios select-workspace`, `tuios run-command` and tape scripts.
@@ -1083,7 +1470,7 @@ A workspace gets one pane, also when two clients switch to it at the same time. 
 
 Each client reads the setting from its config file, and a change applies at once. The settings page lists it under Daemon, and `tuios set-config workspaces.new_window_when_empty true` changes it while TUIOS runs.
 
-The daemon must be from the same release or newer. An older daemon opens no pane. Run `tuios kill-server` and start TUIOS again to load the new daemon.
+The daemon must be from the same release or newer. An older daemon opens no pane. Run `tuios restart-server` to load the new daemon.
 
 ## The launcher table
 
@@ -1099,15 +1486,21 @@ gui_command = "tuios-wayland launch --"   # or "niri msg action spawn --"
 >
 > Do not use a command that joins its arguments into a shell line, such as `swaymsg exec --` or `hyprctl dispatch exec`. With such a command, the text of a desktop entry becomes shell code. Any installed package can write a desktop entry.
 
+`launcher.keep_open` *(Added in v0.12.0)* keeps the pane of a launched program open after it exits. A line under the output shows the exit status. The option needs a daemon session.
+
+```toml
+[launcher]
+keep_open = true
+```
+
 ## The tape table
 
 `[tape]` controls project tapes: a `.tuios.tape` file in a directory. See [Tape Scripting](Tape-Scripting).
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `autorun` | `"ask"` | `off` ignores project tapes. `ask` shows a badge and runs nothing until you choose. `auto` runs a trusted, unedited tape on entry |
-| `auto_review` | `false` | Open the review dialog when a tape is found, instead of only showing the badge |
-| `show_status` *(Added in v0.10.1)* | `true` | `false` hides the RUNNING pill and the "running a tape" message while a tape plays, for a screen recording. A tape that fails still shows its error |
+| `autorun` *(Added in v0.8.0)* | `"ask"` | `off` ignores project tapes. `ask` shows a badge and runs nothing until you choose. `auto` runs a trusted, unedited tape on entry |
+| `auto_review` *(Added in v0.8.0)* | `false` | Open the review dialog when a tape is found, instead of only showing the badge |
 
 A tape edited after you trusted it is untrusted again.
 
@@ -1115,7 +1508,7 @@ A tape edited after you trusted it is untrusted again.
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `show_key_events` | `false` | Show the keycast of recent keypresses |
+| `show_key_events` *(Added in v0.8.0)* | `false` | Show the keycast of recent keypresses |
 
 `--show-keys` and <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>D</kbd> <kbd>k</kbd> toggle the same overlay. See [Showkeys](Showkeys-Overlay).
 
@@ -1125,21 +1518,21 @@ A tape edited after you trusted it is untrusted again.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `format` | `"png"` | `png`, `svg`, `ansi`, `html`, `txt` | Output format |
-| `directory` | `"~/Pictures/tuios"` | path | Where captures are saved |
-| `copy` | `true` | bool | Try to copy the capture to the clipboard |
-| `preview` | `true` | bool | Open the preview panel after a capture |
-| `frame` | `"window"` | `window`, `plain`, `none` | A window card, a plain card, or nothing |
-| `background` | `"auto"` | `auto`, `none`, `#RRGGBB`, `#RRGGBB..#RRGGBB` | Backdrop. `auto` derives it from the theme. Two colours make a gradient |
-| `padding` | `48` | 0 to 128 | Space around the card, in pixels |
-| `radius` | `10` | 0 to 32 | Card corner radius, in pixels |
-| `shadow` | `true` | bool | Soft shadow under the card |
-| `controls` | `"auto"` | `auto`, `macos`, `glyphs`, `none` | Window buttons on the card |
-| `title_format` | `"{title}"` | template | Title bar text, with `{title}`, `{index}` and `{cwd}` |
-| `font_family` | `"JetBrains Mono, monospace"` | string | Font to use when your terminal does not report its own |
-| `font_file` | `""` | path | Font file to draw with. Wins over every other font choice, and is embedded in SVG and HTML output |
-| `scale` | `2` | 1 to 4 | PNG size multiplier |
-| `cursor` | `false` | bool | Draw the cursor cell |
+| `format` *(Added in v0.8.0)* | `"png"` | `png`, `svg`, `ansi`, `html`, `txt` | Output format |
+| `directory` *(Added in v0.8.0)* | `"~/Pictures/tuios"` | path | Where captures are saved |
+| `copy` *(Added in v0.8.0)* | `true` | bool | Try to copy the capture to the clipboard |
+| `preview` *(Added in v0.8.0)* | `true` | bool | Open the preview panel after a capture |
+| `frame` *(Added in v0.8.0)* | `"window"` | `window`, `plain`, `none` | A window card, a plain card, or nothing |
+| `background` *(Added in v0.8.0)* | `"auto"` | `auto`, `none`, `#RRGGBB`, `#RRGGBB..#RRGGBB` | Backdrop. `auto` derives it from the theme. Two colours make a gradient |
+| `padding` *(Added in v0.8.0)* | `48` | 0 to 128 | Space around the card, in pixels |
+| `radius` *(Added in v0.8.0)* | `10` | 0 to 32 | Card corner radius, in pixels |
+| `shadow` *(Added in v0.8.0)* | `true` | bool | Soft shadow under the card |
+| `controls` *(Added in v0.8.0)* | `"auto"` | `auto`, `macos`, `glyphs`, `none` | Window buttons on the card |
+| `title_format` *(Added in v0.8.0)* | `"{title}"` | template | Title bar text, with `{title}`, `{index}` and `{cwd}` |
+| `font_family` *(Added in v0.8.0)* | `"JetBrains Mono, monospace"` | string | Font to use when your terminal does not report its own |
+| `font_file` *(Added in v0.8.0)* | `""` | path | Font file to draw with. Wins over every other font choice, and is embedded in SVG and HTML output |
+| `scale` *(Added in v0.8.0)* | `2` | 1 to 4 | PNG size multiplier |
+| `cursor` *(Added in v0.8.0)* | `false` | bool | Draw the cursor cell |
 
 ```toml
 [screenshot]
@@ -1157,10 +1550,10 @@ padding = 24
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `enabled` | `false` | Start after `idle_minutes` with no input |
-| `idle_minutes` | `10` | Minutes of quiet before it starts, 1 to 240 |
-| `effect` | `"random"` | The effect, or `random` for a different one each time |
-| `while_busy` | `false` | Start even while a pane runs a command or an agent |
+| `enabled` *(Added in v0.8.0)* | `false` | Start after `idle_minutes` with no input |
+| `idle_minutes` *(Added in v0.8.0)* | `10` | Minutes of quiet before it starts, 1 to 240 |
+| `effect` *(Added in v0.8.0)* | `"random"` | The effect, or `random` for a different one each time |
+| `while_busy` *(Added in v0.8.0)* | `false` | Start even while a pane runs a command or an agent |
 
 ```toml
 [screensaver]
@@ -1169,7 +1562,7 @@ idle_minutes = 5
 effect = "matrix"
 ```
 
-There are 36 effects. `tuios list-options screensaver.effect` prints them. The settings page previews each effect on your current screen.
+There are 36 effects. `tuios list-options screensaver.effect` prints them. A plugin can add a saver *(Unreleased)*: set `effect = "plugin/ID/SAVER"`. See [A screen saver in a plugin](https://tuios.dev/docs/plugins#a-screen-saver-in-a-plugin). The settings page previews each effect on your current screen.
 
 <kbd>S</kbd> in window mode starts the screen saver now, whatever `enabled` says.
 
@@ -1179,12 +1572,12 @@ There are 36 effects. `tuios list-options screensaver.effect` prints them. The s
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `builtins` | `"all"` | `all`, `none`, or names such as `url,path,sha` | The built-in patterns to look for |
-| `patterns` | `[]` | list of Go regular expressions | Your own patterns. A group named `match` sets the part that is copied |
-| `alphabet` | `"asdfghjkl"` | lowercase letters | The letters of the labels, easiest first |
-| `open` | `true` | bool | Let <kbd>Ctrl</kbd> and a label open a URL or a path |
-| `dim` | `60` | 10 to 90 | How much the text around the labels dims, in percent |
-| `all_panes` | `false` | bool | Put labels on all panes on the workspace, not only on the focused pane. See [All panes](Hints#all-panes) |
+| `builtins` *(Added in v0.8.1)* | `"all"` | `all`, `none`, or names such as `url,path,sha` | The built-in patterns to look for |
+| `patterns` *(Added in v0.8.1)* | `[]` | list of Go regular expressions | Your own patterns. A group named `match` sets the part that is copied |
+| `alphabet` *(Added in v0.8.1)* | `"asdfghjkl"` | lowercase letters | The letters of the labels, easiest first |
+| `open` *(Added in v0.8.1)* | `true` | bool | Let <kbd>Ctrl</kbd> and a label open a URL or a path |
+| `dim` *(Added in v0.8.1)* | `60` | 10 to 90 | How much the text around the labels dims, in percent |
+| `all_panes` *(Added in v0.8.2)* | `false` | bool | Put labels on all panes on the workspace, not only on the focused pane. See [All panes](Hints#all-panes) |
 
 See [What hints mode finds](Hints#what-hints-mode-finds) for the pattern names.
 
@@ -1194,8 +1587,148 @@ See [What hints mode finds](Hints#what-hints-mode-finds) for the pattern names.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `label_keys` | `"1234567890"` | letters `a` to `z` and digits | The keys the labels are made of, first pane first. With more panes than keys, a label has two keys |
-| `navigator_layout` | `"tree"` | `tree`, `flat`, `cards` | The layout the pane navigator opens in. <kbd>v</kbd> changes it while the navigator is open |
+| `label_keys` *(Added in v0.9.0)* | `"1234567890"` | letters `a` to `z` and digits | The keys the labels are made of, first pane first. With more panes than keys, a label has two keys |
+| `navigator_layout` *(Added in v0.9.0)* | `"tree"` | `tree`, `flat`, `cards` | The layout the pane navigator opens in. <kbd>v</kbd> changes it while the navigator is open |
+| `navigator_search` *(Added in v0.12.0)* | `false` | `true`, `false` | Open the navigator ready to type a search. <kbd>Esc</kbd> with nothing typed closes it |
+| `drag_and_drop` *(Added in v0.12.0)* | `false` | `true`, `false` | Turn on drag and drop between panes over kitty's protocol (OSC 72) |
+| `drag_and_drop_desktop` *(Unreleased)* | `false` | `true`, `false` | With `drag_and_drop`, drag files between the desktop and the panes. Needs kitty 0.47 or later. See [below](#drag-and-drop-with-the-desktop) |
+
+With `drag_and_drop` on, a program that speaks the protocol, such as yazi 26.9 or later, can drag files from its pane. Hold the left button on a file in terminal mode, and carry it to another pane. A pane whose program speaks the protocol takes the drop itself. Any other pane gets the paths as a paste, quoted for its shell, by the rules of [a drag from the rail](Session-Rail#drag-a-file-into-a-pane). tuios reads no file, and refuses a drop back into the pane the drag came from. The switch is off because the protocol is still settling.
+
+### Drag and drop with the desktop
+
+*(Unreleased)*
+
+Set `drag_and_drop_desktop = true` with `drag_and_drop = true` to drag files between the desktop and the panes. The terminal that tuios runs in must speak the same protocol. Today that is kitty 0.47 or later. tuios asks the terminal once at startup.
+
+```toml
+[panes]
+drag_and_drop = true
+drag_and_drop_desktop = true
+```
+
+- **From the desktop**: drag a file from a file manager or a browser onto the tuios window. It lands on the pane under the pointer. A program that speaks the protocol takes it. Any other pane gets the path as a paste, by the rules above.
+- **To the desktop**: a file that a program in a pane drags, such as yazi, becomes a drag on the desktop. Drop it on any other window. The desktop shows the file names and the pane they come from.
+- tuios takes a drag only when the press went to a pane that offers drags. You still move a pane, select text and drag a row of the rail as before.
+- The bridge is for a terminal on this machine. A client over SSH, through tuios-web, or attached to the daemon of another machine does not use it.
+- Both switches apply without a restart.
+
+## The path_picker table
+
+*(Added in v0.12.0)*
+
+`[path_picker]` sets `show_hidden`. With `true`, the [path picker](Keybindings#pick-a-path) shows the names that start with a dot when it opens. The default is `false`.
+
+## The worktree table
+
+*(Added in v0.12.0)*
+
+`[worktree] path` sets where `tuios worktree new`, **New worktree...** on the rail and `tuios fan` put a worktree. The value is a path template. Empty is the default. See [Where a worktree goes](Worktrees#where-a-worktree-goes).
+
+```toml
+[worktree]
+path = "{{ repo_path }}/.worktrees/{{ branch | slug }}"
+```
+
+## The review table
+
+*(Added in v0.12.1)*
+
+`[review]` sets how a [review](Inbox-and-Review#reviewing-an-agents-changes) opens.
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `focus` *(Added in v0.12.1)* | `"diff"` | The side that has the keys when a review opens: `diff` or `files` |
+| `scope` *(Unreleased)* | `"base"` | What a review shows when it opens: `base` or `uncommitted` |
+
+```toml
+[review]
+focus = "files"
+scope = "uncommitted"
+```
+
+`base` shows the changes since the base. In a plain repository, the base is the merge base with the upstream branch, so commits that you did not push yet are part of the review. `uncommitted` shows only the changes that are not committed. In the review, <kbd>u</kbd> still switches between the two, and <kbd>b</kbd> still sets another base. The compare view of two attempts does not use `scope`.
+
+Both keys are on the settings page, in the Behavior section. `tuios set-config review.scope uncommitted` applies from the next review. tuios reads another value as the default and shows a warning when the config loads. `tuios set-config` refuses it.
+
+## The tasks table
+
+*(Added in v0.12.0)*
+
+`[tasks]` sets how the [task board](https://tuios.dev/docs/task-boards) works.
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `stages` *(Added in v0.12.0)* | every stage | The stages the board shows. The order stays `todo`, `plan`, `doing`, `verify`, `review`, `shipped`, `done` |
+| `auto_stage` *(Added in v0.12.0)* | `true` | `false` leaves every stage to you. tuios then moves no card on its own |
+| `attachment_max_mib` | `8` | The largest file, in MiB, that `tuios task attach` puts on a card. 1 to 8: the file travels in one request |
+| `attachments_per_card` | `20` | The most attachments one card holds. 1 to 200 |
+| `attachment_session_mib` | `256` | The most MiB the files on one session's cards take together |
+| `machine_cap` *(Unreleased)* | `0` | How many agents may work on this machine before Any machine starts a new one on another machine. Agents that work, agents that are starting, and picks from the last 90 seconds that have not started yet count. `0` is no cap. Each machine reads its own |
+
+```toml
+[tasks]
+stages = ["todo", "doing", "verify"]
+auto_stage = false
+machine_cap = 4
+attachment_max_mib = 4
+attachments_per_card = 10
+```
+
+A file over a limit is refused with an error that names the option. See [Attachments](https://tuios.dev/docs/task-boards#attachments).
+
+The dispatch settings (mode, preset, caps, quiet hours, verify) are not in the config file. `tuios task dispatch` sets them, and the daemon saves them. See [Dispatch](https://tuios.dev/docs/task-boards#dispatch).
+
+## The files table
+
+*(Unreleased)*
+
+`[files]` sets the copies that <kbd>o</kbd> on a file of another machine makes here, in the rail's files section.
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `open_copy_ask_mb` *(Unreleased)* | `200` | Above this size in MiB, <kbd>o</kbd> shows the size and asks again before it copies the file here. `0` uses 200 |
+| `open_copy_max_mb` *(Unreleased)* | `4096` | Above this size in MiB, <kbd>o</kbd> does not copy the file. `0` uses 4096 |
+| `open_copy_keep_days` *(Unreleased)* | `7` | Days a copy stays when nobody opens it again. `0` uses 7, and `-1` keeps every copy. `tuios transfers clear-opened` deletes them all now |
+
+## Shell prompt marks
+
+*(Unreleased)*
+
+TUIOS turns on OSC 133 prompt marks in the bash and zsh shells it starts in panes, as Ghostty and kitty do. The marks say where a prompt starts, where a command starts, and how it ended. `tuios run`, `wait-for command-finished`, `capture-pane --last-command`, the scrollback browser and copy mode read them. A pane with marks also keeps one copy of its prompt when you make the pane narrower.
+
+TUIOS does not change your files:
+
+- **zsh** starts with `ZDOTDIR` set to a folder of TUIOS's own. Its `.zshenv` sets `ZDOTDIR` back to your value, reads your `.zshenv`, and adds the marks. zsh then reads your `.zprofile`, `.zshrc` and `.zlogin` as usual.
+- **bash** starts with `--rcfile` set to a file that reads your `~/.bashrc` and then adds the marks. Your `PS1`, `PROMPT_COMMAND`, traps and `set -e` stay as they are. This needs bash 4.4 or newer.
+- **fish 4** and **nushell** send the marks themselves, so TUIOS adds nothing. Other shells start as they are.
+
+When your own prompt already sends a mark, TUIOS does not send that mark again. A shell starts less than 1 ms slower. To turn it off:
+
+```toml
+[shell]
+integration = "off"   # default: "auto"
+```
+
+The change applies to new panes. `tuios new-window --shell-integration off` chooses for one pane, and `tuios doctor shell` shows which panes send marks. A pane that runs `ssh`, or a window on another machine, gets no marks from TUIOS: add the lines `tuios doctor shell` prints to the rc file there.
+
+### Login shells
+
+*(Unreleased)*
+
+TUIOS starts the shell of a new pane as an interactive shell that is not a login shell. It reads `.zshrc` or `.bashrc`, but not `.zprofile`, `.bash_profile` or `.profile`. Most terminals on macOS start a login shell, so a `PATH` that you set in `.zprofile` can be missing in TUIOS. To start each new pane as a login shell:
+
+```toml
+[shell]
+login = true   # default: false
+```
+
+- **zsh** and **fish** start with `-l`. zsh then reads `.zprofile` and `.zlogin` too.
+- **bash** keeps the file TUIOS uses for the prompt marks, because a login bash reads no rc file. That file reads `/etc/profile` and then the first of `~/.bash_profile`, `~/.bash_login` and `~/.profile`, as a login bash does, in place of `~/.bashrc`. Most `~/.bash_profile` files read `~/.bashrc` themselves. With `integration = "off"`, bash starts with `-l`.
+- Other shells (`sh`, `dash`, `ksh`, `tcsh`) start with a `-` in front of their name, which every Unix shell reads as a login shell.
+- On Windows the option does nothing.
+
+The change applies to new panes. A pane that runs a command, such as `tuios new-window -- htop`, runs the command as it is.
 
 ## The scratch table
 
@@ -1203,8 +1736,8 @@ See [What hints mode finds](Hints#what-hints-mode-finds) for the pattern names.
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `width` | `"80%"` | cells (`100`) or percent (`80%`) | Width of the scratch terminal |
-| `height` | `"80%"` | cells (`30`) or percent (`80%`) | Height of the scratch terminal |
+| `width` *(Added in v0.8.2)* | `"80%"` | cells (`100`) or percent (`80%`) | Width of the scratch terminal |
+| `height` *(Added in v0.8.2)* | `"80%"` | cells (`30`) or percent (`80%`) | Height of the scratch terminal |
 
 The old `session` key is no longer used. TUIOS ignores it, and the config warnings tell you to remove it.
 
@@ -1214,23 +1747,32 @@ The old `session` key is no longer used. TUIOS ignores it, and the config warnin
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `width` | `40` | 12 to 200 | Width of the view in cells, border included. The view gets smaller on a small screen |
-| `height` | `12` | 3 to 100 | Height of the view in cells, border included |
-| `corner` | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | The corner the view goes to first. The view moves to a different corner when the line you type reaches it |
+| `width` *(Added in v0.8.3)* | `40` | 12 to 200 | Width of the view in cells, border included. The view gets smaller on a small screen |
+| `height` *(Added in v0.8.3)* | `12` | 3 to 100 | Height of the view in cells, border included |
+| `corner` *(Added in v0.8.3)* | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | The corner the view goes to first. The view moves to a different corner when the line you type reaches it |
 
 ## The paste_buffers table
 
-```toml
-[paste_buffers]
-limit = 20     # how many unnamed buffers to keep. 0 keeps none.
-max_kb = 16384 # most KiB all buffers hold together, at most 262144. 0 uses 16384.
-```
+`[paste_buffers]` sets how many [paste buffers](https://tuios.dev/docs/paste-buffers) the daemon keeps. The daemon reads it when it starts and when the file changes.
 
-`limit` counts only the buffers that TUIOS names (`buffer0`, `buffer1`). Past `max_kb`, the oldest unnamed buffer goes first, then the oldest named one. See [Paste buffers](https://tuios.dev/docs/paste-buffers) on tuios.dev.
+| Key | Default | Values | What it does |
+|-----|---------|--------|--------------|
+| `limit` *(Added in v0.9.0)* | `20` | `0` or more | How many unnamed buffers (`buffer0`, `buffer1`) to keep. Past it, the oldest goes. `0` keeps none, and a yank goes only to the clipboard |
+| `max_kb` *(Added in v0.9.0)* | `16384` | `0` to `262144` | The most KiB that all buffers hold together. Past it, the oldest unnamed buffer goes first, then the oldest named one. `0` uses `16384` |
+
+A smaller limit removes the oldest buffers at once. A yank larger than `max_kb` does not become a buffer, but it still goes to the clipboard.
 
 ## Command keys
 
 `[[keybindings.command]]` binds a key to a command that you write: a scratch terminal, a popup, a pane or a command with no window. A mistake in an entry is a warning, and TUIOS ignores that entry. See [Command keys](Keybindings#command-keys).
+
+## Actions and menus of your own
+
+*(Unreleased)*
+
+`[[actions]]` declares an action of your own, `user:NAME`: a built-in action, a program with its arguments (placeholders such as `{pane.cwd}` fill one argument each, and no shell reads them), or a plugin action. A key, a menu row or `tuios actions run` runs it. See [Your actions](Keybindings#your-actions).
+
+`[menus.NAME]` declares a menu: a title and a list of rows, each an action or a submenu with an optional `key`, `label` and `when`. `open_menu:NAME` opens it, as a which-key panel from a key and in place from a right-click menu. The target names (`pane`, `session`, `file` and the others) are the shipped right-click menus: `add` puts rows after the row `after` names, `remove` takes rows out, and `items` replaces them. An action's `targets` and `when` decide where its row shows. See [Your menus](Keybindings#your-menus).
 
 ## The spotlight table
 
@@ -1238,12 +1780,12 @@ max_kb = 16384 # most KiB all buffers hold together, at most 262144. 0 uses 1638
 
 | Key | Default | Values | What it does |
 |-----|---------|--------|--------------|
-| `enabled` | `false` | bool | Turn the spotlight on |
-| `follow` | `"mouse"` | `mouse`, `cursor` | Follow the pointer, or the focused pane's cursor |
-| `radius` | `10` | 2 to 200 | Half the beam's height, in rows |
-| `dim` | `75` | 10 to 95 | How much an unlit cell is dimmed, in percent |
-| `edge` | `"hard"` | `hard`, `soft` | Cut the beam off, or fade it. A fade sends about three times the bytes |
-| `shake` | `false` | bool | Shake the mouse left and right to toggle the beam |
+| `enabled` *(Added in v0.8.0)* | `false` | bool | Turn the spotlight on |
+| `follow` *(Added in v0.8.0)* | `"mouse"` | `mouse`, `cursor` | Follow the pointer, or the focused pane's cursor |
+| `radius` *(Added in v0.8.0)* | `10` | 2 to 200 | Half the beam's height, in rows |
+| `dim` *(Added in v0.8.0)* | `75` | 10 to 95 | How much an unlit cell is dimmed, in percent |
+| `edge` *(Added in v0.8.0)* | `"hard"` | `hard`, `soft` | Cut the beam off, or fade it. A fade sends about three times the bytes |
+| `shake` *(Added in v0.8.0)* | `false` | bool | Shake the mouse left and right to toggle the beam |
 
 `follow = "cursor"` sends fewer bytes to a remote client.
 
@@ -1268,58 +1810,15 @@ on-click = "tuios new-window log -- git log --oneline -20"
 
 These lists are the default. A missing list uses the default. An empty list (`left = []`) draws nothing on that side.
 
-The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `transfers`, `notifications`, `copy-help`, `cpu`, `ram`, `clock`, `session-controls` and `session` *(Added in v0.10.0)*. Listing one lets it draw. It still needs its own condition, so `cpu` still needs `show_cpu`. `copy-help` shows the keys of copy mode, multi copy mode and hints mode while the mode is open. See [Mode keys in the dock](Keybindings#mode-keys-in-the-dock).
+The built-in components are `mode`, `workspaces`, `trail`, `tape`, `windows`, `transfers`, `notifications`, `copy-help`, `cpu`, `ram`, `clock`, `session-controls` and `session`. Listing one lets it draw. It still needs its own condition, so `cpu` still needs `show_cpu`. `copy-help` shows the keys of copy mode, multi copy mode and hints mode while the mode is open. See [Mode keys in the dock](Keybindings#mode-keys-in-the-dock).
 
 `transfers` *(Added in v0.9.3)* shows the copies between machines. It shows nothing while no copy exists. One copy is a bar and a percent, `[####--] 61%`. More copies are a count and a percent, `3 copies 42%`. `waiting` means a link is down. `1 failed` stays until you open the Copies panel. A click opens the [Copies panel](Keybindings#copies-between-machines).
 
 `[dock.clock]` takes `format`, a Go time layout. A layout without seconds refreshes once a minute.
 
-*(Added in v0.10.0)* When the `center` list has a clock or a custom cell, the centre is at the middle of the terminal. A notification does not move it, and it does not shorten the minimized pane labels. On a crowded bar, the centre moves left to keep the cells on the right on the screen. Click a cut notification to read the full message.
+ *(Added in v0.10.0)* `session` shows the session name, the workspace and the pane, such as `main 2:1`. It is in no default list. `[dock.session]` takes `format`, with `{session}`, `{workspace}` and `{pane}`. It also takes the cell style keys `fg`, `bg`, `bold`, `cap_left` and `cap_right`. `[dock.custom.NAME]` takes the same style keys. Colours are `#rrggbb`.
 
-*(Added in v0.10.0)* `session` shows the session name, the workspace and the pane, such as `main 2:1`. It is in no default list. `[dock.session]` takes `format`, with `{session}`, `{workspace}` and `{pane}`. It also takes the cell style keys `fg`, `bg`, `bold`, `cap_left` and `cap_right`. `[dock.custom.NAME]` takes the same style keys. Colours are `#rrggbb`.
-
-### Workspace tab style
-
-*(Added in v0.10.0)*
-
-By default the workspace strip draws rounded pills. `[dock.tabs]` can draw flat tabs, the way a tmux status line draws its window list:
-
-```toml
-[appearance]
-dock_workspace_tab_format = "{name}{zoom} {icon}"
-
-[dock.tabs]
-style         = "flat"        # pill (default) or flat
-separator     = " • "         # drawn between flat tabs
-separator_fg  = "#4c3743"
-active_fg     = "#272e33"
-active_bg     = "#a7c080"
-active_bold   = true
-inactive_fg   = "#4f5b58"
-number_glyphs = ["I", "II", "III"]  # {icon}: the first entry is workspace 1
-zoom_marker   = " [ ]"        # {zoom} on the current workspace while a pane is zoomed
-show_add      = false         # keep the "+" tab in the flat style
-```
-
-`inactive_bg` and `inactive_bold` set the other tabs. Colours are `#rrggbb`, and they are overrides. With no colour set, a flat strip draws the current tab in bold on the theme's accent, and the other tabs in dim text. TUIOS ignores a colour that is not `#rrggbb` and shows a warning. A workspace past the end of `number_glyphs` shows its number. The flat style shows even one workspace, and drops the `+` tab unless `show_add` is on. With no `[dock.tabs]` table, the strip does not change.
-
-#### Tab marks
-
-*(Added in v0.10.1)*
-
-Three more keys mark a workspace you are not looking at, in the pill style and the flat style:
-
-```toml
-[dock.tabs]
-attention_fg    = "warning"   # the tab's ink while a pane on it waits for you
-bell_marker     = "!"         # after the label when a pane on it rang the bell
-activity_marker = "#"         # after the label when a pane on it printed
-```
-
-- `attention_fg` takes any colour value. It shows while an agent on that workspace asks for input or stopped on an error.
-- A mark stays until you look at the workspace. The current tab never carries one.
-- With a key empty, TUIOS draws nothing for it.
-- Attached to a daemon, the marks need a v0.10.1 daemon or newer.
+ *(Added in v0.10.0)* When the `center` list has a clock or a custom cell, the centre is at the middle of the terminal. A notification does not move it, and it does not shorten the minimized pane labels. On a crowded bar, the centre moves left to keep the cells on the right on the screen. Click a cut notification to read the full message.
 
 ### Custom components
 
@@ -1332,13 +1831,36 @@ activity_marker = "#"         # after the label when a pane on it printed
 | `on-click` | `""` | Run with `sh -c` when the cell is clicked |
 | `max-width` | `24` | Widest the cell may be, in cells |
 | `fg`, `bg`, `bold` *(Added in v0.10.0)* | unset | The text colour, the ground colour and bold text of the cell. Colours are `#rrggbb` |
-| `cap_left`, `cap_right` *(Added in v0.10.0)* | unset | Text drawn before and after the cell, in the colour of its ground |
+| `cap_left`, `cap_right` | unset | Text drawn before and after the cell, in the colour of its ground |
 
 With `push`, the command keeps running and each line it prints replaces the cell. With `event:`, the command runs again when the daemon reports one of those [hook events](Hooks).
 
 A component whose command fails is hidden. `tuios list-dock-components` shows what each component last did and why a cell is missing. `tuios refresh-dock [name]` runs a component again now.
 
 A command runs in the client, with a three second timeout. TUIOS reads at most 64 KiB of its output and stops the command when it prints more. SGR colour stays. TUIOS removes other control sequences, C1 controls, bidirectional and invisible characters, and bytes that are not UTF-8. Wide characters and emoji stay.
+
+## SSH server limits
+
+*(Added in v0.12.0)*
+
+The `[ssh]` table sets the limits of the `tuios ssh` server. The server reads it when it starts. The defaults do not stop a normal login.
+
+```toml
+[ssh]
+handshake_timeout = "120s" # time to finish the login; 0 turns the limit off
+idle_timeout = "0"         # close a connection with no traffic for this long; 0 is off
+max_handshakes = 32        # connections that log in at the same time; 0 is no limit
+max_sessions = 64          # sessions open at the same time; 0 is no limit
+```
+
+| Key | Default | What it does |
+|-----|---------|--------------|
+| `handshake_timeout` *(Added in v0.12.0)* | `"120s"` | Close a connection that does not log in within this time, as `LoginGraceTime` does in OpenSSH. The limit ends when the login is complete |
+| `idle_timeout` *(Added in v0.12.0)* | `"0"` | Close a connection after this time with no traffic in either direction. A session that shows a clock stays open |
+| `max_handshakes` *(Added in v0.12.0)* | `32` | When this many connections are logging in, close a new connection at once. A connection that is logged in does not count |
+| `max_sessions` *(Added in v0.12.0)* | `64` | When this many sessions are open, over all connections, refuse a new session. The client sees a message |
+
+A duration is a value such as `90s`, `30m` or `2h`. A value that does not parse, or a negative value, gives a warning and the default. `tuios ssh --handshake-timeout`, `--idle-timeout`, `--max-handshakes` and `--max-sessions` replace these values for one run. The server writes the limits it uses to its log when it starts. `tuios set-config` cannot change this table.
 
 ## The hosts table
 
@@ -1355,11 +1877,11 @@ connect_timeout = 5
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `addr` | required | Anything ssh accepts, including an `ssh_config` alias. A host with no `addr`, or with one that starts with `-`, is ignored and logged |
-| `connect_timeout` | `10` | Seconds one dial may take before the host counts as unreachable |
-| `command` | `""` | The `tuios` binary on the host. Empty means the link finds it on the `PATH`, at the usual install paths, or through a login shell |
-| `ssh_options` | `[]` | Extra ssh arguments, placed before the address. Only safe options are accepted. See [Rules for ssh_options](#rules-for-ssh_options) |
-| `repos_root` | `""` | Where the host keeps its checkouts, as the host reads it, such as `~/src`. `fan --host`, `worktree new --host` and `start-agent` look for a repository there by its origin URL |
+| `addr` *(Added in v0.8.0)* | required | Anything ssh accepts, including an `ssh_config` alias. A host with no `addr`, or with one that starts with `-`, is ignored and logged |
+| `connect_timeout` *(Added in v0.8.0)* | `10` | Seconds one dial may take before the host counts as unreachable |
+| `command` *(Added in v0.8.0)* | `""` | The `tuios` binary on the host. Empty means the link finds it on the `PATH`, at the usual install paths, or through a login shell |
+| `ssh_options` *(Added in v0.8.0)* | `[]` | Extra ssh arguments, placed before the address. Only safe options are accepted. See [Rules for ssh_options](#rules-for-ssh_options). `-A` forwards your ssh agent to the host. See [SSH Agent](https://tuios.dev/docs/ssh-agent#remote-hosts) |
+| `repos_root` *(Added in v0.8.0)* | `""` | Where the host keeps its checkouts, as the host reads it, such as `~/src`. `fan --host`, `worktree new --host` and `start-agent` look for a repository there by its origin URL |
 
 You can also manage the table from the shell. These commands edit the file:
 
@@ -1446,15 +1968,19 @@ files_min_free = "5GiB"                        # the space a write must leave fr
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `files_roots` | one receive folder | The folders the machine may write in. The default is `~/Downloads/tuios` on macOS and Windows, and `$XDG_DOWNLOAD_DIR/tuios` (or `~/Downloads/tuios`) on other systems. tuios makes it on first use |
-| `files_read_roots` | not set | The folders the machine may read. Not set means every file you can read, apart from the read deny list. When set, the machine also reads the folders of `files_roots` |
-| `files_min_free` | `"1GiB"` | The free space a write must leave on its disk. A whole number with `B`, `KB`, `MB`, `GB`, `TB`, `KiB`, `MiB`, `GiB` or `TiB`. `"0"` turns the check off |
+| `files_roots` *(Added in v0.9.3)* | one receive folder | The folders the machine may write in. The default is `~/Downloads/tuios` on macOS and Windows, and `$XDG_DOWNLOAD_DIR/tuios` (or `~/Downloads/tuios`) on other systems. tuios makes it on first use |
+| `files_read_roots` *(Added in v0.9.3)* | not set | The folders the machine may read. Not set means every file you can read, apart from the read deny list. When set, the machine also reads the folders of `files_roots` |
+| `files_min_free` *(Added in v0.9.3)* | `"1GiB"` | The free space a write must leave on its disk. A whole number with `B`, `KB`, `MB`, `GB`, `TB`, `KiB`, `MiB`, `GiB` or `TiB`. `"0"` turns the check off |
+| `files_max_entries` *(Added in v0.12.0)* | `20000` | The most new files and folders the machine may make here in ten minutes. Past the bound, a new file or folder is `busy`, and a copy waits and goes on. `0` turns the bound off |
 
 A path is absolute or starts with `~`. Some places are always closed, whatever the roots say:
 
 - **Writes** never go into `~/.ssh`, `~/.gnupg`, cloud and git credentials, shell start files such as `.bashrc` and `.zshrc`, login items, crontabs, `/proc`, or tuios's own config and state.
 - **Reads** never return keys, credentials, keyrings, shell histories, browser profiles, `/proc`, or tuios's own state. A public `*.pub` key in `~/.ssh` is the one exception.
+- Reads also never return `~/.gitconfig`, `~/.config/git`, shell start files or `~/.config/environment.d`. The list also covers the snap and flatpak browser folders, Thunderbird, Signal, Discord, Slack, Telegram, VS Code and common crypto wallets. A folder copy over a link leaves these entries out.
 - A file with more than one name (a hard link) is never read over a link. Copy it to a new file to share it.
+
+The read rules and `files_read_roots` also apply to a kitty image that a program names by path in a pane that runs on this machine for the other machine. See [Kitty images in the pane](Remote-Hosts#kitty-images-in-the-pane).
 
 A refused write says where writes may land and which key to change. A deny list can never name every secret on a machine, so `files_read_roots` is the stronger choice.
 
@@ -1464,6 +1990,8 @@ Other limits:
 - Files dropped on a pane go to a private drop folder. It holds at most 256 MiB for all drops, for 24 hours.
 - A copy another machine starts here keeps to the same rules, also after tuios restarts. When `files` is taken away, its copies here stop.
 - A change that widens `files_roots` or `files_read_roots`, removes `files_read_roots`, or lowers `files_min_free` waits for `tuios config apply`. A change that narrows applies at once.
+- A file that another machine writes here gets the sender's permission bits under this machine's umask. It never gets group or world write. The execute bits stay. This holds for a paired device too.
+- A machine with `files` cannot write the config folders of the agent tools that tuios integrates. It also cannot read the logins and API keys of more agent tools and cloud tools.
 
 > [!WARNING]
 > **Give files only to machines you trust**
@@ -1510,17 +2038,17 @@ ssh still decides who may connect: the tunnel only carries bytes to sshd, which 
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `enabled` | `true` | Offer tailnet machines. Empty on a machine that is not on a tailnet |
-| `addr` | `"dns"` | Address form: `dns` (MagicDNS name), `name` (short name) or `ip` |
-| `user` | `""` | ssh login to put before every address |
+| `enabled` *(Added in v0.8.0)* | `true` | Offer tailnet machines. Empty on a machine that is not on a tailnet |
+| `addr` *(Added in v0.8.0)* | `"dns"` | Address form: `dns` (MagicDNS name), `name` (short name) or `ip` |
+| `user` *(Added in v0.8.0)* | `""` | ssh login to put before every address |
 | `users` | none | Per-machine logins, keyed by short name. Wins over `user` |
-| `os` | platforms that run TUIOS | Operating systems to offer. An empty list offers every machine |
-| `offline` | `false` | Also offer machines that are offline |
-| `self` | `false` | Also offer this machine |
-| `shared` | `false` | Also offer machines shared into your tailnet |
+| `os` *(Added in v0.8.0)* | platforms that run TUIOS | Operating systems to offer. An empty list offers every machine |
+| `offline` *(Added in v0.8.0)* | `false` | Also offer machines that are offline |
+| `self` *(Added in v0.8.0)* | `false` | Also offer this machine |
+| `shared` *(Added in v0.8.0)* | `false` | Also offer machines shared into your tailnet |
 | `include`, `exclude` | `[]` | Glob patterns on the short name and the MagicDNS name. `exclude` wins |
-| `max` | built in | Most machines to offer |
-| `socket` | `""` | Path to the tailscaled socket, if it is not in the usual place |
+| `max` *(Added in v0.8.0)* | built in | Most machines to offer |
+| `socket` *(Added in v0.8.0)* | `""` | Path to the tailscaled socket, if it is not in the usual place |
 
 ```toml
 [tailscale]
@@ -1543,6 +2071,68 @@ enabled = false
 ```
 
 `enabled` (default `true`) is the one switch for every agent feature. With it off, TUIOS is only a multiplexer: no agent detection, no agents section on the rail, no Inbox, mail, approvals or agent alerts, and agent commands stop with a message. The change applies at once. It is the first row of the settings page, "Agent features", and `tuios set-config agents.enabled false` from a shell outside TUIOS also sets it. A process in a pane cannot change it. See [Turn Off Agent Features](Turn-Off-Agent-Features).
+
+### Agents that stop reporting
+
+*(Added in v0.12.0)*
+
+A hooked agent reports at each prompt and each tool call. When an agent that reported `working` sends no report for `silent_after`, tuios shows it as `unknown` with the reason `silent`. Its row reads "No report for N min".
+
+```toml
+[agents]
+silent_after = "10m"   # default; "0" or "off" turns it off
+```
+
+The value is a Go duration, such as `90s` or `20m`. A value that does not parse reads as `10m`, with a warning. The daemon reads the value when it starts and when the file changes. See [Agents that stop reporting](Inbox-and-Review#agents-that-stop-reporting).
+
+### ACP version
+
+*(Unreleased)*
+
+`acp_version` is the version of the Agent Client Protocol that a pane opened by `start-agent --protocol acp` asks the agent for:
+
+```toml
+[agents]
+acp_version = 1   # 1 (default) or 2
+```
+
+Version 2 is a draft of the spec, which asks clients not to ask for it by default until it is final. An agent that speaks only version 1 still works with 2: the pane speaks 1 to it. The daemon reads the value when it starts a protocol pane, and a change to the file applies to the next one. In the option list the default shows as `0`, which means the pane's own default, version 1. See [ACP versions](Agents#acp-versions).
+
+### Fold the Working group
+
+*(Added in v0.12.0)*
+
+`fold_working = true` opens the agents view with the Working group folded. A folded group shows its heading, its count and the state mark of each agent. <kbd>F</kbd> folds or opens any group. tuios keeps that choice in `sidebar.json` in its state folder, and the choice wins over `fold_working`. The settings page has this option as "Fold Working".
+
+### Editor height
+
+*(Unreleased)*
+
+A reply to an agent, a reply to many, a mail draft and a new agent's task are written in an editor that grows as you type, then scrolls. `reply_rows` sets how many rows it grows to:
+
+```toml
+[agents]
+reply_rows = 0   # default: each editor's own height
+```
+
+| Value | What the editors do |
+|---|---|
+| `0` | Each keeps its own height: 8 rows for a reply, 6 for a mail draft, 3 for a new agent's task |
+| `1` to `200` | Each grows to that many rows |
+
+An editor never takes more rows than its view has. On a short screen it stops at the view's edge and scrolls. <kbd>Alt</kbd>+<kbd>M</kbd> in an editor makes it as tall as its area, and again puts it back. The settings page has this option on the Behavior tab, as "Reply rows".
+
+### Card preview
+
+<kbd>Space</kbd> on a card of the [task board](https://tuios.dev/docs/task-boards#the-card-preview) shows the card whole. `card_preview` says where:
+
+```toml
+[agents]
+card_preview = "auto"     # "side", "sheet", "auto" or "off"
+card_preview_width = ""   # the side panel: cells ("70") or a share ("40%"); empty is 40%
+```
+
+`side` puts it in a panel beside the columns, `sheet` over them, and `auto` beside them on a screen 140 columns or wider that keeps three columns, over them otherwise. `off` never shows it. The panel is 40% of the view by default, at least 44 and at most 96 cells. A drag on its edge sets the width, and the view keeps it. A double click on the edge gives the width back to `card_preview_width`.
 
 ### The other agent tables
 
@@ -1573,6 +2163,9 @@ test_patterns = ["go test", "pytest"]
 [agents.queue]
 max = 8                                 # at most 64
 
+[agents.mail]
+wake = true                             # type one line into an idle agent with unread mail
+
 [agents.checkpoints]
 enabled = true
 keep = 50                               # at most 1000
@@ -1581,21 +2174,24 @@ max_untracked_mb = 50                   # a negative value means no limit
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `approvals.enabled` | `[]` | Harnesses whose permission prompts wait for an answer from the Inbox: `claude-code` (or `claude`), `opencode` and `kilo`. Empty turns it off |
-| `approvals.hold_seconds` | `120` | How long a prompt waits for your answer before the harness asks in its own pane |
-| `approvals.hold_plans` | `true` | Also hold a plan an agent asks you to approve when it leaves plan mode |
-| `approvals.risk.builtin` | `true` | Keep the shipped [risk rules](Inbox-and-Review#risk-rules) |
-| `approvals.risk.panes_may_allow` | `false` | Let a pane holding the `respond` grant allow a risky call |
-| `approvals.risk.rule` | none | Your own rules: a `name`, the `tools` it applies to, and an RE2 `pattern` |
-| `permissions.mode` | `"open"` | `open` gives a pane started with no grants of its own `admin`. `strict` gives it `grants`. Any other value reads as `strict` |
-| `permissions.grants` | `["read", "write", "fan"]` | What such a pane holds under `strict`. An empty list gives nothing. Add `files` to let a pane copy files near its work. See [Copying files with the files grant](Agents#copying-files-with-the-files-grant) |
-| `recap.mode` | `"toast"` | Where the away recap shows: `toast` in the dock and the Inbox, `inbox` only in the Inbox, `off` only in `tuios agent-log --recap` |
-| `recap.away` | `"10m"` | How long you must have been away from a pane for the dock to show its recap |
-| `recap.test_patterns` | built in | Commands that count as a test run in the recap, such as `go test` and `npm test` |
-| `queue.max` | `8` | Messages one pane's [queue](Inbox-and-Review#replying-and-the-queue) holds |
-| `checkpoints.enabled` | `true` | Save the git work tree of an agent's pane each time the agent finishes a turn that changed a file. See [Checkpoints](Checkpoints) |
-| `checkpoints.keep` | `50` | How many checkpoints one pane keeps, at most 1000 |
-| `checkpoints.max_untracked_mb` | `50` | Leave an untracked file larger than this many megabytes out of a checkpoint. `tuios checkpoint list` names the files left out, and a restore does not change them |
+| `approvals.enabled` *(Added in v0.8.0)* | `[]` | Harnesses whose permission prompts wait for an answer from the Inbox: `claude-code` (or `claude`), `opencode` and `kilo`. Empty turns it off |
+| `approvals.hold_seconds` *(Added in v0.8.0)* | `120` | How long a prompt waits for your answer before the harness asks in its own pane |
+| `approvals.hold_plans` *(Added in v0.8.0)* | `true` | Also hold a plan an agent asks you to approve when it leaves plan mode |
+| `approvals.risk.builtin` *(Added in v0.8.0)* | `true` | Keep the shipped [risk rules](Inbox-and-Review#risk-rules) |
+| `approvals.risk.panes_may_allow` *(Added in v0.8.0)* | `false` | Let a pane holding the `respond` grant allow a risky call |
+| `approvals.risk.rule` *(Added in v0.8.0)* | none | Your own rules: a `name`, the `tools` it applies to, and an RE2 `pattern` |
+| `permissions.mode` *(Added in v0.8.0)* | `"open"` | `open` gives a pane started with no grants of its own `admin`. `strict` gives it `grants`. Any other value reads as `strict` |
+| `permissions.grants` *(Added in v0.8.0)* | `["read", "write", "fan"]` | What such a pane holds under `strict`. An empty list gives nothing. Add `files` to let a pane copy files near its work. See [Copying files with the files grant](Agents#copying-files-with-the-files-grant) |
+| `recap.mode` *(Added in v0.8.0)* | `"toast"` | Where the away recap shows: `toast` in the dock and the Inbox, `inbox` only in the Inbox, `off` only in `tuios agent-log --recap` |
+| `recap.away` *(Added in v0.8.0)* | `"10m"` | How long you must have been away from a pane for the dock to show its recap |
+| `recap.test_patterns` *(Added in v0.8.0)* | built in | Commands that count as a test run in the recap, such as `go test` and `npm test` |
+| `queue.max` *(Added in v0.8.0)* | `8` | Messages one pane's [queue](Inbox-and-Review#replying-and-the-queue) holds |
+| `mail.wake` *(Added in v0.11.0)* | `true` | Type one line into an agent at rest that has unread mail, so that it reads the mail. `false` stops it. A change to `false` applies at once. A change to `true` waits for `tuios config apply` from outside TUIOS, or a restart. See [Agent Messaging](Agent-Messaging) |
+| `mail.questions_to_parent` *(Unreleased)* | `true` | A question from a delegated child goes to its parent agent by mail first, and the Inbox holds it for 10 minutes before it alerts. `false` sends every such question to the Inbox at once. See [Hand a task to a child agent](Agent-Messaging#hand-a-task-to-a-child-agent) |
+| `checkpoints.enabled` *(Added in v0.9.0)* | `true` | Save the git work tree of an agent's pane each time the agent finishes a turn that changed a file. See [Checkpoints](Checkpoints) |
+| `checkpoints.keep` *(Added in v0.9.0)* | `50` | How many checkpoints one pane keeps, at most 1000 |
+| `checkpoints.max_untracked_mb` *(Added in v0.9.0)* | `50` | Leave an untracked file larger than this many megabytes out of a checkpoint. `tuios checkpoint list` names the files left out, and a restore does not change them |
+| `presets.NAME` *(Unreleased)* | none | A way to start one kind of agent: `tuios start-agent --preset NAME`. It names the `agent` and any of `args`, `add_dirs`, `grants`, `model`, `effort`, `permission_mode`, `env`, `after_ready` and `ready_timeout`. See [Presets](https://tuios.dev/docs/new-agent#presets) |
 
 After turning on `approvals.enabled`, run `tuios integration install` for that harness again, so its hook is the version that waits. The grants are `read`, `write`, `fan`, `respond`, `files` and `admin`. See [What a pane may do](Agents#what-a-pane-may-do).
 
@@ -1616,13 +2212,13 @@ token_file = "~/.config/tuios/ntfy-token"   # optional
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `enabled` | `true` | `false` turns every notification off. Nothing is sent without a provider |
-| `web_url` | `""` | The address of `tuios-web`. Each notification links to `web_url/inbox?item=ID` |
-| `content` | `"summary"` | `summary` sends the kind, the pane name and the line the Inbox shows. `title` sends only the kind and the session |
-| `quiet_active_seconds` | `120` | Hold a notification while you typed at an attached client in this many seconds. `0` sends at once |
-| `cooldown_seconds` | `60` | The shortest time between two notifications for the same pane and kind |
-| `max_per_hour` | `30` | The most notifications in one hour. `0` sets no limit |
-| `allow_http_redirects` | `false` | Let a provider redirect to a plain `http` address |
+| `enabled` *(Added in v0.9.0)* | `true` | `false` turns every notification off. Nothing is sent without a provider |
+| `web_url` *(Added in v0.9.0)* | `""` | The address of `tuios-web`. Each notification links to `web_url/inbox?item=ID` |
+| `content` *(Added in v0.9.0)* | `"summary"` | `summary` sends the kind, the pane name and the line the Inbox shows. `title` sends only the kind and the session |
+| `quiet_active_seconds` *(Added in v0.9.0)* | `120` | Hold a notification while you typed at an attached client in this many seconds. `0` sends at once |
+| `cooldown_seconds` *(Added in v0.9.0)* | `60` | The shortest time between two notifications for the same pane and kind |
+| `max_per_hour` *(Added in v0.9.0)* | `30` | The most notifications in one hour. `0` sets no limit |
+| `allow_http_redirects` *(Added in v0.9.0)* | `false` | Let a provider redirect to a plain `http` address |
 
 `[notify.triggers]` selects the Inbox kinds: `approval`, `plan`, `question` and `ask` are on by default, `mail`, `errored` and `finished` are off. Like `[hosts]`, `[notify]` is not in `list-options`, and `tuios set-config` cannot change it. A new address or a new source for a secret waits for `tuios config apply` from a terminal outside TUIOS. `tuios notify test` sends a test notification through each provider. See [Push Notifications](Push-Notifications) for the providers and the secrets.
 
@@ -1640,8 +2236,8 @@ allow_insecure = false
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `subject` | `https://tuios.dev/push` | The VAPID subject: an `https` URL or a `mailto:` address that a push service can use to contact you |
-| `allow_insecure` | `false` | Let tuios send to a push service on a loopback or private address, by `https` or `http`. A change to `true` waits for `tuios config apply` |
+| `subject` *(Added in v0.9.3)* | `https://tuios.dev/push` | The VAPID subject: an `https` URL or a `mailto:` address that a push service can use to contact you |
+| `allow_insecure` *(Added in v0.9.3)* | `false` | Let tuios send to a push service on a loopback or private address, by `https` or `http`. A change to `true` waits for `tuios config apply` |
 
 See [Push Notifications](Push-Notifications#web-push-to-a-phone).
 
@@ -1653,30 +2249,69 @@ See [Push Notifications](Push-Notifications#web-push-to-a-phone).
 
 The file is checked when it loads. Problems are errors or warnings.
 
-**Errors** are keys TUIOS cannot read, such as `"ctrl+nope"`. TUIOS ignores each of these keys and loads the rest of the file. See [When a key is wrong](#when-a-key-is-wrong).
+**Errors** are keys TUIOS cannot read, such as `"ctrl+nope"` or `"ctrl+"`. TUIOS ignores each of these keys and loads the rest of the file. See [When a key is wrong](#when-a-key-is-wrong).
 
 **Warnings** keep the key. They cover unknown values (which fall back to the default), unknown title placeholders, actions with no key, two actions on one key in the same section, and the macOS `alt+` advice.
 
-TUIOS shows the number of problems when it starts, for example `2 config problems, see the log viewer`. The log viewer (leader `D` `l`) shows each problem. If the file is not valid TOML, TUIOS uses the built-in defaults.
+TUIOS shows the number of problems when it starts, for example `2 config problems, see the log viewer`. The log viewer (leader <kbd>D</kbd> <kbd>l</kbd>) shows each problem.
+
+> [!WARNING]
+> **A file that does not parse**
+>
+> If `config.toml` is not valid TOML, TUIOS cannot read any of it. At startup, TUIOS uses the built-in defaults and shows a config problem. If you save such a file while TUIOS runs, TUIOS keeps the config that it has.
 
 ## When a key is wrong
 
-TUIOS ignores a key that it cannot read and loads the rest of the file. The action gets its default key when it has no other key. If another action already has that default key, the action has no key. A leader that TUIOS cannot read changes to `ctrl+b`. `tuios keybinds doctor` and `tuios config apply` list the ignored keys. See [When a key is wrong](https://tuios.dev/docs/configuration#when-a-key-is-wrong) on tuios.dev.
+TUIOS ignores a key that it cannot read, such as `ctrl+nope`. It loads the rest of the file. Your other keys, the leader and the other settings stay as you wrote them.
+
+The action of an ignored key gets a key as follows:
+
+- If the action has another key that TUIOS can read, the action keeps that key.
+- If the action has no other key, it gets its default key.
+- If another action already has that default key, the action has no key.
+- If TUIOS cannot read `leader_key`, the leader is `ctrl+b` until you correct it.
+
+TUIOS does not change your file. Correct the key, then save. The change applies at once.
+
+To find the ignored keys:
+
+- Look for the `config problems` notification when TUIOS starts.
+- Open the log viewer (leader <kbd>D</kbd> <kbd>l</kbd>). Each line names the key and its file.
+- Run `tuios keybinds doctor`. It lists each key by file and says what TUIOS does instead. See [Keybindings](Keybindings#keys-tuios-cannot-read).
+- Run `tuios config apply`. It lists the keys it ignored.
+
+TUIOS also warns about a name it does not know: a table under `[keybindings]` that is not a keybinding table, and an action name in a table that no action has, such as `copy_mode_wrod`. The keys of such a name do nothing. The warning names the file and the table and, when one is close, the action you meant. It shows in the log viewer and in `tuios config apply`.
+
+The same rule applies to keys in an included file and in `config.d`.
 
 ## One config on macOS and Linux
 
-TUIOS reads `opt+` and `option+` as `alt+` on every platform. On Linux, `opt+1` is `alt+1`, so one `config.toml` works on both. See [One config on macOS and Linux](https://tuios.dev/docs/configuration#one-config-on-macos-and-linux) on tuios.dev.
+You can use one `config.toml` on a Mac and on a Linux machine, for example from a dotfiles repo. TUIOS reads `opt+` and `option+` as `alt+` on every platform. On Linux, `opt+1` is `alt+1`.
+
+```toml
+[keybindings.workspaces]
+switch_workspace_1 = ["opt+1"]   # Option+1 on macOS, Alt+1 on Linux
+```
+
+`tuios keybinds doctor` lists these keys under `OPT KEYS READ AS ALT`. This is for information. You do not need to change them.
 
 ## Troubleshooting
 
-**My config seems ignored.** TUIOS ignores only the keys that it cannot read. Open the log viewer (leader `D` `l`), or run `tuios keybinds doctor`, to see them. Run `tuios config path` to confirm which file TUIOS reads. See [My config seems ignored](https://tuios.dev/docs/getting-started#my-config-seems-ignored) on tuios.dev.
+**My config seems ignored.**
+
+1. Run `tuios config path` to confirm which file TUIOS reads. Run `tuios config files` to see every file that TUIOS reads.
+2. Look for the `config problems` notification when TUIOS starts. Open the log viewer (leader <kbd>D</kbd> <kbd>l</kbd>) to see each problem.
+3. Run `tuios keybinds doctor`. It lists each key that TUIOS cannot read, and the leader that TUIOS uses. TUIOS ignores only those keys. See [When a key is wrong](#when-a-key-is-wrong).
+4. If the log says the file does not parse, correct the TOML. TUIOS uses the defaults until then.
+5. On Linux, a key copied from a Mac works. `opt+` is `alt+` on every platform.
 
 **A setting changed nothing.**
 
 1. Check the [table of what applies live](#applying-changes). A saved keybinding works at the next key press.
 2. Check that the file parsed. Look for an error notification, or run `tuios keybinds list`.
 3. Check whether a command-line flag is overriding it.
-4. For a hook, check the event name spelling with `tuios list-hooks`.
+4. Check whether a later file sets the key. Run `tuios config origin <key>`. An old `config.toml` that sets every key hides the other files. Run `tuios config prune` to remove its default values. See [Split the Config](https://tuios.dev/docs/config-files#clean-up-an-old-configtoml).
+5. For a hook, check the event name spelling with `tuios list-hooks`.
 
 **A key does nothing.** Run `tuios keybinds explain <key>` to see every place it is bound, and `tuios keybinds doctor` for conflicts.
 
@@ -1699,9 +2334,9 @@ prev_window = ["ctrl+shift+tab"]
 leader_key = "ctrl+a"
 
 [keybindings.prefix_mode]
-prefix_new_window = ["c"]
-prefix_split_horizontal = ["S"]
-prefix_split_vertical = ["V"]
+new_window = ["c"]
+split_horizontal = ["S"]
+split_vertical = ["V"]
 prefix_session_switcher = ["s"]
 prefix_scrollback = ["/"]
 ```
@@ -1724,6 +2359,7 @@ max_fps = 120
 
 ## Related
 
+- **[Split the Config](https://tuios.dev/docs/config-files)**: Include files, config.d and read-only setups
 - **[Keybindings](Keybindings)**: Every default key, by section
 - **[Hooks](Hooks)**: Run shell commands on TUIOS events
 - **[CLI Reference](CLI-Reference)**: Every command and flag

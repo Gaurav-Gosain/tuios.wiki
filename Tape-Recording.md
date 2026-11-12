@@ -4,21 +4,21 @@ TUIOS can record what you do into a `.tape` file. A recording holds actions, suc
 
 ## Record a tape
 
-### 1. Start
+### Start
 
 Press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>T</kbd> <kbd>r</kbd>. Type a name, or keep the suggested `recording_<date>_<time>`, and press <kbd>Enter</kbd>.
 
 The dock shows `[REC]` while recording is on. If a window is focused, TUIOS switches to terminal mode so your typing is recorded.
 
-### 2. Work as usual
+### Work as usual
 
 Open windows, type commands, switch workspaces. Each action is added to the recording.
 
-### 3. Stop
+### Stop
 
 Press <kbd>Ctrl</kbd>+<kbd>B</kbd> <kbd>T</kbd> <kbd>s</kbd>. TUIOS writes the tape to disk and shows the file name.
 
-### 4. Replay
+### Replay
 
 ```bash
 tuios tape play "$(tuios tape dir)/my-workflow.tape"
@@ -77,7 +77,7 @@ Printable keys you type into a pane are joined into one `Type` command. The text
 | New, close, next and previous window | `NewWindow`, `CloseWindow`, `NextWindow`, `PrevWindow` |
 | Minimize | `MinimizeWindow` |
 | Toggle tiling | `ToggleTiling` |
-| Every other action you run with a key | `Action <name>`, such as `Action toggle_zoom` or `Action prefix_split_vertical` |
+| Every other action you run with a key | `Action <name>`, such as `Action toggle_zoom` or `Action split_vertical` |
 | Workspace switch | `SwitchWorkspace <n>` |
 | Mode switch | `TerminalMode`, `WindowManagementMode` |
 | Text typed into a pane | `Type "..."` |

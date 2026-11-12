@@ -120,7 +120,7 @@ These have palette entries and no default key. The action names can be bound in 
 
 | Palette entry | Action | What it does |
 |---------------|--------|--------------|
-| `Scroll: cycle column width` | `scroll_cycle_width` | Cycle the focused column through 33%, 50%, 55%, 67% and 90% of the screen, and 100% when `scroll_column_max` is `100` |
+| `Scroll: cycle column width` | `scroll_cycle_width` | Cycle the focused column through the widths in `appearance.scroll_column_presets`. With no list, the widths are 33%, 50%, 55%, 67% and 90% of the screen, and 100% when `scroll_column_max` is `100` |
 | `Scroll: maximize column width` | `scroll_maximize` | Widen the focused column to `scroll_column_max`, the widest the strip gives it |
 | `Scroll: move window into the column below` | `scroll_consume` | Pull the pane from the next column into the focused one, stacked below |
 | `Scroll: move window out to its own column` | `scroll_expel` | Move the focused pane out of its column into a new column to the right. Focus follows it, so expel undoes a consume |
@@ -136,6 +136,8 @@ A column's width is a share of the screen until you resize it with <kbd>&lt;</kb
 | `appearance.scroll_column_width` | `55` | Width of a new column, as a percent of the screen (20 to 100) |
 | `appearance.scroll_column_max` | `90` | The widest a column may be set, as a percent. `100` lets a column fill the screen, and the next column no longer peeks in |
 | `appearance.niri_scroll_cells` | `8` | Cells the strip moves per wheel event (1 to 200) |
+| `appearance.niri_scroll_snap` *(Added in v0.12.0)* | `false` | Line the strip up on a column when the scroll stops. A wheel snaps after the strip is still for a moment. A finger on tuios-web snaps when it lifts |
+| `appearance.scroll_column_presets` *(Added in v0.12.0)* | empty | The widths `scroll_cycle_width` steps through, as percents of the screen, such as `[50, 67, 100]`. A width larger than `scroll_column_max` is skipped |
 | `appearance.niri_reverse_scroll` | `false` | Reverse the wheel direction on the strip |
 | `appearance.niri_click_reveals` | `true` | Clicking a partly hidden column scrolls it fully into view |
 | `appearance.niri_hover_reveals` | `true` | With focus-follows-mouse, hovering does the same |
@@ -236,15 +238,11 @@ toggle_multifocus_active = ["y"]
 toggle_multifocus_all = ["Y"]
 ```
 
-To open many panes with multifocus on in one step, use [`tuios xpanes`](CLI-Reference#xpanes). It opens one pane per item on a new workspace, tiled, and puts all of them in the set. This is like tmux-xpanes:
+To open many panes with multifocus on in one step, use [`tuios xpanes`](CLI-Reference#xpanes). It opens one pane per item on a new workspace, tiled, and puts all of them in the set:
 
 ```bash
 tuios xpanes --ssh web1 web2 web3
-printf 'a\nb\nc\n' | tuios xpanes -c 'echo {}'
-tuios xpanes -ss --interval 1 -c 'curl -s https://{}/health' web1 web2 web3
 ```
-
-With `-c`, TUIOS replaces `{}` with the item, in shell quotes, and types the command into the shell of each pane. The shell stays when the command stops. `-s` runs the command with no shell and holds the pane until you press <kbd>Enter</kbd>. `-ss` closes the pane when the command stops. `--interval` waits that many seconds between the panes. `--session` names the session, because `-s` is speedy mode, as in tmux-xpanes. `-l` picks `tiled`, `even-horizontal` or `even-vertical`. `--no-sync` leaves multifocus off. The layout and multifocus need a client attached to the session. To close all the panes again, use the `close_workspace` action or `tuios close-workspace`. See [Close every pane on a workspace](Keybindings#close-every-pane-on-a-workspace).
 
 From a script, `tuios run-command SetMultifocus <window>...` sets the set to exactly these windows. With no window, it empties the set.
 
